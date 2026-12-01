@@ -47,7 +47,14 @@ namespace CardShop.Presentation
             text.alpha = 1f;
             hideAt = Time.time + SecondsFor(message);
             gameObject.SetActive(true);
-            if (plate != null) { plate.Fit(); plate.SetAlpha(1f); }
+            if (plate != null)
+            {
+                plate.Fit();
+                plate.SetAlpha(1f);
+                // 가구 · 모니터에 가려지지 않게 맨 위에 (12-01 Play: 집에 들어오면 퇴근 혼잣말이 모니터 화면 뒤로 숨음).
+                // 자막(TutorialCaption)처럼 보일 때마다 다시 — 글꼴이 바뀌면 글자 재질이 새로 붙어 풀리므로
+                plate.DrawOnTop();
+            }
             FaceCamera();
         }
 
