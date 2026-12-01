@@ -1,0 +1,98 @@
+■ W-U 산호섬 슬라임 다시 뽑기 (12-01)  —  [세션 설정] 바로 뒤에 이어 붙여 한 번에 보냄
+첨부: N_N1_char.png, 추가_품질참고_E_SR_char.png
+바꾼 이유: 얼굴이 그림 폭의 절반 · 섬이 머리 위 산호 모자처럼 보임 · 수면이 없어 섬 같지 않음.
+원 규칙과 부딪히는 곳(얼굴 크기 · 낮은 3/4 시점 · 바닥에 앉음 · 물 고리 프레임)은 아래 OVERRIDES로 이 카드만 덮어씀.
+배경은 기존 W_U_bg.png(노을 라군, 가운데 물결 고리) 그대로 → 캐릭터는 흰 배경, 수면 위만.
+
+------------------------------------------------------------
+For this card only, these OVERRIDES win over the rules above:
+- The slime is not sitting on the ground: it is rising out of the sea. Draw only the part above the water. Its lower edge is a waterline: a ring of white foam, splashing water and small waves around its base, with clean crisp edges, so it can later be placed on a separate sea background where rings of waves spread from the center.
+- The island is the creature feature and the main subject. The upper half of the image is the island grown from the top of its dome: a curved white sand beach, two or three tall palm trees with glossy green jelly fronds, small weathered rocks, little coral pink flowers, and layered terraces of bright blue and coral pink branching jelly coral stepping down the sides with tiny glowing polyps and strings of luminous coral pink pearls. Small waterfalls of seawater pour off the island edges and slide down the jelly in glossy sheets. It must read as land and terrain, never as a hat, crown or cushion on its head.
+- The face is SMALL: about one fifth of the image width, on the lower front of the body just above the foam line, like the island's face peeking out of the sea. Do not make the face large and do not center it in the image.
+- Camera: just above the sea surface, looking slightly up at the island so it feels huge; front three-quarter view, not a low dramatic tilt. No big water arc or circular water frame around it (the background already has wave rings).
+- Lighting matches a warm sunset sea background: warm peach and gold key light from the top-left, a strong warm coral pink rim light from behind, golden glints on the waterfalls and foam.
+------------------------------------------------------------
+
+Character: Coral Island Slime. A huge glossy deep aqua translucent slime with the round soft dome body of the anchor, whose top is a living tropical coral island (see overrides). Thin glowing aqua veins run from the coral down into the jelly; inside the body a soft coral pink glow spreads gently from a lower core (no spiral, no swirl, no flat blob) with many tiny light specks and a few small bubbles. Face like the anchor, dark navy eyes with two white highlights each, soft pink blush; personality: a confident sly wink with a few short eyelashes and a small one-sided smile. Accent color coral pink. Rich detailed illustration quality matching the steel slime reference: clean thin outlines, painterly shading, fine material detail on the coral, pearls, sand and palms, glassy layered jelly. Many small four-pointed star sparkles. Unique tier. Background: plain solid white.
+
+============================================================
+■ 3차 (12-01): 새 대화 · 기준 그림 바꿈 · "섬이 주인공, 앞 비탈이 얼굴"로 뒤집음
+첨부: W_L_char.png (화풍), 추가_품질참고_E_SR_char.png (디테일). 말랑 슬라임은 뺌 (동글한 3D 영향이 커서 화풍이 단순해짐)
+2차 결과: 얼굴 크기 · 거품 띠는 좋았지만 섬이 돔 위에 얹힌 느낌 · 굵은 만화 선 · 분홍 안개
+------------------------------------------------------------
+I'm making original trading card art (Unique tier, a premium full-art card) for a game about cute little jelly monsters (slimes). Cute first, a little monster second.
+
+The attached images are references:
+- The deep blue crystal queen slime: copy its ART STYLE - a rich polished fantasy illustration, clean thin outlines, painterly shading, glassy layered translucent jelly with a glowing core, crisp facets and sparkles, strong rim light.
+- The steel and lava slime: copy its DETAIL LEVEL and FINISH only - fine material detail on every part, engraved seams, crisp edges, painterly texture.
+Copy neither of their colors, shapes, elements or designs.
+
+Subject: Coral Island Slime - a small living tropical island that is secretly a slime.
+Think of it as an ISLAND FIRST: a round little island rising out of the sea, seen from just above the sea surface. The whole island IS one soft dome-shaped jelly body (about 1.2 times wider than tall, a rounded top):
+- The top and upper sides are real land grown from the jelly: a wide white sand beach with a wet sand edge, smooth weathered rocks, two or three tall palm trees with ringed trunks and glossy green jelly fronds, little coral pink flowers, a tiny turquoise tide pool, and terraces of branching jelly coral (bright blue and coral pink, crisp ridges, tiny glowing polyps) stepping down the slopes, with strings of luminous coral pink pearls draped between them. Small waterfalls spill over the island edge and slide down in glossy sheets.
+- Only the lower front slope is bare glossy deep aqua translucent jelly, and that is where the face is: the island's face peeking out just above the water.
+- The face is SMALL, about one fifth of the image width, low on the front: two round glossy dark navy eyes without iris, each with exactly two white highlights (a large one upper-left, a small one lower-right), short faint brows, soft pink blush. Personality: a confident sly wink with a few short eyelashes and a small thin-lined one-sided smile. Never a big face, never centered in the image.
+- Inside the jelly: thin glowing aqua veins running down from the coral, a soft coral pink glow from a low core (no spiral, no flat blob), many tiny light specks and small bubbles.
+- The base is the waterline: a ring of white foam, splashing droplets and small curling waves around the bottom with crisp clean edges (it will be placed on a separate sunset sea background with wave rings, so draw no sea surface beyond the foam ring).
+- Never: ears, arms, legs, hair, a hat, crown or cushion look - the island is its own body, not something worn.
+
+Lighting to match a warm sunset sea: warm peach and gold key light from the top-left, a strong warm coral pink rim light along the back edges, golden glints on the waterfalls and foam. Vivid saturated colors with strong contrast. A few small four-pointed star sparkles near the island.
+
+Image: square 1:1, the island fills most of the frame with a small margin. Plain solid flat pure white background right up to the crisp edges - no glow halo, no aura, no colored mist, no gradient, no shadow. No text, letters, border, frame, logo or watermark.
+============================================================
+■ 5차 (12-01): 지금 카드 그림(결과/W_U_char.png)을 첨부해 "편집"으로 구도만 바꿈
+이유: 3~4차는 섬 느낌 · 작은 얼굴은 좋았지만 만화풍(굵은 선)에서 벗어나지 않음. 같은 대화 수정은 화풍이 거의 안 바뀜.
+첨부: 결과/W_U_char.png 한 장
+------------------------------------------------------------
+Edit the attached image. Keep its art style exactly ... (브라우저에서 보낸 글 그대로: 얼굴 1/5 · 산호 왕관 → 섬 지형 · 물 고리 · 무지개 빼고 거품 띠 · 소용돌이 코어 → 은은한 빛)
+
+============================================================
+■ 6차 (12-01): 기준 그림 · 순서를 바꿈 — 2단계 (① 얼굴 없는 섬 젤리 → ② 작은 얼굴 넣기 편집)
+첨부: 1_불/2_유니크-레전더리/결과/F_U_char.png (같은 유니크 등급 화풍), 8_필드/결과/FD_U_bg.png (산호섬 필드: 섬 모양 · 산호 고리)
+바꾼 생각:
+- 지금까지는 "슬라임"이라는 말에 Gemini가 얼굴부터 크게 그림 → ①에서는 얼굴 없이 섬 젤리만 그리게 하고, ②에서 편집으로 얼굴만 작게 넣음 (편집은 작은 추가는 잘 들어줌)
+- 옆에서 본 시점이라 섬 윗면이 안 보여 "모자"가 됨 → 살짝 내려다보는 3/4 시점으로 윗면(땅)이 보이게
+- 기준 그림: 말랑 · 심해 여왕 대신 같은 등급 F-U(화풍) + 필드 FD-U(섬)
+------------------------------------------------------------
+[① 보낼 글]
+Use the two attached images as references:
+- The red lava slime: copy its exact ART STYLE and finish - a Unique-tier trading card illustration, glossy translucent jelly with a bright inner glow, thin crisp outlines, painterly shading, strong rim light, crisp effects. Copy only the style, not its color, horns, fire or face.
+- The aerial island painting: copy the IDEA of the island - a lush tropical island with a ring of blue coral reef around it in turquoise water.
+
+Draw a living coral island made of jelly, with NO face yet (I will add a face later):
+- One soft rounded dome of glossy deep aqua translucent jelly, about 1.3 times wider than tall, rising out of the sea.
+- Seen from a slightly elevated front three-quarter view, looking a little down, so the TOP SURFACE of the dome is clearly visible as land: the upper half of the dome is a small tropical island - white sand beach with a wet edge, weathered rocks, three palm trees with ringed trunks, a small turquoise tide pool, little coral pink flowers, lush green jelly plants.
+- Around the island's shoreline, a ring of branching jelly coral reef (bright blue and coral pink, crisp ridges, tiny glowing polyps), strings of luminous coral pink pearls, small waterfalls pouring off the shore down the jelly sides.
+- The lower half is bare glossy deep aqua jelly: layered, deeper teal toward the bottom, thin glowing aqua veins from the coral, a soft coral pink glow deep inside, many tiny light specks and bubbles. Leave the lower front of the jelly smooth and empty.
+- The base is a waterline: a ring of white foam, splashing droplets and small curling waves, crisp edges, no sea beyond it.
+- Warm sunset lighting: peach and gold key light from the top-left, a strong coral pink rim light on the back edges, golden glints on water. A few crisp four-pointed sparkles.
+Square 1:1, fills most of the frame. Plain solid pure white background, no halo, no mist, no shadow. No text, no border, no watermark.
+
+[② 마음에 들면 같은 대화에서]
+Perfect. Now edit only one thing: add a small cute face on the smooth lower front of the jelly, just above the foam. The face is small - the whole face is about as wide as one palm tree's crown. Two round glossy dark navy eyes, each with two white highlights (a large one upper-left, a small one lower-right); the right eye closed in a sly wink with a few short eyelashes; short faint brows; a small thin-lined one-sided smile; soft pink blush. Keep everything else exactly the same.
+
+[6차 ① 결과] 실패 — 평평한 뚜껑 위에 섬을 얹은 푸딩 그릇(어항)처럼 나옴. 위·아래로 나눈 설명 + 내려다보는 시점 + 얼굴 없음 → 생물로 안 보임. ②는 보내지 않음.
+
+============================================================
+■ 7차 (12-01): "섬 거북" 방식 — 등이 섬인 낮고 넓은 젤리 언덕, 앞쪽 물가에 작은 얼굴
+첨부: 결과/W_U_char.png (지금 카드 그림, 화풍만)
+------------------------------------------------------------
+Use the attached image only as a STYLE reference: copy its art style and finish exactly (rich polished illustration, glossy translucent aqua jelly, thin crisp outlines, painterly shading, strong rim light, sparkles). Do not copy its pose, its coral crown or its face size. Draw Coral Island Slime, a slime version of the legendary giant island turtle that sailors mistake for land: a low, wide, gently rounded mound of glossy deep aqua translucent jelly, about twice as wide as tall, half sunk in the sea and drifting toward the left. Its broad back IS a small tropical island growing straight out of the jelly with no seam: white sand beach, weathered rocks, three palm trees, a turquoise tide pool, coral pink flowers, branching blue and coral pink jelly coral along the shore with tiny glowing polyps, strings of glowing coral pink pearls, little waterfalls running down its sides into the sea. At the front end of the mound, right at the water where a turtle's head would be, a small cute face peeks just above the waves, about as wide as one palm tree's crown: two round glossy dark navy eyes with two white highlights each, one eye closed in a sly wink with short eyelashes, a small one-sided smile, soft pink blush. No head, no neck, no limbs, no shell - only the jelly mound with a face on its front. Inside the jelly: thin glowing aqua veins, a soft coral pink light deep inside, tiny bubbles and specks. Around the whole base: white foam, splashes and small curling waves with crisp edges, no open sea beyond the foam. Camera: side three-quarter view from a little above the water, so the island on its back clearly reads as land. Warm sunset light: peach and gold key light from the top-left, coral pink rim light, golden glints on the water. Square 1:1, the mound fills the frame width. Plain solid pure white background, no halo, no mist, no shadow. No text, no border, no watermark.
+
+[7차 결과] 섬 느낌 처음으로 좋음 · 얼굴 1/4. 단, 앞에 작은 슬라임 머리 하나 더 → 편집으로 뺌 (결과/W_U_char_v7_구도_1201.png).
+화풍 올리기 편집은 스티커풍 그대로, 분홍 빛이 산호 모양 덩어리가 됨 → 편집으로는 화풍이 안 바뀜 확인.
+
+============================================================
+■ 8차 (12-01): 새 대화 · 두 장 역할 나눔 — 구도 그림 + 화풍 그림
+첨부 ① 결과/W_U_char_v7_구도_1201.png (구도 · 섬 · 얼굴 크기만)  ② 기준그림/W_L_char.png (화풍만)
+------------------------------------------------------------
+Two attached images, each used for ONE thing only. Image 1 (the coral island slime): copy its COMPOSITION only - the same pose, silhouette, island layout on top (two palm trees on the left, tide pool, stepped coral terrace with waterfalls on the right, pearl strings), the face position and its small size, the foam ring at the base. Image 2 (the deep blue crystal queen slime): copy its ART STYLE only - a rich polished premium fantasy illustration, painterly shading, glassy layered translucent jelly with deep inner glow and refraction, crisp fine detail, strong rim light, crisp sparkles; its face drawing style (glossy detailed eyes). Do not copy image 2's crown, crystals, colors or shape. Repaint image 1 completely in the style of image 2: deep aqua jelly with real depth and caustic light, fine detail on sand, wet rocks, palm bark and fronds, crisp coral with tiny glowing polyps, glossy pearls, sparkling foam. Face: two glossy dark navy eyes with two white highlights each, the right eye closed in a sly wink with short eyelashes, a small one-sided smile, soft pink blush. Inside the body only a soft diffuse coral pink glow deep and low, blended into the jelly, no shape, no hard edges. Warm sunset light: golden key light from the top-left, coral pink rim light on the right edge. Square 1:1. Plain solid pure white background, no halo, no shadow. No text, no border, no watermark.
+(실제로 보낸 글: 첨부 순서가 반대라 Image 1/2 대신 "coral island slime image / crystal queen image"로 부름. 표정은 "느긋한 휴가 기분: 반쯤 감은 눈 + 느린 윙크 + 편한 미소"로 바꿈. 역동 움직임 금지 추가)
+[8차 결과] 구도 그림을 거의 그대로 다시 그림 — 심해 여왕 화풍은 안 옮겨짐. 완성된 그림을 붙이면 Gemini는 "편집"처럼 다룸.
+
+============================================================
+■ 9차 (12-01): 새 대화 · 화풍 그림 한 장(기준그림/W_L_char.png)만 + 7~8차 구도를 글로 옮김
+------------------------------------------------------------
+Use the attached image as an ART STYLE reference only: copy its rich polished premium fantasy illustration style exactly - painterly shading, glassy layered translucent jelly with deep inner glow, refraction and caustic light, crisp fine detail, strong rim light, crisp four-pointed sparkles, glossy detailed eyes. Do not copy its crown, crystals, dark background, colors, pose or swirling motion. Draw a new character: Coral Island Slime, a calm living island. Shape: one wide rounded jelly mound of glossy deep aqua translucent jelly, about 1.3 times wider than tall, resting low in the sea, seen from the front at eye level just above the water. Its top is a small tropical island that grows out of the jelly and drapes over its upper edge like a sandy cap that melts into the jelly: on the left, two tall palm trees with ringed trunks leaning slightly outward, with rocks and little coral pink flowers at their feet; in the middle, a small turquoise tide pool in the sand; on the right, a rocky terrace stepping up two levels, covered in branching bright blue and coral pink coral with tiny glowing polyps, strings of glowing pearls draped across it, and two thin waterfalls pouring from the terrace down the right side of the jelly. Thin glowing aqua veins run from the island down into the jelly. Face on the upper middle of the jelly, small - about one quarter of the body width: a laid-back vacation mood, like an island happily sunbathing - relaxed half-lidded glossy dark navy eyes with two white highlights each, the right eye in a slow lazy wink with short eyelashes, a small easy contented smile, soft pink blush. Inside the body only a soft diffuse coral pink glow deep and low, blended into the jelly with no shape and no hard edges, plus tiny light specks and bubbles. Base: a ring of white foam, gentle small waves and a few droplets around the bottom, crisp edges, no open sea beyond the foam. Calm, no dynamic motion. Warm sunset light: golden key light from the top-left, a strong coral pink rim light on the right edge, golden glints on the water. Square 1:1, the slime fills most of the frame. Plain solid pure white background, no halo, no shadow. No text, no border, no watermark.
+[9차 결과] 가장 나음 — 젤리에 물결 빛 무늬 · 유리 같은 굴절로 일러스트 느낌, 느긋한 반눈 + 윙크 표정 좋음. 아쉬움: 분홍 빛이 가운데 큰 구름 덩어리, 섬이 얇아짐.
+[9차 + 선글라스 편집] 채택 후보 — 결과/W_U_char_v9_선글라스_1201.png(원본) → 누끼 · 물 고리 구멍 메움 · 야자수 사이 흰칸 지움 · 분홍 구름 지움 → 결과/W_U_char_v9_누끼_1201.png, 카드 비교 결과/W_U_카드비교_v9_1201.png

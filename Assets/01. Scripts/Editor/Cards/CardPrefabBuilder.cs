@@ -1,8 +1,6 @@
-using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -19,18 +17,15 @@ namespace CardShop.Cards.EditorTools
         public const float Width = CardView.Width;
         public const float Height = CardView.Height;
         const float Thickness = CardView.Thickness;
-        const float CornerRadius = 0.0035f;
-        const int CornerSegments = 6;
 
         const string ArtDir = "Assets/04. Art/Cards";
-        const string MeshPath = ArtDir + "/Meshes/CardMesh.asset";
         const string MatDir = "Assets/05. Shaders/Cards/Materials";
         const string BackTexPath = ArtDir + "/Back/card_back_placeholder.png";
         const string ElementIconsPath = ArtDir + "/Icons/element_icons.png";
-        const string PrefabPath = "Assets/03. Prefabs/Cards/Card.prefab";
+        internal const string PrefabPath = "Assets/03. Prefabs/Cards/Card.prefab";
         const string DataDir = "Assets/02. Data/Cards";
         const string StylesPath = DataDir + "/CardRarityStyles.asset";
-        const string SampleDataPath = DataDir + "/F_N1.asset";
+        internal const string SampleDataPath = DataDir + "/F_N1.asset";
         const string SampleCharPath = ArtDir + "/Char/F_N1_char.png";
         const string FontPath = DataPaths.Font;
 
@@ -43,7 +38,7 @@ namespace CardShop.Cards.EditorTools
             DataPaths.EnsureFolder("Assets/03. Prefabs/Cards");
             DataPaths.EnsureFolder(DataDir);
 
-            Mesh mesh = SaveMesh(CreateCardMesh());
+            Mesh mesh = CardMeshBuilder.BuildAndSave(ArtDir + "/Meshes/CardMesh.asset");
             Texture2D backTex = EnsureBackTexture();
             Material front = EnsureMaterial("CardFront", "CardShop/CardFront", null, Color.white);
             Material back = EnsureMaterial("CardBack", "CardShop/CardSimple", backTex, Color.white);
@@ -57,104 +52,6 @@ namespace CardShop.Cards.EditorTools
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[CardPrefabBuilder] Built {PrefabPath}");
-        }
-
-        // ---------------------------------------------------------------- Mesh
-
-        /// <summary>둥근 모서리 판 메시. 서브메시 0 앞면(-Z), 1 뒷면(+Z), 2 옆면.</summary>
-        static Mesh CreateCardMesh()
-        {
-            var outline = new List<Vector2>();
-            float hw = Width / 2f, hh = Height / 2f, r = CornerRadius;
-            Vector2[] centers =
-            {
-                new Vector2(hw - r, -hh + r), new Vector2(hw - r, hh - r),
-                new Vector2(-hw + r, hh - r), new Vector2(-hw + r, -hh + r),
-            };
-            for (int c = 0; c < 4; c++)
-            {
-                float start = -90f + 90f * c;
-                for (int s = 0; s <= CornerSegments; s++)
-                {
-                    float a = (start + 90f * s / CornerSegments) * Mathf.Deg2Rad;
-                    outline.Add(centers[c] + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r);
-                }
-            }
-
-            int n = outline.Count;
-            float zf = -Thickness / 2f, zb = Thickness / 2f;
-            var verts = new List<Vector3>();
-            var normals = new List<Vector3>();
-            var uvs = new List<Vector2>();
-            var front = new List<int>();
-            var back = new List<int>();
-            var side = new List<int>();
-
-            Vector2 Uv(Vector2 p) => new Vector2(p.x / Width + 0.5f, p.y / Height + 0.5f);
-
-            // 앞면 (부채꼴, -Z를 바라봄)
-            int fc = verts.Count;
-            verts.Add(new Vector3(0, 0, zf)); normals.Add(Vector3.back); uvs.Add(new Vector2(0.5f, 0.5f));
-            for (int i = 0; i < n; i++)
-            {
-                verts.Add(new Vector3(outline[i].x, outline[i].y, zf)); normals.Add(Vector3.back); uvs.Add(Uv(outline[i]));
-            }
-            for (int i = 0; i < n; i++)
-            {
-                front.Add(fc); front.Add(fc + 1 + (i + 1) % n); front.Add(fc + 1 + i);
-            }
-
-            // 뒷면 (+Z를 바라봄, 뒤에서 봤을 때 바로 읽히도록 u 반전)
-            int bc = verts.Count;
-            verts.Add(new Vector3(0, 0, zb)); normals.Add(Vector3.forward); uvs.Add(new Vector2(0.5f, 0.5f));
-            for (int i = 0; i < n; i++)
-            {
-                Vector2 uv = Uv(outline[i]);
-                verts.Add(new Vector3(outline[i].x, outline[i].y, zb)); normals.Add(Vector3.forward); uvs.Add(new Vector2(1f - uv.x, uv.y));
-            }
-            for (int i = 0; i < n; i++)
-            {
-                back.Add(bc); back.Add(bc + 1 + i); back.Add(bc + 1 + (i + 1) % n);
-            }
-
-            // 옆면
-            for (int i = 0; i < n; i++)
-            {
-                Vector2 p0 = outline[i], p1 = outline[(i + 1) % n];
-                Vector2 d = p1 - p0;
-                Vector3 nrm = new Vector3(d.y, -d.x, 0f).normalized;
-                int s = verts.Count;
-                verts.Add(new Vector3(p0.x, p0.y, zf));
-                verts.Add(new Vector3(p1.x, p1.y, zf));
-                verts.Add(new Vector3(p1.x, p1.y, zb));
-                verts.Add(new Vector3(p0.x, p0.y, zb));
-                for (int k = 0; k < 4; k++) { normals.Add(nrm); uvs.Add(new Vector2(0.5f, 0.5f)); }
-                side.Add(s); side.Add(s + 1); side.Add(s + 2);
-                side.Add(s); side.Add(s + 2); side.Add(s + 3);
-            }
-
-            var mesh = new Mesh { name = "CardMesh", subMeshCount = 3 };
-            mesh.SetVertices(verts);
-            mesh.SetNormals(normals);
-            mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(front, 0);
-            mesh.SetTriangles(back, 1);
-            mesh.SetTriangles(side, 2);
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        static Mesh SaveMesh(Mesh mesh)
-        {
-            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath);
-            if (existing == null)
-            {
-                AssetDatabase.CreateAsset(mesh, MeshPath);
-                return mesh;
-            }
-            EditorUtility.CopySerialized(mesh, existing); // GUID 유지
-            Object.DestroyImmediate(mesh);
-            return existing;
         }
 
         // ---------------------------------------------------------------- Assets
@@ -323,14 +220,28 @@ namespace CardShop.Cards.EditorTools
             var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
             if (font == null) Debug.LogWarning($"[CardPrefabBuilder] Font not found: {FontPath}");
 
+            // 글꼴 (12-01): 이름 · 번호 = 주아(둥근 제목체), 설명 · 정보 = G마켓 산스 Medium. 없으면 기존 Noto
+            TMP_FontAsset titleFont = CardFontAssets.Title() ?? font;
+            TMP_FontAsset bodyFont = CardFontAssets.Body() ?? font;
+
             // 위치는 카드 UV(0~1) 기준 사각형. 배치는 카드 캔버스 v2 (CardFront.shader의 띠 · 배지 · 바닥 줄과 맞춤)
-            TMP_Text nameText = CreateText(visual, "Text_Name", font, new Rect(0.075f, 0.885f, 0.73f, 0.07f), TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            TMP_Text infoText = CreateText(visual, "Text_Info", font, new Rect(0.11f, 0.364f, 0.78f, 0.036f), TextAlignmentOptions.MidlineLeft, FontStyles.Italic);
-            TMP_Text descText = CreateText(visual, "Text_Description", font, new Rect(0.09f, 0.13f, 0.82f, 0.23f), TextAlignmentOptions.TopLeft, FontStyles.Normal);
-            TMP_Text numberText = CreateText(visual, "Text_Number", font, new Rect(0.50f, 0.058f, 0.42f, 0.045f), TextAlignmentOptions.MidlineRight, FontStyles.Normal);
-            descText.fontSizeMax = 0.32f;
-            infoText.fontSizeMax = 0.13f;
-            numberText.fontSizeMax = 0.16f;
+            // 정보 줄은 가짜 기울임을 뺌 (한글 글꼴에 기울임체가 없어 TMP가 비틀어 찌그러져 보였음, 12-01)
+            TMP_Text nameText = CreateText(visual, "Text_Name", titleFont, new Rect(0.075f, 0.885f, 0.73f, 0.07f), TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+            // 글 배치 (12-01 저녁, 카드_앞면_UI_개선_제안 3-3): 카드마다 글 크기가 달라 보이던 문제 →
+            //  · 정보 · 설명은 같은 왼쪽 선(그림 창 안쪽 0.085), 번호는 같은 오른쪽 선(0.915)
+            //  · 설명은 정보 줄 아래 간격을 두고 시작(0.345)해 늘 같은 자리에서 첫 줄이 시작
+            //  · 크기는 사실상 고정: 자동 크기 범위를 좁혀(최대 = 거의 모든 카드 크기) 50장이 같은 크기 · 3줄 안
+            //    (G마켓 산스로 50장 설명을 재 보니 0.26이면 모두 3줄 이내. 넘치는 카드만 조금 줄어듦)
+            TMP_Text infoText = CreateText(visual, "Text_Info", bodyFont, new Rect(0.085f, 0.364f, 0.83f, 0.036f), TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+            TMP_Text descText = CreateText(visual, "Text_Description", bodyFont, new Rect(0.085f, 0.135f, 0.83f, 0.21f), TextAlignmentOptions.TopLeft, FontStyles.Normal);
+            TMP_Text numberText = CreateText(visual, "Text_Number", titleFont, new Rect(0.50f, 0.058f, 0.415f, 0.045f), TextAlignmentOptions.MidlineRight, FontStyles.Normal);
+            // 크기 단위: TextMeshPro(3D) 글자 크기 1 = 글자 칸(em) 10cm (TMP 소스: 크기 × 0.1). 0.04 = 4mm
+            SetSize(nameText, 0.044f, 0.053f);   // 이름표(판 높이 6.8mm) 안에 들어가게, 긴 이름만 조금 줄어듦
+            SetSize(descText, 0.034f, 0.040f);   // 4mm: 50장 설명이 모두 3줄 안 (글 폭 52mm ≈ 한 줄 13자)
+            descText.lineSpacing = 10f;        // 줄 사이를 조금 띄워 3줄이 한 덩어리로 뭉치지 않게
+            SetSize(infoText, 0.019f, 0.023f);
+            SetSize(numberText, 0.020f, 0.025f);
+            CardNamePlate plate = CreateNamePlate(visual, nameText);
             // 한 줄 글자: 줄바꿈하면 위로 넘쳐 그림 창을 덮으므로 끄고 자동 크기로만 맞춤
             infoText.textWrappingMode = TextWrappingModes.NoWrap;
             numberText.textWrappingMode = TextWrappingModes.NoWrap;
@@ -340,9 +251,34 @@ namespace CardShop.Cards.EditorTools
             if (icons == null) Debug.LogWarning($"[CardPrefabBuilder] Element icons not found: {ElementIconsPath}");
 
             var view = root.AddComponent<CardView>();
-            view.Configure(styles, mr, 0, nameText, icons, descText, infoText, numberText);
+            view.Configure(styles, mr, 0, nameText, icons, descText, infoText, numberText, plate);
             view.Bind(sample);
             return root;
+        }
+
+        static void SetSize(TMP_Text text, float min, float max)
+        {
+            text.fontSizeMin = min;
+            text.fontSizeMax = max;
+        }
+
+        /// <summary>이름 뒤 등급별 이름표: 카드 면과 이름 글자 사이 높이에, 글자보다 먼저 그려지게</summary>
+        static CardNamePlate CreateNamePlate(Transform visual, TMP_Text nameText)
+        {
+            var go = new GameObject("NamePlate");
+            go.transform.SetParent(visual, false);
+            go.transform.localPosition = new Vector3(0f, 0f, -Thickness / 2f - 0.00015f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            // 빛을 받지 않는 기본 스프라이트 재질 (URP 3D에서도 그대로 보임)
+            var mat = AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
+            if (mat != null) sr.sharedMaterial = mat;
+            sr.sortingOrder = 0;
+            sr.shadowCastingMode = ShadowCastingMode.Off;
+            nameText.GetComponent<MeshRenderer>().sortingOrder = 1;
+
+            var plate = visual.gameObject.AddComponent<CardNamePlate>();
+            plate.Configure(sr, nameText);
+            return plate;
         }
 
         static TMP_Text CreateText(Transform parent, string name, TMP_FontAsset font, Rect uvRect, TextAlignmentOptions align, FontStyles style)
@@ -354,7 +290,7 @@ namespace CardShop.Cards.EditorTools
             text.fontStyle = style;
             text.alignment = align;
             text.enableAutoSizing = true;
-            // TextMeshPro(3D) 글자 크기 1 ≈ 1cm. 자동 크기로 사각형 안에 맞춥니다.
+            // TextMeshPro(3D) 글자 크기 1 = em 10cm. 자동 크기로 사각형 안에 맞춥니다.
             text.fontSizeMin = 0.05f;
             text.fontSizeMax = 0.5f;
             text.textWrappingMode = TextWrappingModes.Normal;
@@ -370,7 +306,7 @@ namespace CardShop.Cards.EditorTools
             return text;
         }
 
-        // ---------------------------------------------------------------- Preview (verification)
+        // ---------------------------------------------------------------- 배치 진입점 (미리보기는 CardPreviewRenderer)
 
         /// <summary>
         /// 배치 모드용: 프리팹을 만든 뒤 등급별 미리보기 이미지를 렌더링합니다.
@@ -380,89 +316,7 @@ namespace CardShop.Cards.EditorTools
         {
             Build();
             string outDir = GetArg("-cardPreviewOut");
-            if (!string.IsNullOrEmpty(outDir)) RenderPreviews(outDir);
-        }
-
-        [MenuItem("Tools/CardShop/Render Card Previews")]
-        static void RenderPreviewsMenu()
-        {
-            RenderPreviews(Path.Combine(Path.GetDirectoryName(Application.dataPath), "Temp/CardPreviews"));
-        }
-
-        static void RenderPreviews(string outDir)
-        {
-            Directory.CreateDirectory(outDir);
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.6f);
-
-            var lightGo = new GameObject("Light");
-            var light = lightGo.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.intensity = 1.1f;
-            lightGo.transform.rotation = Quaternion.Euler(30f, 20f, 0f);
-
-            var camGo = new GameObject("Camera");
-            var cam = camGo.AddComponent<Camera>();
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.16f, 0.13f, 0.2f);
-            cam.fieldOfView = 20f;
-            cam.nearClipPlane = 0.01f;
-            camGo.transform.position = new Vector3(0, 0, -0.42f);
-
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-            var sample = AssetDatabase.LoadAssetAtPath<CardData>(SampleDataPath);
-            var cards = new List<GameObject>();
-            for (int r = 0; r < 5; r++)
-            {
-                var data = Object.Instantiate(sample);
-                data.rarity = (CardRarity)r;
-                data.element = (CardElement)(r + 1); // 불 · 물 · 땅 · 공기 · 무속성 배지를 한 번에 확인
-                var card = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-                card.GetComponent<Rigidbody>().isKinematic = true;
-                card.transform.position = new Vector3((r - 2) * 0.075f, 0, 0);
-                card.GetComponent<CardView>().Bind(data);
-                foreach (var t in card.GetComponentsInChildren<TMP_Text>()) t.ForceMeshUpdate();
-                cards.Add(card);
-            }
-
-            Capture(cam, Path.Combine(outDir, "card_front.png"));
-
-            for (int r = 0; r < 5; r++) cards[r].transform.rotation = Quaternion.Euler(-12f, 28f, 0f);
-            Capture(cam, Path.Combine(outDir, "card_angled.png"));
-
-            for (int r = 0; r < 5; r++) cards[r].transform.rotation = Quaternion.Euler(0f, 180f, 0f);
-            Capture(cam, Path.Combine(outDir, "card_back.png"));
-
-            cam.fieldOfView = 14f;
-            for (int r = 0; r < 5; r++) cards[r].transform.rotation = Quaternion.identity;
-            camGo.transform.position = new Vector3(0, 0, -0.42f);
-            for (int r = 0; r < 5; r++) cards[r].SetActive(r == 0);
-            cards[0].transform.position = Vector3.zero;
-            Capture(cam, Path.Combine(outDir, "card_closeup_normal.png"), 900, 1200);
-            cards[0].SetActive(false);
-            cards[4].SetActive(true);
-            cards[4].transform.position = Vector3.zero;
-            Capture(cam, Path.Combine(outDir, "card_closeup_legendary.png"), 900, 1200);
-
-            Debug.Log($"[CardPrefabBuilder] Previews written to {outDir}");
-        }
-
-        static void Capture(Camera cam, string path, int w = 2400, int h = 800)
-        {
-            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
-            cam.targetTexture = rt;
-            cam.Render();
-            RenderTexture.active = rt;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-            tex.Apply();
-            File.WriteAllBytes(path, tex.EncodeToPNG());
-            RenderTexture.active = null;
-            cam.targetTexture = null;
-            Object.DestroyImmediate(tex);
-            rt.Release();
-            Object.DestroyImmediate(rt);
+            if (!string.IsNullOrEmpty(outDir)) CardPreviewRenderer.Render(outDir);
         }
 
         static string GetArg(string name)

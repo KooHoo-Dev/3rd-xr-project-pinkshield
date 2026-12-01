@@ -28,6 +28,11 @@ namespace CardShop.Cards
         [SerializeField] TMP_Text infoText;
         [Tooltip("바닥 오른쪽 카드 ID (가격 자리였음. 등급은 셰이더가 마크로 그림)")]
         [FormerlySerializedAs("priceText")] [SerializeField] TMP_Text numberText;
+        [Tooltip("이름 뒤 등급별 이름표 (없으면 이름 글자만)")]
+        [SerializeField] CardNamePlate namePlate;
+
+        /// <summary>수집 번호 분모 "001 / 050" (cards.csv의 카드 수)</summary>
+        public const int CollectionSize = 50;
 
         static readonly Color DarkText = new Color(0.16f, 0.12f, 0.2f);
         static readonly Color InfoDark = new Color(0.35f, 0.33f, 0.38f);
@@ -74,8 +79,9 @@ namespace CardShop.Cards
 
         /// <summary>프리팹 빌더가 참조를 연결할 때 사용합니다.</summary>
         public void Configure(CardRarityStyles rarityStyles, Renderer renderer, int frontIndex,
-            TMP_Text name, Texture2D icons, TMP_Text description, TMP_Text info, TMP_Text number)
+            TMP_Text name, Texture2D icons, TMP_Text description, TMP_Text info, TMP_Text number, CardNamePlate plate = null)
         {
+            namePlate = plate;
             styles = rarityStyles;
             cardRenderer = renderer;
             frontMaterialIndex = frontIndex;
@@ -137,9 +143,14 @@ namespace CardShop.Cards
             Color textColor = s.fullArt ? Color.white : DarkText;
             SetText(nameText, data != null ? data.displayName : "", textColor);
             SetText(descriptionText, data != null ? data.description : "", textColor);
-            SetText(infoText, data != null ? InfoLine(data) : "", s.fullArt ? InfoLight : InfoDark);
-            SetText(numberText, data != null ? data.id : "", s.fullArt ? new Color(0.85f, 0.85f, 0.88f) : InfoDark);
+            SetText(infoText, data != null ? InfoLine(data, s.label) : "", s.fullArt ? InfoLight : InfoDark);
+            SetText(numberText, data != null ? NumberLine(data) : "", s.fullArt ? new Color(0.85f, 0.85f, 0.88f) : InfoDark);
+            if (namePlate != null) namePlate.Apply(r); // 이름 글자색 · 판은 이름표가 정함
         }
+
+        /// <summary>바닥 오른쪽 수집 번호 "001 / 050" (12-01: 개발용 ID "F-N1" 대신). 번호가 없으면 ID.</summary>
+        public static string NumberLine(CardData card) =>
+            card.number > 0 ? $"{card.number:000} / {CollectionSize:000}" : card.id;
 
         /// <summary>속성 배지 아이콘 칸 (element_icons.png 순서). 필드 · 알 카드는 속성이 없어 종류 아이콘.</summary>
         public static int IconSlot(CardData card) => card.kind switch
@@ -165,16 +176,19 @@ namespace CardShop.Cards
             _ => "무",
         };
 
-        /// <summary>정보 띠 문구: "No.001 · 불 속성" (필드 · 알은 종류 이름)</summary>
-        public static string InfoLine(CardData card)
+        /// <summary>
+        /// 정보 띠 문구: "불 속성 · 노말" (필드 · 알은 종류 이름). 12-01: 번호는 바닥 수집 번호로 옮겨 중복 제거.
+        /// rarityLabel = 등급 스타일 이름 (비면 등급을 빼고 종류만)
+        /// </summary>
+        public static string InfoLine(CardData card, string rarityLabel = null)
         {
-            string no = card.number > 0 ? $"No.{card.number:000} · " : "";
-            return card.kind switch
+            string kind = card.kind switch
             {
-                CardKind.Field => no + "필드",
-                CardKind.Snack => no + "슬라임 알",
-                _ => no + (card.element == CardElement.Neutral ? "무속성" : ElementName(card.element) + " 속성"),
+                CardKind.Field => "필드",
+                CardKind.Snack => "슬라임 알",
+                _ => card.element == CardElement.Neutral ? "무속성" : ElementName(card.element) + " 속성",
             };
+            return string.IsNullOrEmpty(rarityLabel) ? kind : $"{kind} · {rarityLabel}";
         }
 
         static void SetText(TMP_Text text, string value, Color color)

@@ -260,7 +260,10 @@ Shader "CardShop/CardFront"
                 half3 holo = rainbow * _ArtHolo * (0.05 + 0.28 * band) * art * (1.0 - shade);
 
                 col = col * (1.0 - shade);
-                col = lerp(col, ch.rgb, charA);
+                // 캐릭터도 글 자리에서는 어둡게 (12-01): 위 그늘은 배경에만 들어, 글 자리까지 내려온 캐릭터 위에서 글이 안 읽혔음.
+                // 아래 = 정보 띠(0.364~0.40) · 설명(0.13~0.36) 위로 0.44에서 시작, 위 = 이름(0.885~0.955)
+                float charShade = (smoothstep(0.44, 0.38, uv.y) * 0.62 + smoothstep(0.86, 0.9, uv.y) * 0.45) * _FullArt * inner;
+                col = lerp(col, ch.rgb * (1.0 - charShade), charA);
 
                 // ---- 바닥 줄: 구분선 + 등급 마크 (가격 자리, 카드 캔버스 v2). 캐릭터보다 위에 그림.
                 float aaM = max(fwidth(pM.x), 1e-5);
