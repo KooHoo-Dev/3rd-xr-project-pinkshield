@@ -70,7 +70,7 @@ namespace CardShop.Tutorial
             flow = ctx != null ? ctx.GetComponent<GameFlow>() : null;
             if (flow == null) { enabled = false; return; }
 
-            progress = new TutorialProgress(sequence != null ? sequence.steps : TutorialDefaults.Steps());
+            progress = new TutorialProgress(TutorialPcText.ForPlatform(sequence != null ? sequence.steps : TutorialDefaults.Steps())); // PC판이면 PC 말로
             memos = sequence != null ? sequence.memoByDay : TutorialDefaults.Memos();
             progress.Started += OnStarted;
             progress.Ended += s => view.Complete(s); // OnEndedOrCanceled의 Hide보다 먼저 (✓를 잠깐 보여 줌)

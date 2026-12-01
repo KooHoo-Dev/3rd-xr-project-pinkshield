@@ -47,6 +47,8 @@ namespace CardShop.UI
         public GameObject MainPanel => mainPanel;
         /// <summary>버튼 모양을 복제할 원본</summary>
         public Button ResumeButton => resumeButton;
+        /// <summary>[눈높이 다시 맞추기] (PC판은 숨김, PcSensitivityButton)</summary>
+        public Button RecalibrateButton => recalibrateButton;
 
         GameContext subscribed;
         InputAction pauseAction;
@@ -82,10 +84,11 @@ namespace CardShop.UI
             subscribed = GameContext.Instance;
             if (subscribed != null) subscribed.Events.PausedChanged += OnPausedChanged;
 
-            // 왼손 메뉴 버튼(Quest) / P 키(에디터 시뮬레이터)
+            // 왼손 메뉴 버튼(Quest) / P 키(에디터 시뮬레이터) / Esc (PC판)
             pauseAction = new InputAction("Pause", InputActionType.Button);
             pauseAction.AddBinding("<XRController>{LeftHand}/{Menu}");
             pauseAction.AddBinding("<Keyboard>/p");
+            pauseAction.AddBinding("<Keyboard>/escape");
             pauseAction.performed += OnPausePressed;
             pauseAction.Enable();
 
@@ -110,7 +113,21 @@ namespace CardShop.UI
             }
         }
 
-        void OnPausePressed(InputAction.CallbackContext _) => flow.Pause();
+        // 12-01 PC: Esc 하나로 "뒤로" — 일시정지 중이면 닫기(이어서 하기), 열린 화면(모니터 · 바인더 보기)이 있으면 그것부터 닫기, 아니면 일시정지.
+        // 예전에는 모니터를 보다 Esc를 누르면 일시정지가 걸려 세상 클릭이 막힌 채(메뉴 모드) 모니터를 눌러도 반응이 없었음 (PcClick 로그).
+        // VR은 예전 그대로 (메뉴 버튼 = 일시정지만).
+        void OnPausePressed(InputAction.CallbackContext _)
+        {
+            if (!PlayerPlatform.IsPc) { flow.Pause(); return; }
+            if (flow.IsPaused)
+            {
+                if (confirmPanel.activeSelf) ShowMain(); // 확인 창이면 한 단계만 뒤로
+                else OnResume();
+                return;
+            }
+            if (UiBack.TryBack()) return;
+            flow.Pause();
+        }
 
         void OnPausedChanged(bool paused)
         {
@@ -123,6 +140,7 @@ namespace CardShop.UI
             Sfx.Play(SoundId.PauseOpen);
             ShowMain();
             Place();
+            WorldUiOnTop.Apply(root); // 안내 칠판 글자 · 자막이 판 위로 비치지 않게 (12-01)
             root.SetActive(true);
         }
 

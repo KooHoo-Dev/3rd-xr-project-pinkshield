@@ -34,6 +34,15 @@ namespace CardShop.Tutorial
             Key("오른쪽 스틱") + " — 돌기\n" +
             Key("메뉴", "#FF8CBF") + " — 일시정지 · 안내 다시 보기 (왼손)";
 
+        // PC판 (PC_포팅_설계 3-1 조작키 표와 같게)
+        static readonly string PcControlsText =
+            "<color=#FFD159>조작 안내</color>\n" +
+            Key("WASD · 마우스") + " — 걷기 · 둘러보기 (" + Key("Shift") + " 달리기)\n" +
+            Key("오른쪽 클릭 · E") + " — 집기 · 놓기\n" +
+            Key("왼쪽 클릭 · F") + " — 쓰기 · 버튼 · 카드 넘기기\n" +
+            Key("R + 마우스") + " — 쥔 물건 돌려 보기 · " + Key("Tab") + " 지갑\n" +
+            Key("Esc", "#FF8CBF") + " — 일시정지 · 안내 다시 보기";
+
         static string Key(string name, string color = "#FFD159") => $"<color={color}>{name}</color>";
 
         static string RulesText(GameContext ctx)
@@ -69,7 +78,7 @@ namespace CardShop.Tutorial
             var font = revealer != null ? revealer.Font : null;
             // 조작 안내 = 타이틀 칠판 옆에 서는 칠판 판 (나무 틀 + 칠판 + 미색 글자, 11-20). 수칙 포스터는 종이 + 테이프
             controlsBoard = WorldSign.Create(transform, "ControlsBoard", font, PlacementAnchor.Find(ControlsKey, ControlsDefault),
-                ControlsSize, UiTheme.Chalkboard, UiTheme.Text, 0.26f, ControlsText, false, 0f, UiTheme.Wood, 0.04f);
+                ControlsSize, UiTheme.Chalkboard, UiTheme.Text, 0.26f, PlayerPlatform.IsPc ? PcControlsText : ControlsText, false, 0f, UiTheme.Wood, 0.04f);
 
             WorldSign.Create(transform, "RulesPoster", font, PlacementAnchor.Find(RulesKey, RulesDefault),
                 RulesSize, UiTheme.Paper, UiTheme.Ink, 0.24f, RulesText(GameContext.Instance), true, -2f);

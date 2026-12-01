@@ -65,7 +65,7 @@ namespace CardShop.UI
                 t.fontSizeMin = 16f;
                 t.fontSizeMax = 22f;
             }
-            WorldUiKit.AddText(c, "Hint", Hint, new Vector2(0.04f, 0.005f), new Vector2(0.96f, 0.05f), 19f, UiTheme.SubText, font);
+            WorldUiKit.AddText(c, "Hint", CardShop.Core.PcWording.Apply(Hint), new Vector2(0.04f, 0.005f), new Vector2(0.96f, 0.05f), 19f, UiTheme.SubText, font);
 
             var panel = rt.gameObject.AddComponent<ShowcasePanel>();
             panel.content = content;

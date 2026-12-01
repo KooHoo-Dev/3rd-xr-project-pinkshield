@@ -36,9 +36,24 @@ namespace CardShop.Presentation
             music = new[] { Source(), Source() };
             ambience = Source();
             AudioVolume.Changed += ApplyVolume;
+            AudioSettings.OnAudioConfigurationChanged += OnAudioDeviceChanged;
         }
 
-        void OnDestroy() => AudioVolume.Changed -= ApplyVolume;
+        void OnDestroy()
+        {
+            AudioVolume.Changed -= ApplyVolume;
+            AudioSettings.OnAudioConfigurationChanged -= OnAudioDeviceChanged;
+        }
+
+        // 소리 출력 장치가 바뀌면(헤드셋 연결 · VR 시작 실패로 출력 장치 바꾸기 등) Unity가 재생 중인 소리를 멈추므로 지금 곡을 다시 틂 (12-01)
+        void OnAudioDeviceChanged(bool deviceWasChanged)
+        {
+            if (music == null) return;
+            if (fade != null) { StopCoroutine(fade); fade = null; }
+            foreach (AudioSource s in music) if (s != music[current]) { s.Stop(); s.volume = 0f; }
+            music[current].volume = Assign(music[current], playing);
+            SetLoop(ambience, ambienceId);
+        }
 
         // 타이틀 판에서 [음악] 크기를 바꿈 (11-20 H3). 겹쳐 넘기는 중이면 끝날 때 새 크기가 됨
         void ApplyVolume()

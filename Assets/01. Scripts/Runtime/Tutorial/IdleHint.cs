@@ -33,10 +33,15 @@ namespace CardShop.Tutorial
             buttonAction.AddBinding("<XRController>/{SecondaryButton}");
             buttonAction.AddBinding("<XRController>/{Primary2DAxisClick}");
             buttonAction.AddBinding("<XRController>/{MenuButton}");
+            buttonAction.AddBinding("<Mouse>/leftButton");   // PC (PC_포팅_설계)
+            buttonAction.AddBinding("<Mouse>/rightButton");
+            buttonAction.AddBinding("<Keyboard>/anyKey");
             buttonAction.performed += OnButton;
 
             stickAction = new InputAction("TutorialIdleStick", InputActionType.PassThrough, expectedControlType: "Vector2");
             stickAction.AddBinding("<XRController>/{Primary2DAxis}");
+            stickAction.AddCompositeBinding("2DVector") // PC 걷기
+                .With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s").With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
             stickAction.performed += OnStick;
         }
 

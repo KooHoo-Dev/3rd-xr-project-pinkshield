@@ -4,7 +4,8 @@ using UnityEngine;
 namespace CardShop.Presentation
 {
     /// <summary>
-    /// 음악(BGM · 거리 환경음) · 효과음(목소리 포함) 크기 (11-20 H3). 4단계(끔 · 작게 · 보통 · 크게)를 돌려 가며 고르고 기기에 저장합니다.
+    /// 음악(BGM · 거리 환경음) · 효과음(목소리 포함) 크기 (11-20 H3). 4단계를 크게 → 보통 → 작게 → 끔 순으로 돌려 가며 고르고 기기에 저장합니다.
+    /// (12-01: 끔 → 작게 → 보통 → 크게 순이었을 때, 기본 "크게"에서 한 번만 잘못 눌러도 음악이 꺼지고 저장돼 BGM이 안 나오는 버그)
     /// BgmPlayer · Sfx가 칸 음량에 곱하고, 타이틀 판의 AudioVolumeButtons가 바꿉니다.
     /// </summary>
     public static class AudioVolume
@@ -24,14 +25,17 @@ namespace CardShop.Presentation
 
         public static string NameOf(Channel c) => Names[LevelOf(c)];
 
-        /// <summary>다음 단계로 (크게 다음은 끔)</summary>
+        /// <summary>다음 단계로: 한 단계 작게 (끔 다음은 크게)</summary>
         public static void Cycle(Channel c)
         {
-            int next = (LevelOf(c) + 1) % Levels.Length;
+            int next = Next(LevelOf(c));
             level[(int)c] = next;
             try { PlayerPrefs.SetInt(Key(c), next); PlayerPrefs.Save(); } catch { /* 저장 못 해도 이번 실행에는 적용 */ }
             Changed?.Invoke();
         }
+
+        /// <summary>순수 계산 (테스트): 3 크게 → 2 보통 → 1 작게 → 0 끔 → 3</summary>
+        public static int Next(int level) => (level + Levels.Length - 1) % Levels.Length;
 
         static int LevelOf(Channel c)
         {

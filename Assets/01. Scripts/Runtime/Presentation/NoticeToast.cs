@@ -83,7 +83,7 @@ namespace CardShop.Presentation
             circle.transform.SetParent(visual, false);
             iconCircle = circle.AddComponent<SpriteRenderer>();
             iconCircle.sprite = UiSprites.Circle();
-            iconCircle.sortingOrder = 3;
+            iconCircle.sortingOrder = TextPlate.OnTopSort + 3; // 판이 맨 위 띠(DrawOnTop)로 올라가므로 아이콘도 그 위
             iconCircle.shadowCastingMode = ShadowCastingMode.Off;
             circle.transform.localScale = Vector3.one * (IconDiameter / (iconCircle.sprite.rect.width / iconCircle.sprite.pixelsPerUnit));
 
@@ -91,7 +91,7 @@ namespace CardShop.Presentation
             check.transform.SetParent(circle.transform, false);
             iconCheck = check.AddComponent<SpriteRenderer>();
             iconCheck.sprite = UiSprites.Check();
-            iconCheck.sortingOrder = 4;
+            iconCheck.sortingOrder = TextPlate.OnTopSort + 4;
             iconCheck.shadowCastingMode = ShadowCastingMode.Off;
             check.transform.localScale = Vector3.one * 0.8f;
 
@@ -107,7 +107,7 @@ namespace CardShop.Presentation
             iconMark.text = "!";
             iconMark.color = UiTheme.Text;
             var mr = mark.GetComponent<MeshRenderer>();
-            if (mr != null) mr.sortingOrder = 4;
+            if (mr != null) mr.sortingOrder = TextPlate.OnTopSort + 4;
 
             visual.gameObject.SetActive(false);
         }

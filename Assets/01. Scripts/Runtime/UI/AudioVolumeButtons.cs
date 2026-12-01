@@ -7,7 +7,7 @@ namespace CardShop.UI
 {
     /// <summary>
     /// 타이틀 판의 [음악 크기] · [효과음 크기] 버튼 (11-20 H3, 체크 1-1 "볼륨 조절을 메인 메뉴에"). [영업 시작] 양옆의 빈 자리에 둡니다.
-    /// 누를 때마다 끔 → 작게 → 보통 → 크게로 돌고(AudioVolume), 기기에 저장됩니다.
+    /// 누를 때마다 크게 → 보통 → 작게 → 끔으로 돌고(AudioVolume), 기기에 저장됩니다.
     /// 씬을 다시 빌드하지 않도록 실행 중에 [눈높이 맞추기] 버튼을 복제해 만듭니다 (CreditsButton과 같은 방식).
     /// </summary>
     public sealed class AudioVolumeButtons : MonoBehaviour

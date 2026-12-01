@@ -1,0 +1,253 @@
+using System.Collections.Generic;
+using CardShop.Cards;
+using CardShop.Core;
+using CardShop.Presentation;
+using CardShop.UI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.UI;
+
+namespace CardShop.Interaction.Pc
+{
+    /// <summary>
+    /// PC "화면 보기" (12-01 PC UI 개선, 슈퍼마켓 시뮬레이터의 컴퓨터 화면 방식). 빈손으로 집 모니터 · 바인더를 클릭하면
+    /// 카메라가 그 화면 정면으로 다가가 화면이 꽉 차게 맞물리고, 커서가 풀려 마우스로 직접 누릅니다 (진짜 컴퓨터를 쓰는 느낌).
+    /// - 나가기: Esc(<see cref="UiBack"/>) · 오른쪽 클릭 · 화면 오른쪽 위 [돌아가기]. 화면이 꺼지면(집을 나감 · 전환) 저절로 나감
+    /// - 모니터 · 바인더 UI는 세상 속 그대로(사용자 성향: 세상 속 UI). 2D로 다시 만들지 않고 "보는 자리"만 고정해 선명하게 봄
+    /// - 보는 동안: 걷기 · 둘러보기 멈춤, 손 레이는 마우스 자리 + UI만 (물건은 안 잡힘), 화면 캔버스의 3D 가림 검사 끔
+    ///   (모니터 몸체 콜라이더가 캔버스 앞에 있어 레이가 UI에 닿지 못하던 것 — PcClick 로그 "UI 히트 없음 · Home/Monitor 1.44m")
+    /// 카메라 자리는 <see cref="PcRig"/>가 머리 자리를 정한 뒤 <see cref="ApplyCamera"/>로 덮어씀.
+    /// </summary>
+    public sealed class PcFocusView : MonoBehaviour
+    {
+        const float BlendSeconds = 0.3f;
+        const float FitMargin = 1.1f;          // 화면 둘레 여백 (1 = 딱 맞게)
+        const float MonitorMaxCollider = 2.5f; // 모니터 몸체로 볼 콜라이더 크기 한도 (벽 · 바닥이 잡히지 않게, m)
+
+        Camera cam;
+        PcHand hand;
+        Transform target;
+        Vector3 viewPos;
+        Quaternion viewRot;
+        float blend;
+        bool active;
+        GameFlow flow;
+        readonly List<TrackedDeviceGraphicRaycaster> raycasters = new List<TrackedDeviceGraphicRaycaster>();
+        readonly List<bool> occlusionBefore = new List<bool>();
+        Canvas hintCanvas;
+        RectTransform backButton;
+        System.Func<bool> backHandler;
+
+        /// <summary>화면을 보는 중 (나가는 중이면 false)</summary>
+        public bool Active => active;
+        /// <summary>카메라가 화면 쪽으로 간 정도 (0 = 내 눈, 1 = 화면 앞)</summary>
+        public float Blend => blend;
+
+        public static PcFocusView Create(Transform parent, Camera camera, PcHand hand)
+        {
+            var go = new GameObject("PcFocusView");
+            go.transform.SetParent(parent, false);
+            var f = go.AddComponent<PcFocusView>();
+            f.cam = camera;
+            f.hand = hand;
+            f.BuildHint();
+            f.backHandler = () => { if (!f.active) return false; f.Exit(); return true; };
+            UiBack.Register(f.backHandler);
+            return f;
+        }
+
+        /// <summary>
+        /// PcHand가 클릭을 XRI에 넘기기 전에 부름. 이 클릭을 화면 보기가 썼으면 true (손은 버튼을 뗄 때까지 입력을 막음).
+        /// 들어가기 = 빈손으로 모니터 · 바인더에 "쓰기"(왼쪽 클릭) / 나가기 = 보는 중 오른쪽 클릭 · [돌아가기] 클릭
+        /// </summary>
+        public bool ConsumeClick(bool useDown, bool grabDown, bool holding, Vector2 pointer)
+        {
+            if (Paused) return false; // 일시정지 메뉴가 위에 떠 있는 동안은 메뉴 클릭만
+            if (active)
+            {
+                bool onBack = useDown && backButton != null && RectTransformUtility.RectangleContainsScreenPoint(backButton, pointer, null);
+                if (!grabDown && !onBack) return false;
+                Exit();
+                return true;
+            }
+            if (!useDown || holding || blend > 0f) return false;
+            return TryEnter();
+        }
+
+        bool TryEnter()
+        {
+            CurrentHits(out GameObject ui, out Collider col);
+            if (!FindMonitor(ui, col) && !FindBinder(ui, col)) return false;
+            active = true;
+            SetOcclusion(true);
+            Sfx.Play(SoundId.PauseOpen);
+            return true;
+        }
+
+        public void Exit()
+        {
+            if (!active) return;
+            active = false;
+            SetOcclusion(false);
+        }
+
+        void CurrentHits(out GameObject ui, out Collider col)
+        {
+            var ray = hand.Interactor;
+            ui = ray.TryGetCurrentUIRaycastResult(out UnityEngine.EventSystems.RaycastResult r) ? r.gameObject : null;
+            col = ray.TryGetCurrent3DRaycastHit(out RaycastHit h) ? h.collider : null;
+        }
+
+        // 집 모니터 (HomeComputer): 화면 부모 · 가운데 · 방향을 HomeComputer가 알고 있음. 화면은 -Z 쪽을 봄
+        bool FindMonitor(GameObject ui, Collider col)
+        {
+            var pc = FindAnyObjectByType<HomeComputer>();
+            if (pc == null || !pc.IsHome) return false;
+            Transform p = pc.ScreenParent;
+            Vector3 center = p.TransformPoint(pc.ScreenCenter);
+            bool hit = (ui != null && ui.transform.IsChildOf(p))
+                || (col != null && (col.transform.IsChildOf(p)
+                    || (col.bounds.size.magnitude < MonitorMaxCollider && col.bounds.SqrDistance(center) < 0.1f * 0.1f)));
+            if (!hit) return false;
+
+            Quaternion rot = p.rotation * pc.ScreenRotation;
+            float scale = p.lossyScale.x;
+            Frame(p, center, rot * Vector3.back, rot * Vector3.up,
+                new Vector2(HomeComputer.ScreenW, HomeComputer.ScreenH) * 0.001f * scale);
+            return true;
+        }
+
+        // 바인더 (BinderView): 월드 캔버스 그대로. 캔버스 글자는 -forward 쪽에서 읽힘
+        bool FindBinder(GameObject ui, Collider col)
+        {
+            BinderView binder = ui != null ? ui.GetComponentInParent<BinderView>() : null;
+            if (binder == null && col != null) binder = col.GetComponentInParent<BinderView>();
+            if (binder == null) return false;
+            Canvas canvas = binder.GetComponentInParent<Canvas>();
+            RectTransform rt = canvas != null ? (RectTransform)canvas.rootCanvas.transform : binder.transform as RectTransform;
+            if (rt == null) return false;
+
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c); // 왼아래 · 왼위 · 오른위 · 오른아래
+            Vector3 center = (c[0] + c[2]) * 0.5f;
+            var size = new Vector2((c[3] - c[0]).magnitude, (c[1] - c[0]).magnitude);
+            Frame(rt, center, -rt.forward, rt.up, size);
+            return true;
+        }
+
+        // 화면이 시야(세로 · 가로 중 빡빡한 쪽)에 꽉 차는 거리에서 정면으로 봄
+        void Frame(Transform t, Vector3 center, Vector3 facing, Vector3 up, Vector2 size)
+        {
+            target = t;
+            float tanV = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float tanH = tanV * Mathf.Max(0.1f, cam.aspect);
+            float d = Mathf.Max(size.y * 0.5f / tanV, size.x * 0.5f / tanH) * FitMargin;
+            viewPos = center + facing.normalized * d;
+            viewRot = Quaternion.LookRotation(-facing, up);
+        }
+
+        // 보는 동안은 콜라이더가 화면 앞을 막아도 UI가 눌리게 (나갈 때 되돌림)
+        void SetOcclusion(bool focusing)
+        {
+            if (focusing)
+            {
+                raycasters.Clear();
+                occlusionBefore.Clear();
+                if (target == null) return;
+                foreach (var r in target.GetComponentsInChildren<TrackedDeviceGraphicRaycaster>(true))
+                {
+                    raycasters.Add(r);
+                    occlusionBefore.Add(r.checkFor3DOcclusion);
+                    r.checkFor3DOcclusion = false;
+                }
+                return;
+            }
+            for (int i = 0; i < raycasters.Count; i++)
+                if (raycasters[i] != null) raycasters[i].checkFor3DOcclusion = occlusionBefore[i];
+            raycasters.Clear();
+            occlusionBefore.Clear();
+        }
+
+        void Update()
+        {
+            if (active && ShouldLeave()) Exit();
+            float step = Time.unscaledDeltaTime / BlendSeconds;
+            blend = Mathf.Clamp01(blend + (active ? step : -step));
+            if (hintCanvas != null) hintCanvas.enabled = active && !Paused;
+        }
+
+        bool ShouldLeave()
+        {
+            if (target == null || !target.gameObject.activeInHierarchy) return true;
+            return Flow != null && Flow.IsTransitioning;
+        }
+
+        GameFlow Flow
+        {
+            get
+            {
+                if (flow == null && GameContext.Instance != null) flow = GameContext.Instance.GetComponent<GameFlow>();
+                return flow;
+            }
+        }
+
+        bool Paused => Flow != null && Flow.IsPaused;
+
+        /// <summary>PcRig가 머리 자리를 정한 직후 부름: 화면 보기 정도만큼 카메라를 화면 앞으로</summary>
+        public void ApplyCamera(Transform camera)
+        {
+            if (blend <= 0f) return;
+            float s = blend * blend * (3f - 2f * blend); // 부드럽게 출발 · 도착
+            camera.SetPositionAndRotation(Vector3.Lerp(camera.position, viewPos, s), Quaternion.Slerp(camera.rotation, viewRot, s));
+        }
+
+        // 오른쪽 위 [돌아가기 Esc · 우클릭]: 어두운 중간톤 판 + 미색 글자 (VR 눈 편한 색 기준과 같게)
+        void BuildHint()
+        {
+            var go = new GameObject("PcFocusHint");
+            go.transform.SetParent(transform, false);
+            hintCanvas = go.AddComponent<Canvas>();
+            hintCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            hintCanvas.sortingOrder = short.MaxValue - 2; // 슬라임 커서(PcCrosshair) 아래
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 1f;
+
+            var button = new GameObject("Back", typeof(RectTransform));
+            button.transform.SetParent(go.transform, false);
+            backButton = (RectTransform)button.transform;
+            backButton.anchorMin = backButton.anchorMax = backButton.pivot = new Vector2(1f, 1f);
+            backButton.anchoredPosition = new Vector2(-28f, -28f);
+            backButton.sizeDelta = new Vector2(300f, 64f);
+            var bg = button.AddComponent<Image>();
+            bg.color = UiTheme.CardBack;
+            bg.raycastTarget = false;
+            var outline = button.AddComponent<Outline>();
+            outline.effectColor = UiTheme.SoftGold;
+            outline.effectDistance = new Vector2(2f, -2f);
+
+            var label = new GameObject("Label", typeof(RectTransform));
+            label.transform.SetParent(button.transform, false);
+            var lr = (RectTransform)label.transform;
+            lr.anchorMin = Vector2.zero;
+            lr.anchorMax = Vector2.one;
+            lr.offsetMin = lr.offsetMax = Vector2.zero;
+            var text = label.AddComponent<TextMeshProUGUI>();
+            if (WorldUiKit.KoreanFont != null) text.font = WorldUiKit.KoreanFont;
+            text.fontSize = 26f;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = UiTheme.SoftText;
+            text.raycastTarget = false;
+            text.text = "돌아가기  <color=#E2BE6A>[Esc]</color> · <color=#E2BE6A>[우클릭]</color>";
+            hintCanvas.enabled = false;
+        }
+
+        void OnDestroy()
+        {
+            SetOcclusion(false);
+            if (backHandler != null) UiBack.Unregister(backHandler);
+        }
+    }
+}

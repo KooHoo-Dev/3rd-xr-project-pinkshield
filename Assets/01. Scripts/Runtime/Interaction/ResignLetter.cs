@@ -140,7 +140,7 @@ namespace CardShop.Interaction
             stamp.SetActive(false);
 
             // 가리키면 봉투 위에 뜨는 안내 (플레이어 쪽을 봄)
-            hint = Text(letter.transform, "Hint", $"<mark={UiTheme.Mark} padding=\"6,6,3,3\"> 트리거 꾹 — 근무 끝내기 </mark>",
+            hint = Text(letter.transform, "Hint", PcWording.Apply($"<mark={UiTheme.Mark} padding=\"6,6,3,3\"> 트리거 꾹 — 근무 끝내기 </mark>"),
                 new Vector3(0f, 0.09f, 0f), 0.08f, Color.white, font, new Vector2(0.35f, 0.04f)).gameObject;
             hint.SetActive(false);
         }

@@ -16,6 +16,9 @@ namespace CardShop.UI
 
         static Material overlay;
 
+        /// <summary>맨 위로 그리는 판의 정렬 순서 시작 값. 모니터 · 바인더 캔버스(0~3)보다 위, 일시정지 판(WorldUiOnTop 1000)보다 아래</summary>
+        public const int OnTopSort = 500;
+
         TextMeshPro text;
         SpriteRenderer fill;
         SpriteRenderer frame;
@@ -123,14 +126,21 @@ namespace CardShop.UI
         /// <summary>
         /// 판과 글자를 물건에 가려지지 않게 맨 위에 그립니다 (튜토리얼 자막). 글자는 TMP 셰이더의 ZTest를 끄고,
         /// 판은 같은 ZTest 속성을 가진 UI/Default 셰이더로 바꿈 (스프라이트 기본 셰이더에는 ZTest 속성이 없음).
+        /// 12-01 PC 스크린샷 버그: 큐(Overlay)만 올리면 부족했음. 반투명 물체는 "정렬 순서"를 큐보다 먼저 보므로,
+        /// 모니터 창 캔버스(순서 2 · 작업 표시줄 3)가 쪽지 판(0 · 테두리 1)을 덮고 글자(2)만 위로 비쳐 글자와 창이 섞여 보였음.
+        /// → 맨 위로 그릴 때는 순서도 <see cref="OnTopSort"/> 띠로 올림 (일시정지 판 WorldUiOnTop 1000보다는 아래).
         /// </summary>
         public void DrawOnTop()
         {
+            if (fill != null) fill.sortingOrder = OnTopSort + sortBase;
+            if (frame != null) frame.sortingOrder = OnTopSort + sortBase + 1;
             if (text != null)
             {
                 Material m = text.fontMaterial;
                 m.SetFloat("unity_GUIZTestMode", (float)CompareFunction.Always);
                 m.renderQueue = (int)RenderQueue.Overlay;
+                var mr = text.GetComponent<MeshRenderer>();
+                if (mr != null) mr.sortingOrder = OnTopSort + sortBase + 2;
             }
             Material sprites = OverlayMaterial();
             if (sprites == null) return;

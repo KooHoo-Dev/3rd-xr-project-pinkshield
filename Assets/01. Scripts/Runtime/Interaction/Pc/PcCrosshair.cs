@@ -1,0 +1,138 @@
+using CardShop.UI;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace CardShop.Interaction.Pc
+{
+    /// <summary>
+    /// PC 슬라임 커서 (PC_포팅_설계 3-2, 12-01 통합). 화면에 보이는 커서는 이것 하나이고, 가운데가 손(<see cref="PcHand"/>) 레이가 닿는 곳.
+    /// 자리는 PcRig가 <see cref="SetPointer"/>로 넘김 (둘러볼 때 화면 가운데 · 일시정지 메뉴에서 마우스 자리, <see cref="PcPointer"/>).
+    /// - 평소: 작고 조금 투명한 슬라임 / 잡거나 누를 수 있는 것(물건 · 누름 버튼 · 눌리는 화면 버튼) 위: 냠! 얼굴로 커지며 통 튐 / 쥐는 동안: 꾹(반투명)
+    /// - 그림은 Resources/PcCursor/Slime_Idle · Slime_Hover · Slime_Hold (Gemini 생성 → 카드아트_작업키트/9_UI). 그림이 없으면 점.
+    /// 12-01 이전에는 점(실제 판정) 오른쪽 아래에 슬라임을 따로 그려, 슬라임을 버튼에 대고 눌러도 점 자리가 눌려 빗나갔음.
+    /// </summary>
+    public sealed class PcCrosshair : MonoBehaviour
+    {
+        const float Dot = 6f, DotHover = 9f;   // px (1080p 기준, 화면 크기에 맞춰 늘어남)
+        const float SlimeSize = 30f, SlimeHoverSize = 44f;   // 가운데가 판정 자리라 평소에는 작게 (가리키는 글자를 덜 가림)
+        static readonly Color SlimeIdle = new Color(1f, 1f, 1f, 0.8f);
+        const float PopSeconds = 0.18f, PopScale = 1.25f;
+        static readonly Color Idle = new Color(1f, 0.97f, 0.9f, 0.85f);
+        static readonly Color Hover = new Color(1f, 0.82f, 0.35f, 1f);
+        static readonly Color Holding = new Color(1f, 0.97f, 0.9f, 0.35f);
+        static readonly Color SlimeHolding = new Color(1f, 1f, 1f, 0.7f);
+
+        enum State { Idle, Hover, Holding }
+
+        PcHand hand;
+        Canvas canvas;
+        RectTransform mark;
+        Image image;
+        RectTransform slime;
+        Image slimeImage;
+        Sprite idleSprite, hoverSprite, holdSprite;
+        State state = (State)(-1);
+        float popTime = 1f;
+
+        public static PcCrosshair Create(Transform parent, PcHand hand)
+        {
+            var go = new GameObject("PcCrosshair");
+            go.transform.SetParent(parent, false);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = short.MaxValue - 1; // 화면 전환 검은 막(DayTransition) 바로 아래
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 1f;
+
+            var c = go.AddComponent<PcCrosshair>();
+            c.hand = hand;
+            c.canvas = canvas;
+            c.idleSprite = LoadSprite("Slime_Idle");
+            c.hoverSprite = LoadSprite("Slime_Hover");
+            c.holdSprite = LoadSprite("Slime_Hold");
+            if (c.idleSprite != null)
+            {
+                c.slimeImage = NewImage(go.transform, "Slime", out c.slime);
+                c.slimeImage.preserveAspect = true;
+            }
+            else
+            {
+                c.image = NewImage(go.transform, "Mark", out c.mark); // 그림이 없을 때만 점
+                c.image.sprite = UiSprites.Circle();
+            }
+            return c;
+        }
+
+        static Image NewImage(Transform parent, string name, out RectTransform rect)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            rect = (RectTransform)go.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            var img = go.AddComponent<Image>();
+            img.raycastTarget = false;
+            return img;
+        }
+
+        // 텍스처로 읽어 스프라이트를 만듦 (가져오기 설정을 Sprite로 바꾸지 않아도 되게)
+        static Sprite LoadSprite(string file)
+        {
+            var tex = Resources.Load<Texture2D>("PcCursor/" + file);
+            if (tex == null) return null;
+            return Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        /// <summary>포인터 화면 자리 (px). 해상도가 바뀌어도 맞게 캔버스 배율로 나눔</summary>
+        public void SetPointer(Vector2 screenPosition)
+        {
+            Vector2 at = PcPointer.ToCanvas(screenPosition, new Vector2(Screen.width, Screen.height), canvas != null ? canvas.scaleFactor : 1f);
+            if (slime != null) slime.anchoredPosition = at;
+            if (mark != null) mark.anchoredPosition = at;
+        }
+
+        // 반응은 "누를 수 있는 것" 위에서만: 판 배경 · 글자 같은 UI 위에서는 평소 모양
+        bool CanUseHovered()
+        {
+            var ray = hand.Interactor;
+            if (ray.interactablesHovered.Count > 0) return true;
+            if (!ray.TryGetCurrentUIRaycastResult(out RaycastResult ui) || ui.gameObject == null) return false;
+            Selectable sel = ui.gameObject.GetComponentInParent<Selectable>();
+            if (sel != null) return sel.IsInteractable();
+            return ui.gameObject.GetComponentInParent<IPointerClickHandler>() != null
+                || ui.gameObject.GetComponentInParent<IDragHandler>() != null; // 컴퓨터 화면 넘기기 등
+        }
+
+        void LateUpdate()
+        {
+            if (hand == null || hand.Interactor == null) return;
+            bool holding = hand.Interactor.hasSelection;
+            bool hover = !holding && CanUseHovered();
+            State now = holding ? State.Holding : hover ? State.Hover : State.Idle;
+
+            if (mark != null)
+            {
+                float dot = hover ? DotHover : Dot;
+                mark.sizeDelta = new Vector2(dot, dot);
+                image.color = holding ? Holding : hover ? Hover : Idle;
+            }
+
+            if (slime == null) return;
+            if (now != state)
+            {
+                if (now == State.Hover) popTime = 0f; // 잡을 수 있는 것을 만나면 통 튐
+                state = now;
+                slimeImage.sprite = now == State.Hover && hoverSprite != null ? hoverSprite
+                    : now == State.Holding && holdSprite != null ? holdSprite : idleSprite;
+                slimeImage.color = now == State.Holding ? SlimeHolding : now == State.Hover ? Color.white : SlimeIdle;
+            }
+            popTime += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(popTime / PopSeconds);
+            float pop = 1f + (PopScale - 1f) * Mathf.Sin(t * Mathf.PI); // 커졌다 돌아옴
+            float size = (now == State.Hover ? SlimeHoverSize : SlimeSize) * pop;
+            slime.sizeDelta = new Vector2(size, size);
+        }
+    }
+}

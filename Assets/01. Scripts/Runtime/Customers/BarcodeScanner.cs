@@ -23,6 +23,9 @@ namespace CardShop.Customers
         [SerializeField] float returnDelay = 2f;
         [SerializeField] float beepVolume = 0.6f;
 
+        /// <summary>레이저가 나가는 곳 (PC 손이 레이저를 조준점 쪽으로 맞출 때 씀)</summary>
+        public Transform Tip => tip;
+
         XRGrabInteractable grab;
         Vector3 homePos;
         Quaternion homeRot;

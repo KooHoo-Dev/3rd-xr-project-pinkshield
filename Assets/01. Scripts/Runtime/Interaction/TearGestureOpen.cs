@@ -15,6 +15,10 @@ namespace CardShop.Interaction
     ///    끊어 그어도 이어지며, 팩 너비의 cutThreshold 이상 자르면 개봉 요청.
     /// 3) 왼손 그립을 놓으면 고정이 풀리고 자르던 진행도도 초기화됩니다.
     /// 오른손으로 잡은 팩은 일반 물건처럼 들기만 합니다.
+    /// PC(손 하나, PC_포팅_설계 3-3): 오른쪽 클릭으로 쥔 팩에 왼쪽 클릭 → 눈앞 고정, 다시 오른쪽 클릭해 놓으면 풀림.
+    /// 12-01 KBM 개선: 자르기는 "왼쪽 클릭을 누른 채 마우스를 좌우로 끌기" 한 동작 (누른 순간 고정되고 그대로 끌면 잘림).
+    /// 예전에는 시선(조준점)을 팩 윗변의 얇은 흰 선에 맞춰 옆으로 돌려야 해서, 선을 찾느라 위아래로 헤매고 단계도 셋이었음.
+    /// 끄는 동안은 시점이 돌지 않음(<see cref="PcDragging"/>, PcRig가 읽음). 화면 너비의 <see cref="PcDragScreens"/>만큼 끌면 팩 너비 전체.
     /// </summary>
     [RequireComponent(typeof(XRGrabInteractable), typeof(BoxCollider))]
     public sealed class TearGestureOpen : MonoBehaviour, IPackOpenMethod
@@ -44,6 +48,11 @@ namespace CardShop.Interaction
 
         public event Action Requested;
 
+        /// <summary>PC: 팩을 눈앞에 고정하고 왼쪽 클릭을 누른 채 끄는 중 (이때 마우스는 자르기에 쓰여 둘러보지 않음)</summary>
+        public static bool PcDragging { get; private set; }
+        const float PcDragScreens = 0.3f;
+        float pcCutX;
+
         XRGrabInteractable grab;
         Rigidbody body;
         RigidbodyInterpolation interpolationBeforePresent;
@@ -72,12 +81,14 @@ namespace CardShop.Interaction
         {
             grab.selectEntered.AddListener(OnSelectEntered);
             grab.selectExited.AddListener(OnSelectExited);
+            grab.activated.AddListener(OnActivated);
         }
 
         void OnDisable()
         {
             grab.selectEntered.RemoveListener(OnSelectEntered);
             grab.selectExited.RemoveListener(OnSelectExited);
+            grab.activated.RemoveListener(OnActivated);
             if (presented) EndPresent();
         }
 
@@ -88,7 +99,13 @@ namespace CardShop.Interaction
 
         void OnSelectExited(SelectExitEventArgs args)
         {
-            if (presented && args.interactorObject.handedness == InteractorHandedness.Left) EndPresent();
+            if (presented && (args.interactorObject.handedness == InteractorHandedness.Left || PlayerPlatform.IsPc)) EndPresent();
+        }
+
+        // PC는 손이 하나라 "왼손으로 쥐기" 대신 쥔 채 왼쪽 클릭(쓰기)으로 눈앞에 고정
+        void OnActivated(ActivateEventArgs args)
+        {
+            if (PlayerPlatform.IsPc && !presented) BeginPresent();
         }
 
         void BeginPresent()
@@ -124,6 +141,7 @@ namespace CardShop.Interaction
         void EndPresent()
         {
             presented = false;
+            PcDragging = false;
             transform.localScale = scaleBeforePresent;
             grab.trackPosition = true;
             grab.trackRotation = true;
@@ -135,11 +153,19 @@ namespace CardShop.Interaction
 
         void Update()
         {
-            if (!presented || cutter == null) return;
+            if (!presented || cutter == null) { PcDragging = false; return; }
 
-            if (!cutter.activateInput.ReadIsPerformed() || !TryGetCutPoint(out Vector3 local)) return;
-
-            float x = Mathf.Clamp(local.x, -width * 0.5f, width * 0.5f);
+            float x;
+            if (PlayerPlatform.IsPc)
+            {
+                PcDragging = cutter.activateInput.ReadIsPerformed();
+                if (!PcDragging || !TryGetPcCut(out x)) return;
+            }
+            else
+            {
+                if (!cutter.activateInput.ReadIsPerformed() || !TryGetCutPoint(out Vector3 local)) return;
+                x = Mathf.Clamp(local.x, -width * 0.5f, width * 0.5f);
+            }
             if (cutMax < cutMin) cutMin = cutMax = x; // 첫 획
             cutMin = Mathf.Min(cutMin, x);
             cutMax = Mathf.Max(cutMax, x);
@@ -158,6 +184,20 @@ namespace CardShop.Interaction
                 ResetCut();
                 Requested?.Invoke(); // 개봉되면 팩이 사라지고, 거부되면(영업 중 등) 다시 자를 수 있음
             }
+        }
+
+        // PC: 마우스 가로 이동만큼 자르는 지점을 옮김. 첫 획은 끄는 방향의 반대쪽 끝에서 시작 (오른쪽으로 끌면 왼쪽 끝부터)
+        bool TryGetPcCut(out float x)
+        {
+            x = 0f;
+            UnityEngine.InputSystem.Mouse mouse = UnityEngine.InputSystem.Mouse.current;
+            float dx = mouse != null ? mouse.delta.ReadValue().x : 0f;
+            if (Mathf.Abs(dx) < 0.01f) return false;
+            float half = width * 0.5f;
+            if (cutMax < cutMin) pcCutX = dx > 0f ? -half : half;
+            pcCutX = Mathf.Clamp(pcCutX + dx / (Screen.width * PcDragScreens) * width, -half, half);
+            x = pcCutX;
+            return true;
         }
 
         // 컨트롤러 원점(손잡이 중앙)은 팩에 닿기 전에 컨트롤러 몸체가 먼저 닿아서, 원점만 보면 거의 인정되지 않았습니다.

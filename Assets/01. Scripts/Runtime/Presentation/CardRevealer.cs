@@ -208,9 +208,9 @@ namespace CardShop.Presentation
             // ② 공개 대기열: 트리거 1번 = 1칸, 꾹 = 건너뛰기
             stage = PackStage.Flipping;
             float hold = TriggerInput.HoldSeconds;
-            context?.Events.RaiseNotice(isBox
+            context?.Events.RaiseNotice(PcWording.Apply(isBox
                 ? $"오른손 트리거로 한 장씩 넘기세요 ({queue.Count}칸) · {hold:0.#}초 꾹: 건너뛰기"
-                : $"오른손 트리거로 한 장씩 넘기세요 · {hold:0.#}초 꾹: 건너뛰기");
+                : $"오른손 트리거로 한 장씩 넘기세요 · {hold:0.#}초 꾹: 건너뛰기"));
             Pose gaugePose = TriggerInput.GaugePose(stack);
             bool skipped = false;
             int qi = 0;
