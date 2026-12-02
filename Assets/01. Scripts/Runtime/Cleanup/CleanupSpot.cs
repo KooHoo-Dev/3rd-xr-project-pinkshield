@@ -20,6 +20,13 @@ namespace CardShop.Cleanup
             Completed?.Invoke(this);
         }
 
+        /// <summary>풀에서 다시 꺼낸 구역: 안 치운 상태로 되돌림 (Step 3, 완료 알림 구독은 꺼낸 쪽이 다시 함)</summary>
+        protected void Revive()
+        {
+            IsDone = false;
+            Completed = null;
+        }
+
         /// <summary>영업 끝: 장면에서 걷어 냅니다. 기본은 오브젝트 삭제.</summary>
         public virtual void Discard() => Destroy(gameObject);
     }

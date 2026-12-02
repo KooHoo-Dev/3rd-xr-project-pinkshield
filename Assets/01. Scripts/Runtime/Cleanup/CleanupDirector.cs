@@ -13,6 +13,8 @@ namespace CardShop.Cleanup
     /// 영업 중 청소 구역 관리 (기획서 5-1 · 설계서 7-4, 창문 얼룩은 DEC-014로 제외: 바닥 쓰레기 · 흐트러진 팩 · 바닥 얼룩(DEC-030) 3종). 손님이 나갈 때
     /// 확률로(CleanupRules.ShouldSpawn, DEC-030) 그날 켜진 종류(CampaignConfig.cleanupKinds) 중 가중치로 하나를 만들고, 치우면 장부에 보너스 건수를 적습니다. 영업이 끝나면 BusinessPhase가 EndDay로 남은 구역을 걷어 내고
     /// 치우지 못한 수를 감점으로 적습니다. 청소 종류를 줄이려면 CampaignConfig의 cleanupKinds만 바꾸면 됩니다.
+    /// Step 3: 바닥 쓰레기는 모양 견본(종이 · 깡통 재질)별 풀(<see cref="KeyedPool{TKey,T}"/>)에서 꺼내 다시 쓰고,
+    ///   생기는 소리(81 · 92)는 중앙 오디오(SoundRequested), 치운 일은 이벤트 버스(<see cref="CleanupCompleted"/>)로도 알립니다.
     /// </summary>
     public sealed class CleanupDirector : MonoBehaviour, ICleanupFloor
     {
@@ -57,6 +59,7 @@ namespace CardShop.Cleanup
         CleanupPlacement placement, messyPlacement;
         Transform viewer;
         readonly List<CleanupSpot> active = new List<CleanupSpot>();
+        KeyedPool<int, TrashSpot> trashPool; // 키 = trashTemplates 번호 (모양 · 재질)
         readonly List<Vector3> activeSpots = new List<Vector3>();
         int spawnedToday, quietStreak; // 확률 생성용: 오늘 만든 수 · 연속으로 안 생긴 손님 수 (EndDay에서 0)
 
@@ -109,12 +112,13 @@ namespace CardShop.Cleanup
             };
             if (spot == null) return;
             // 생기는 순간 그 자리에서 소리 → 고개를 돌려 찾을 수 있게 (11-21 피드백 S5 · O2 "어디 있는지 잘 안 보임")
-            GrabSound.Play(kind switch
+            SoundId fall = kind switch
             {
-                CleanupKinds.Trash => GrabSoundRules.FallSound(GrabSoundRules.TrashKind(spot.name)), // 깡통 · 종이 (BUG-041)
+                CleanupKinds.Trash => GrabSoundRules.FallSound(GrabSoundRules.TrashKind(spot.name)), // 깡통 81 · 종이 92 (BUG-041)
                 CleanupKinds.MessyPack => SoundId.PackFall,
                 _ => SoundId.LiquidSpill,
-            }, spot.transform.position);
+            };
+            SoundRelay.Request(new SoundRequested(fall, spot.transform.position, GrabSoundRules.Fallback(fall)));
             spot.Completed += OnCompleted;
             active.Add(spot);
             spawnedToday++;
@@ -216,12 +220,15 @@ namespace CardShop.Cleanup
 
         CleanupSpot SpawnTrash(Vector3 around)
         {
-            TrashSpot template = trashTemplates[context.Random.Range(0, trashTemplates.Length)];
+            int index = context.Random.Range(0, trashTemplates.Length);
+            TrashSpot template = trashTemplates[index];
             // PickSpot이 고른 바닥 자리 그대로
             // 크기를 키우면 가운데 원점 물건이 바닥에 묻히므로 높이도 같은 배율 (바닥 y = 0)
             Vector3 pos = new Vector3(around.x, template.transform.position.y * trashScale, around.z);
             Quaternion rot = Quaternion.Euler(0f, (float)context.Random.NextDouble() * 360f, 0f) * template.transform.rotation;
-            TrashSpot trash = Instantiate(template, pos, rot, transform);
+            trashPool ??= new KeyedPool<int, TrashSpot>(NewTrash, null, t => t.gameObject.SetActive(false));
+            TrashSpot trash = trashPool.Take(index); // 쉬는 같은 모양이 있으면 다시 씀 (꺼진 채)
+            trash.transform.SetPositionAndRotation(pos, rot);
             float scale = trashScale * SmallTrashBoost(template); // 작은 컵 같은 것은 더 키움 (11-21 2차 F3)
             trash.transform.localScale = template.transform.localScale * scale; // 잡는 콜라이더도 같이 커짐
             trash.transform.position = new Vector3(pos.x, template.transform.position.y * scale, pos.z);
@@ -229,10 +236,21 @@ namespace CardShop.Cleanup
             FloorSurface.LiftAboveFloor(trash.gameObject);
             trash.gameObject.SetActive(true);
             trash.Init(bin);
+            trash.Reuse(trash.transform.position, trash.transform.rotation); // 안 치운 상태 · 잡을 수 있게
             context.Events.RaiseNotice("바닥에 쓰레기가 떨어졌어요. 주워서 카운터 오른쪽 쓰레기통에!");
             context.Events.RaiseHappened(GameMoment.TrashSpawned);
             return trash;
         }
+
+        // 풀에 쉬는 것이 없을 때: 견본 복제 (견본이 꺼져 있어 복제도 꺼진 채)
+        TrashSpot NewTrash(int index)
+        {
+            TrashSpot t = Instantiate(trashTemplates[index], transform);
+            t.Recycle = RecycleTrash;
+            return t;
+        }
+
+        void RecycleTrash(TrashSpot trash) => trashPool?.Return(trash);
 
         CleanupSpot SpawnMessyPacks(Vector3 around)
         {
@@ -252,7 +270,7 @@ namespace CardShop.Cleanup
         {
             float d = Mathf.Lerp(stainDiameter.x, stainDiameter.y, (float)context.Random.NextDouble());
             if (customers == null) customers = FindAnyObjectByType<CustomerDirector>();
-            StainSpot stain = StainSpot.Create(transform, new Vector3(around.x, 0f, around.z), d, mop, context.Random);
+            StainSpot stain = StainSpot.Create(transform, new Vector3(around.x, 0f, around.z), d, mop, context.Random, context.Bus);
             stain.IsPaused = () => flow.IsPaused;
             stain.Customers = customers != null ? customers.Agents : null;
             CustomerAgent who = spiller != null ? spiller.GetComponent<CustomerAgent>() : null;
@@ -265,7 +283,15 @@ namespace CardShop.Cleanup
         void OnCompleted(CleanupSpot spot)
         {
             spot.Completed -= OnCompleted;
+            // 버린 쓰레기는 바로 풀로 (목록에서도 뺌: 다시 꺼내 쓸 때 같은 것이 두 번 들어가지 않게)
+            if (spot is TrashSpot trash && trash.Recycle != null)
+            {
+                active.Remove(trash);
+                trash.Discard();
+            }
             if (flow.CurrentPhase != GamePhaseId.Business) return;
+            // 얼룩은 ScrubProgress가 이미 올림
+            if (!(spot is StainSpot)) context.Bus.Publish(new CleanupCompleted(spot is TrashSpot ? CleanupKinds.Trash : CleanupKinds.MessyPack));
             context.Session.Ledger.cleanupsDone++;
             context.Events.RaiseHappened(spot is TrashSpot ? GameMoment.TrashBinned : spot is StainSpot ? GameMoment.StainCleaned : GameMoment.MessyPackFixed);
             int left = PendingCount;

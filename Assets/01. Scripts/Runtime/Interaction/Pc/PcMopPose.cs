@@ -19,8 +19,28 @@ namespace CardShop.Interaction.Pc
         const float ShoulderSide = 0.15f;         // 어깨 = 오른쪽으로 (m)
         public const float StainMargin = 0.05f;   // 얼룩 반경 바깥으로 이만큼까지 "얼룩 조준" (m)
 
+        // Step 3 판정 최적화: 같은 프레임에 PcAim(문지르기 조준 표시)과 PcHand(머리 자세)가 같은 조준으로 각각 레이를 쏘던 것을 한 번으로.
+        // 프레임 · 조준 자리 · 방향 · 대걸레가 모두 같을 때만 지난 결과를 씀 (하나라도 다르면 새로 쏨 → 결과는 예전과 같음)
+        static int cachedFrame = -1;
+        static Vector3 cachedFrom, cachedDir, cachedTarget;
+        static Transform cachedMop;
+
         /// <summary>조준점이 가리키는 머리 목표 (월드). 대걸레 자신 · 내 몸 · 트리거는 지나감. 닿는 것이 없으면 Reach 앞</summary>
         public static Vector3 AimTarget(Transform aim, Transform mop, RaycastHit[] buffer)
+        {
+            Vector3 from = aim.position, dir = aim.forward;
+            int frame = Time.frameCount;
+            if (Application.isPlaying && frame == cachedFrame && mop == cachedMop && from == cachedFrom && dir == cachedDir) return cachedTarget;
+            Vector3 target = Cast(aim, mop, buffer);
+            cachedFrame = frame;
+            cachedMop = mop;
+            cachedFrom = from;
+            cachedDir = dir;
+            cachedTarget = target;
+            return target;
+        }
+
+        static Vector3 Cast(Transform aim, Transform mop, RaycastHit[] buffer)
         {
             Vector3 target = aim.position + aim.forward * Reach;
             int n = Physics.RaycastNonAlloc(aim.position, aim.forward, buffer, Reach, ~0, QueryTriggerInteraction.Ignore);

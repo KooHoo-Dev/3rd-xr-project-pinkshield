@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using CardShop.Cards;
 using CardShop.Core;
@@ -125,8 +125,9 @@ namespace CardShop.Customers
         void OnPaid(CustomerAgent agent, CardData bought, int itemCount, int net)
         {
             checkoutAgent = null;
-            agent.State = CustomerState.Leave; // 인사하는 동안은 맨 앞 칸을 계속 차지 (다음 손님이 겹쳐 들어오지 않게)
+            agent.State = CustomerState.Paid; // 인사하는 동안은 맨 앞 칸을 계속 차지 (다음 손님이 겹쳐 들어오지 않게)
             GameContext ctx = hooks.Context();
+            ctx.Bus.Publish(new CustomerPurchased(itemCount, net, bought != null ? bought.id : null)); // Step 3: 구매 → 이벤트 버스
 
             // 침대 덕분에 기다려 준 손님 (기본 인내 시간은 넘겼지만 늘어난 시간 안에 계산, "가구 덕분에" 줄)
             float rested = ctx.Upgrades != null ? ctx.Upgrades.PatienceMultiplier(ctx.Session.Upgrades) : 1f;
@@ -151,10 +152,12 @@ namespace CardShop.Customers
 
         void LeaveAngry(CustomerAgent agent)
         {
-            if (agent == checkoutAgent) CancelCheckout(); // 물건을 두고 가지 않음, 판매도 없음
+            bool atCheckout = agent == checkoutAgent;
+            if (atCheckout) CancelCheckout(); // 물건을 두고 가지 않음, 판매도 없음
             GameContext ctx = hooks.Context();
             ctx.Session.Ledger.customersLost++;
-            agent.State = CustomerState.Leave; // 화내는 동안은 자기 칸을 계속 차지
+            agent.State = CustomerState.Angry; // 화내는 동안은 자기 칸을 계속 차지
+            ctx.Bus.Publish(new CustomerLeftAngry(agent.QueueSeconds, atCheckout)); // Step 3: 불만 퇴장 → 이벤트 버스
             agent.Gesture(CustomerAnim.Angry);
             hooks.Say(agent, CustomerMoment.Angry, null);
             ctx.Events.RaiseNotice("손님이 기다리다 그냥 나갔어요.");
@@ -165,6 +168,7 @@ namespace CardShop.Customers
         void Leave(CustomerAgent agent, bool wave)
         {
             int index = queue.Leave(agent);
+            agent.State = CustomerState.Leave; // 결제 인사 · 화내기가 끝나 걸어 나감
             hooks.Context()?.Events.RaiseCustomerLeaving(agent.transform);
             if (wave) agent.Gesture(CustomerAnim.Wave);
             agent.WalkPath(hooks.LeavePath(agent, index), null, () => hooks.Left(agent));

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using CardShop.UI;
 using TMPro;
 using UnityEngine;
@@ -144,6 +144,12 @@ namespace CardShop.Customers
             Follow();
         }
 
+        /// <summary>바로 숨김 (손님 몸을 풀에 돌려보낼 때, Step 3).</summary>
+        public void Hide()
+        {
+            left = 0f;
+            gameObject.SetActive(false);
+        }
 
         // 글자 크기에 맞춰 구름을 배치. 원점 = 꼬리 끝(머리 바로 위), 위로 꼬리 → 몸통
         void Layout()

@@ -3,6 +3,7 @@ using CardShop.Customers;
 using CardShop.Logic;
 using CardShop.Presentation;
 using System.Collections.Generic;
+using Core.Pure.Events;
 using UnityEngine;
 
 namespace CardShop.Cleanup
@@ -11,6 +12,7 @@ namespace CardShop.Cleanup
     /// 바닥 얼룩 (빌드피드백_11-19_FIX설계 F5, DEC-030). 대걸레(Broom + MopStation) 머리를 대고 문지르면 옅어지고 작아지다 사라집니다.
     /// 모양은 바닥에 눕힌 SpriteRenderer(코드로 만든 둥근 얼룩, WorldSign과 같은 방식) — URP 데칼은 Quest 부담 때문에 안 씀.
     /// 판정은 StainRules(순수, 테스트)가 하고, 이 클래스는 매 프레임 대걸레 머리를 넘겨주고 보이는 것만 바꿉니다.
+    /// Step 3: 다 지웠는지(문턱) · 완료 이벤트 · 청소 소리 요청은 <see cref="ScrubProgress"/>(순수)가 이벤트 버스로 올림.
     /// </summary>
     public sealed class StainSpot : CleanupSpot
     {
@@ -21,6 +23,7 @@ namespace CardShop.Cleanup
         const float GlintSeconds = 0.45f;
         const float GlintStrength = 0.45f;  // 흰빛 쪽으로 이만큼 밝아짐
         const float SlipPatienceSeconds = 3f; // 얼룩을 밟은 줄 손님 인내 시간 감소 (F6 ①)
+        const float NearMargin = 0.3f;      // 머리가 반경 + 이만큼 밖이면 문지르기 계산을 안 함 (StainRules는 반경 밖을 0으로 봄)
         static readonly string[] SlipLines = { "으, 미끄러워!", "어머, 바닥이 왜 이래", "끈적끈적…" };
         static readonly Color[] Colors =
         {
@@ -35,7 +38,9 @@ namespace CardShop.Cleanup
         MopStation station;
         SpriteRenderer look;
         Color baseColor;
-        float radius, remaining = 1f, glintPhase;
+        ScrubProgress progress;
+        float radius, glintPhase;
+        float remaining => progress != null ? progress.Remaining : 1f;
         Vector3 lastHead;
         bool hasLast;
 
@@ -72,7 +77,8 @@ namespace CardShop.Cleanup
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void ResetLive() => live.Clear();
 
-        public static StainSpot Create(Transform parent, Vector3 floorPos, float diameter, Broom mop, IRandomSource random)
+        /// <param name="bus">다 지웠을 때 CleanupCompleted · 청소 소리 요청을 올릴 곳 (GameContext.Bus). 없으면 소리를 바로 냄</param>
+        public static StainSpot Create(Transform parent, Vector3 floorPos, float diameter, Broom mop, IRandomSource random, EventBus bus = null)
         {
             var go = new GameObject("FloorStain");
             go.transform.SetParent(parent, false);
@@ -83,6 +89,8 @@ namespace CardShop.Cleanup
             spot.mop = mop;
             spot.station = mop != null ? mop.GetComponent<MopStation>() : null;
             spot.radius = diameter * 0.5f;
+            spot.progress = new ScrubProgress(ScrubRequired, bus);
+            if (bus == null) spot.progress.Completed += () => SoundRelay.Request(SoundId.StainClean, spot.transform.position);
             spot.look = go.AddComponent<SpriteRenderer>();
             spot.look.sprite = Blob();
             spot.baseColor = Colors[random.Range(0, Colors.Length)];
@@ -98,7 +106,11 @@ namespace CardShop.Cleanup
             if (IsDone || mop == null || !mop.IsHeld || (IsPaused != null && IsPaused())) { hasLast = false; return; }
             Vector3 head = mop.HeadPosition;
             float dt = Time.deltaTime;
-            float scrubbed = hasLast ? StainRules.Scrubbed(lastHead, head, dt, transform.position, radius, transform.position.y - FloorLift) : 0f;
+            // Step 3: 대걸레 머리가 얼룩에서 먼 프레임(대부분)은 문지르기 계산을 건너뜀
+            Vector3 c = transform.position;
+            float dx = head.x - c.x, dz = head.z - c.z, near = radius + NearMargin;
+            float scrubbed = hasLast && dx * dx + dz * dz <= near * near
+                ? StainRules.Scrubbed(lastHead, head, dt, c, radius, c.y - FloorLift) : 0f;
             if (scrubbed > 0f) Scrub(scrubbed, (head - lastHead) / dt);
             lastHead = head;
             hasLast = true;
@@ -118,9 +130,11 @@ namespace CardShop.Cleanup
         void CheckSlips()
         {
             if (Customers == null) return;
-            foreach (CustomerAgent a in Customers)
+            // for: IReadOnlyList를 foreach하면 열거자가 박싱돼 얼룩마다 매 프레임 할당 (Step 3)
+            for (int i = 0; i < Customers.Count; i++)
             {
-                if (a == null || a.State == CustomerState.Leave || slipped.Contains(a)) continue;
+                CustomerAgent a = Customers[i];
+                if (a == null || a.State.IsLeaving() || slipped.Contains(a)) continue;
                 Vector3 d = a.transform.position - transform.position;
                 if (d.x * d.x + d.z * d.z > radius * radius) continue;
                 slipped.Add(a);
@@ -131,16 +145,15 @@ namespace CardShop.Cleanup
 
         void Scrub(float scrubbed, Vector3 velocity)
         {
-            remaining = StainRules.Remaining(remaining, scrubbed, ScrubRequired);
+            bool cleaned = progress.Add(scrubbed, transform.position); // 다 지우면 청소 소리 요청 + CleanupCompleted (버스)
             Color c = baseColor;
             c.a *= remaining;
             look.color = c;
             transform.localScale = Vector3.one * (radius * 2f * Mathf.Lerp(MinShrink, 1f, remaining)); // 가장자리부터 작아짐
             if (station != null) station.Scrub(velocity);
             ScrubSound.Rub(transform.position); // 소리는 얼룩과 따로 (다 지워져 꺼져도 자연스럽게 줄어듦)
-            if (remaining > 0f) return;
+            if (!cleaned) return;
 
-            Sfx.Play(SoundId.StainClean, transform.position);
             gameObject.SetActive(false);
             Complete();
         }

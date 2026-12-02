@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using CardShop.Logic;
 using UnityEngine;
@@ -27,6 +27,31 @@ namespace CardShop.Customers
         BrowseWait, // 구매 자리가 비기를 기다리는 줄 (창을 따라 섬, 11-19 손님 동선)
         Queue,    // 계산대 줄 (맨 앞이면 결제 대기)
         Leave,    // 문 → 밖
+        Paid,     // 결제 끝, 인사하는 동안 맨 앞 칸을 계속 차지 (Step 3: 예전엔 Leave로 함께 셈)
+        Angry,    // 인내 시간 초과, 화내는 동안 자기 칸을 계속 차지
+        Gone,     // 매장에 없음 (풀에서 쉬는 중, 처음 상태)
+    }
+
+    /// <summary>손님 상태 전이표 (Step 3 FSM, <see cref="UnitFsm{TState}"/>가 씀). 입장 → 탐색 → 구매/불만 → 퇴장.</summary>
+    public static class CustomerFsm
+    {
+        public static bool CanChange(CustomerState from, CustomerState to) => from switch
+        {
+            CustomerState.Gone => to == CustomerState.Enter,
+            // 문 안 → 구매 자리(걸어가는 동안 Enter 그대로) · 대기 줄
+            CustomerState.Enter => to == CustomerState.Browse || to == CustomerState.BrowseWait || to == CustomerState.Leave,
+            // 대기 줄 맨 앞 → 빈 구매 자리로 걸어감 (다시 Enter)
+            CustomerState.BrowseWait => to == CustomerState.Enter || to == CustomerState.Leave,
+            CustomerState.Browse => to == CustomerState.Queue || to == CustomerState.Leave,
+            CustomerState.Queue => to == CustomerState.Paid || to == CustomerState.Angry || to == CustomerState.Leave,
+            CustomerState.Paid => to == CustomerState.Leave,
+            CustomerState.Angry => to == CustomerState.Leave,
+            _ => false, // Leave → Gone만 (Despawn)
+        };
+
+        /// <summary>떠나는 중인가 (결제 인사 · 화내기 · 걸어 나가기). 박수 · 미끄러짐에서 뺌</summary>
+        public static bool IsLeaving(this CustomerState state) =>
+            state == CustomerState.Leave || state == CustomerState.Paid || state == CustomerState.Angry || state == CustomerState.Gone;
     }
 
     /// <summary>
@@ -57,10 +82,25 @@ namespace CardShop.Customers
         Quaternion? faceOnArrive;
         Action onArrive;
 
-        float waitLeft;
-        Action onWaitDone;
+        // 상태 · 기다리기 타이머 (Step 3 FSM). 타이머는 상태에 묶여 상태가 바뀌거나 풀로 돌아가면 지워짐
+        readonly UnitFsm<CustomerState> fsm = new UnitFsm<CustomerState>(CustomerState.Gone, CustomerFsm.CanChange);
 
-        public CustomerState State { get; set; }
+        /// <summary>
+        /// 지금 상태. 넣으면 전이표(<see cref="CustomerFsm"/>)대로 바뀌고, 표에 없는 전이는 무시하고 경고합니다.
+        /// 상태가 바뀌면 그 전 상태에서 걸어 둔 Wait는 취소됩니다.
+        /// </summary>
+        public CustomerState State
+        {
+            get => fsm.State;
+            set
+            {
+                if (!fsm.TryChange(value) && Debug.isDebugBuild)
+                    Debug.LogWarning($"[CustomerAgent] {name}: {fsm.State} → {value} 전이는 없습니다 (무시)", this);
+            }
+        }
+
+        /// <summary>상태 기계 (들어감 · 나옴 알림 구독용)</summary>
+        public UnitFsm<CustomerState> Fsm => fsm;
         /// <summary>걷는 속도 (m/s). 도둑이 달아날 때 올림</summary>
         public float WalkSpeed { get => walkSpeed; set => walkSpeed = Mathf.Max(0.1f, value); }
         /// <summary>지금 실제로 움직이는 속도 (m/s)</summary>
@@ -101,11 +141,25 @@ namespace CardShop.Customers
 
         public void WalkTo(Vector3 point, Quaternion? face, Action arrived) => WalkPath(new[] { point }, face, arrived);
 
-        /// <summary>제자리에서 seconds초 기다린 뒤 done (일시정지 중에는 시간이 흐르지 않음).</summary>
-        public void Wait(float seconds, Action done)
+        /// <summary>제자리에서 seconds초 기다린 뒤 done (일시정지 중에는 시간이 흐르지 않음). 그 사이 상태가 바뀌면 취소.</summary>
+        public void Wait(float seconds, Action done) => fsm.Wait(seconds, done);
+
+        /// <summary>
+        /// 풀로 돌아가기 전: 상태를 "없음"으로, 걷던 길 · 도착 콜백 · 타이머 · 줄 기록을 모두 지움.
+        /// 이전 손님 때 걸어 둔 콜백이 다시 꺼낸 몸에서 불리지 않게 합니다.
+        /// </summary>
+        public void ResetForPool()
         {
-            waitLeft = seconds;
-            onWaitDone = done;
+            fsm.Despawn();
+            path = null;
+            onArrive = null;
+            faceOnArrive = null;
+            velocity = Vector3.zero;
+            walkSpeed = 0.1f;
+            BrowseSlot = -1;
+            QueueSeconds = 0f;
+            InLine = SaidWaiting = SaidImpatient = false;
+            if (Bubble != null) Bubble.Hide();
         }
 
         void OnEnable() => Active.Add(this);
@@ -132,16 +186,8 @@ namespace CardShop.Customers
             if (path != null) Move(dt);
             else if (faceOnArrive.HasValue) TurnTo(faceOnArrive.Value, dt);
 
-            if (onWaitDone != null)
-            {
-                waitLeft -= dt;
-                if (waitLeft <= 0f)
-                {
-                    Action done = onWaitDone;
-                    onWaitDone = null;
-                    done();
-                }
-            }
+            fsm.Tick(dt); // 상태 타이머 (끝나면 한 번만 부름)
+            if (!gameObject.activeInHierarchy) return; // 도착 · 타이머 콜백에서 풀로 돌아감 (꺼진 애니메이터는 건드리지 않음)
 
             // 실제로 걸은 속도 (다른 손님 뒤에서 멈칫하면 걷는 동작도 느려짐)
             if (animator != null) animator.SetFloat(CustomerAnim.Speed, path != null ? velocity.magnitude : 0f);
@@ -185,14 +231,26 @@ namespace CardShop.Customers
             arrived?.Invoke();
         }
 
-        // 지금 매장에 있는 다른 손님들 (몇 명뿐이라 매 프레임 모아도 가벼움)
+        // 지금 매장에 있는 다른 손님들 중 가까운 쪽만 (Step 3 탐색 최적화: 피하기 계산에 들어갈 일 없는 먼 손님은 미리 뺌)
         List<SteeringNeighbor> Neighbors()
         {
             neighborBuffer.Clear();
-            foreach (CustomerAgent a in Active)
-                if (a != this) neighborBuffer.Add(new SteeringNeighbor(a.transform.position, a.velocity));
+            Vector3 me = transform.position;
+            float reach = NeighborReach(avoidRadius);
+            for (int i = 0; i < Active.Count; i++)
+            {
+                CustomerAgent a = Active[i];
+                if (a == this) continue;
+                Vector3 p = a.transform.position;
+                float dx = p.x - me.x, dz = p.z - me.z;
+                if (dx * dx + dz * dz > reach * reach) continue;
+                neighborBuffer.Add(new SteeringNeighbor(p, a.velocity));
+            }
             return neighborBuffer;
         }
+
+        /// <summary>피하기에 넣을 이웃 거리 (m) = CustomerSteering이 앞을 내다보는 거리(반지름 × 3). 이보다 먼 손님은 그쪽에서도 무시하므로 결과가 같음</summary>
+        public static float NeighborReach(float avoidRadius) => avoidRadius * 3f;
 
         void TurnTo(Quaternion goal, float dt)
         {

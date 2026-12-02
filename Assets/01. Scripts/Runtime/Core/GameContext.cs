@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using CardShop.Cards;
 using CardShop.Logic;
 using Core.Pure.Events;
@@ -75,11 +75,16 @@ namespace CardShop.Core
             OnlineStall = new OnlineStallRules(economy, rarityTable, EconomyRules, cardDatabase, Random);
             ScoreRules = new ScoreRules(score, rarityTable, cardDatabase);
             ShopEconomy = new ShopEconomy(Bus);
+            soundRelay = new CardShop.Presentation.SoundRelay(Bus); // 매장 소리 요청(SoundRequested) → Sfx (Step 3 중앙 오디오)
             StartNewSession();
         }
 
+        CardShop.Presentation.SoundRelay soundRelay;
+
         void OnDestroy()
         {
+            soundRelay?.Dispose();
+            soundRelay = null;
             if (Instance == this) Instance = null;
         }
 

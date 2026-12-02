@@ -85,8 +85,11 @@ namespace CardShop.Interaction
             Play(GrabSoundRules.FallSound(Kind), transform.position, GrabSoundRules.ImpactVolume(speed));
         }
 
-        /// <summary>손 물건 · 쓰레기 소리는 모두 여기로: 종이 칸이 비면 깡통 칸으로 (BUG-041)</summary>
+        /// <summary>
+        /// 손 물건 · 쓰레기 소리는 모두 여기로: 종이 칸이 비면 깡통 칸으로 (BUG-041).
+        /// Step 3: Sfx를 직접 부르지 않고 중앙 오디오 요청(SoundRequested → SoundRelay)으로 — 재질 소리 91~93도 이 길.
+        /// </summary>
         public static void Play(SoundId id, Vector3 position, float volume = 1f) =>
-            Sfx.PlayOr(id, GrabSoundRules.Fallback(id), position, volume);
+            SoundRelay.Request(new SoundRequested(id, position, GrabSoundRules.Fallback(id), 1f, volume));
     }
 }

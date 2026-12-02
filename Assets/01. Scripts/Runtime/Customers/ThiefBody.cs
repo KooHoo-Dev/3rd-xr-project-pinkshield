@@ -33,9 +33,10 @@ namespace CardShop.Customers
 
         /// <summary>복면 원본을 복제해 머리 뼈에 붙임 (지금 몸이 보는 쪽이 앞).</summary>
         /// <param name="headOffset">모델마다 잰 값이 없을 때: 복면 가운데를 머리 뼈에서 이만큼 위로 (m, 손님 키 배율 전)</param>
-        public static void WearMask(CustomerAgent thief, Transform head, GameObject template, float headOffset, float height)
+        /// <returns>씌운 복면 (벗길 때 <see cref="Undress"/>에 넘김). 원본이 없으면 null</returns>
+        public static GameObject WearMask(CustomerAgent thief, Transform head, GameObject template, float headOffset, float height)
         {
-            if (template == null) return;
+            if (template == null) return null;
             GameObject mask = Object.Instantiate(template);
             mask.name = "ThiefMask";
             float scale = thief.transform.lossyScale.x;
@@ -50,6 +51,19 @@ namespace CardShop.Customers
             mask.transform.SetPositionAndRotation(center, Quaternion.LookRotation(thief.transform.forward, Vector3.up));
             mask.transform.SetParent(head != null ? head : thief.transform, true);
             mask.SetActive(true);
+            return mask;
+        }
+
+        /// <summary>
+        /// 도둑 차림을 벗김 (Step 3: 몸을 손님 풀로 돌려주기 전). 검은 옷 색을 지우고 복면을 없앱니다 —
+        /// 다음에 이 몸을 꺼낸 손님이 복면 · 검은 옷 그대로 나오지 않게.
+        /// </summary>
+        public static void Undress(CustomerAgent thief, GameObject mask)
+        {
+            if (mask != null) Object.Destroy(mask);
+            if (thief == null) return;
+            foreach (Renderer r in thief.GetComponentsInChildren<Renderer>(true))
+                if (r is SkinnedMeshRenderer || r is MeshRenderer) r.SetPropertyBlock(null);
         }
 
         /// <summary>오른손 뼈 (휴머노이드가 아니면 몸).</summary>

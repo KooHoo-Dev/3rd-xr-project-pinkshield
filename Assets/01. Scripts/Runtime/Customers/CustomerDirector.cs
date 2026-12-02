@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using CardShop.Cards;
 using CardShop.Core;
 using CardShop.Logic;
@@ -172,9 +172,12 @@ namespace CardShop.Customers
 
         /// <summary>
         /// 손님 외형으로 손님이 아닌 인물(도둑)을 밖 지점에 만듭니다. 손님 목록 · 줄에는 들어가지 않으므로
-        /// 없애는 일은 만든 쪽이 맡습니다. 오늘 손님 외형을 아직 못 정했으면(영업 전) null.
+        /// 다 쓰면 만든 쪽이 <see cref="ReleaseExtra"/>로 돌려줍니다. 오늘 손님 외형을 아직 못 정했으면(영업 전) null.
         /// </summary>
         public CustomerAgent SpawnExtra(string prefix) => bodies != null ? bodies.Create(prefix) : null;
+
+        /// <summary>SpawnExtra로 꺼낸 몸을 풀로 돌려줌 (Step 3, 예전엔 Destroy)</summary>
+        public void ReleaseExtra(CustomerAgent extra) => bodies?.Release(extra);
 
         /// <summary>
         /// 도둑을 잡음 (카드도둑_설계 2장 영웅 보너스): 줄 선 손님이 박수 치고 인내 시간을 bonusSeconds만큼 되돌려 받습니다.
@@ -186,15 +189,16 @@ namespace CardShop.Customers
             int count = 0;
             foreach (CustomerAgent a in agents)
             {
-                if (a.State == CustomerState.Leave || a.Bubble == null) continue;
+                if (a.State.IsLeaving() || a.Bubble == null) continue;
                 sum += a.Bubble.transform.position;
                 count++;
                 if (Chance(0.6f)) a.Bubble.Say(Pick(HeroLines), 2.2f);
             }
             // 환호 "후~"는 손님들 가운데에서 넓게 (11-20 G6: 도둑 자리에서 나니 도둑이 환호하는 것 같았음).
             // 11-21 S1: 첫 손님 한 명 자리에서 내니 그 손님이 남자면 여자 "ooh"를 내는 것처럼 들림 → 여러 명 가운데 · 공간감 낮게
-            if (count > 0) Sfx.Play(SoundId.ThiefCaughtCheer, sum / count, 0.4f);
-            else Sfx.Play(SoundId.ThiefCaughtCheer);
+            // Step 3: 소리는 중앙 오디오로 (SoundRequested → SoundRelay). 손님이 없으면 머리 쪽(공간감 0)
+            Vector3 at = count > 0 ? sum / count : (Camera.main != null ? Camera.main.transform.position : Vector3.zero);
+            SoundRelay.Request(new SoundRequested(SoundId.ThiefCaughtCheer, at, count > 0 ? 0.4f : 0f));
         }
 
         static readonly string[] HeroLines = { "와, 멋있다!", "나이스!", "(짝짝짝)", "알바생 최고!", "잡았다!" };
@@ -278,7 +282,7 @@ namespace CardShop.Customers
         {
             agents.Remove(agent);
             checkout.Forget(agent);
-            if (agent != null) Destroy(agent.gameObject);
+            bodies.Release(agent); // Step 3: 부수지 않고 외형별 풀로 (상태 · 타이머 · 걷던 길도 지움)
         }
 
         // ------------------------------------------------------------------ ICustomerFloor
@@ -297,8 +301,7 @@ namespace CardShop.Customers
         public void DismissAll()
         {
             checkout.Clear();
-            foreach (CustomerAgent a in agents)
-                if (a != null) Destroy(a.gameObject);
+            foreach (CustomerAgent a in agents) bodies?.Release(a);
             agents.Clear();
             browse.Clear();
         }
