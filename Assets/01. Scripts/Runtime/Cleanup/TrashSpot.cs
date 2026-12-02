@@ -1,5 +1,5 @@
-using CardShop.Cards;
-using CardShop.Presentation;
+using CardShop.Interaction;
+using CardShop.Logic;
 using UnityEngine;
 
 namespace CardShop.Cleanup
@@ -45,7 +45,7 @@ namespace CardShop.Cleanup
             if (IsDone || bin == null || (bin.IsPaused != null && bin.IsPaused()) || !bin.Contains(transform.position)) return;
             item.PlaceAt(transform.position, transform.rotation);
             item.SetGrabbable(false);
-            Sfx.Play(SoundId.TrashDrop, transform.position);
+            GrabSound.Play(GrabSoundRules.DropSound(GrabSoundRules.TrashKind(name)), transform.position); // 깡통 · 종이 (BUG-041)
             gameObject.SetActive(false); // 통 안으로 사라짐
             Complete();
         }

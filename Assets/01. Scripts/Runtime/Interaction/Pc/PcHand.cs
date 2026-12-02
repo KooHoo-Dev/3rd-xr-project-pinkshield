@@ -29,7 +29,6 @@ namespace CardShop.Interaction.Pc
         static readonly Vector2 HoldSide = new Vector2(0.17f, -0.15f);
         static readonly Vector2 TrashSide = new Vector2(0.2f, -0.19f); // 쓰레기: 더 구석 (작게 줄여 들므로 보이기는 함)
         const float InspectBlendSpeed = 8f;     // 오른쪽 아래 ↔ 가운데 옮겨 가는 빠르기 (1/초)
-        const float ScannerAimFallback = 1f;    // 조준점에 닿는 것이 없을 때 스캐너가 겨눌 거리 (m)
         const float RotateDegPerPixel = 0.4f;
         const float WheelStep = 0.05f;          // 휠 한 칸 = 5cm
 
@@ -215,30 +214,17 @@ namespace CardShop.Interaction.Pc
             AimScanner(holding);
         }
 
-        // 오른쪽 아래에 든 스캐너의 레이저가 조준점이 닿은 곳으로 가게 손 방향을 조금씩 돌림 (총구를 조준점에 맞추는 FPS 방식).
-        // 레이저는 스캐너 끝(tip)의 정면으로 나가므로, 옆에 들면 그대로는 조준점 오른쪽 아래를 찍음
+        // 오른쪽 아래에 든 스캐너의 레이저가 조준점이 닿은 곳으로 가게 손 방향을 그 프레임에 바로 계산 (BUG-040, PcScannerAim).
+        // 카메라 방향에서 새로 시작하므로 지난 프레임 값에 쌓이거나 출렁이지 않음
         void AimScanner(bool holding)
         {
             if (!holding || IsRotating) return;
-            BarcodeScanner scanner = ((Component)ray.interactablesSelected[0]).GetComponent<BarcodeScanner>();
+            var grabbed = (XRGrabInteractable)ray.interactablesSelected[0];
+            BarcodeScanner scanner = grabbed.GetComponent<BarcodeScanner>();
             if (scanner == null || scanner.Tip == null) return;
-
-            Vector3 target = transform.position + transform.forward * ScannerAimFallback;
-            int n = Physics.RaycastNonAlloc(transform.position, transform.forward, hits, Reach, ~0, QueryTriggerInteraction.Ignore); // 구역 트리거 상자에 겨누지 않게
-            float best = float.MaxValue;
-            for (int i = 0; i < n; i++)
-            {
-                Transform t = hits[i].collider.transform;
-                if (t.IsChildOf(scanner.transform) || hits[i].distance >= best) continue;
-                if (hits[i].collider.GetComponentInParent<CharacterController>() != null) continue; // 내 몸
-                best = hits[i].distance;
-                target = hits[i].point;
-            }
-            Transform tip = scanner.Tip;
-            Vector3 want = target - tip.position;
-            if (want.sqrMagnitude < 0.0001f) return;
-            Quaternion fix = Quaternion.FromToRotation(tip.forward, want.normalized);
-            holdPoint.rotation = Quaternion.Slerp(Quaternion.identity, fix, 0.5f) * holdPoint.rotation; // 반씩 (물건이 한 프레임 늦게 따라옴)
+            Vector3 target = PcScannerAim.AimTarget(transform, scanner.transform, Reach, hits);
+            PcScannerAim.TipInAttach(grabbed.GetAttachTransform(ray), scanner.Tip, out Vector3 tipPos, out Vector3 tipForward);
+            holdPoint.rotation = PcScannerAim.Solve(holdPoint.position, holdPoint.parent.rotation, tipPos, tipForward, target);
         }
 
         // 쥔 대걸레: 머리가 조준점이 닿은 곳(+ 휘두르기 · 문지르기 몫)에 오는 자세를 PcMopPose가 바로 계산하고, 손은 그 자리에 둠 (BUG-037).

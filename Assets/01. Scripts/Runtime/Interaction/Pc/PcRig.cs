@@ -27,8 +27,6 @@ namespace CardShop.Interaction.Pc
     public sealed class PcRig : MonoBehaviour
     {
         const float EyeHeight = 1.6f;          // PlayerHeightCalibrator 기본값과 같게
-        const float LookDegPerPixel = 0.12f;
-        const float MaxPitch = 80f;
         const float RunMultiplier = 1.6f;      // Shift를 누르는 동안 걷기 속도 배수
 
         XROrigin origin;
@@ -39,7 +37,8 @@ namespace CardShop.Interaction.Pc
         PcCrosshair crosshair;
         PcFocusView focus;                      // 모니터 · 바인더 화면 보기 (12-01)
         CardShop.Presentation.CardRevealer revealer; // 카드 넘기는 동안 시점 고정 (12-01 키 통합)
-        float pitch;
+        readonly PcLook look = new PcLook();    // 둘러보기 계산 (BUG-040: 감도 · 위아래 제한 · 다시 잠근 뒤 튐 막기)
+        bool wasLocked;
         float walkSpeed;
         GameContext paused;
         bool menu;                              // 일시정지 메뉴: 커서를 풀고 마우스로 가리킴
@@ -54,7 +53,7 @@ namespace CardShop.Interaction.Pc
         public static void ResetLook()
         {
             if (instance == null) return;
-            instance.pitch = 0f;
+            instance.look.ResetPitch();
             instance.ApplyHead();
         }
 
@@ -91,7 +90,6 @@ namespace CardShop.Interaction.Pc
             }
             else Debug.LogWarning("[PcRig] ContinuousMoveProvider가 없어 걸을 수 없습니다.", this);
 
-            pitch = 0f;
             cam.localRotation = Quaternion.identity;
             instance = this;
             LockCursor(true);
@@ -163,11 +161,13 @@ namespace CardShop.Interaction.Pc
 
             // 쥔 물건 돌리기(R) 중에는 마우스가 그쪽에 쓰이므로 둘러보지 않음
             // 카드를 뜯고 넘기는 동안도 둘러보지 않음 → 카드 묶음이 화면 같은 자리에 고정 (월드에 두고 고개를 돌려 놓치는 일 없게)
-            if (mouse != null && Cursor.lockState == CursorLockMode.Locked && !hand.IsRotating && !Revealing)
+            bool locked = Cursor.lockState == CursorLockMode.Locked;
+            if (locked && !wasLocked) look.Relocked(); // 잠그며 포인터가 가운데로 옮겨 간 몫은 버림
+            wasLocked = locked;
+            if (mouse != null && locked && !hand.IsRotating && !Revealing)
             {
-                Vector2 d = mouse.delta.ReadValue() * (LookDegPerPixel * PcLookSettings.Sensitivity);
-                if (Mathf.Abs(d.x) > 0f) origin.RotateAroundCameraUsingOriginUp(d.x);
-                pitch = Mathf.Clamp(pitch - d.y, -MaxPitch, MaxPitch);
+                float yaw = look.Tick(mouse.delta.ReadValue(), PcLookSettings.Sensitivity);
+                if (Mathf.Abs(yaw) > 0f) origin.RotateAroundCameraUsingOriginUp(yaw);
             }
             ApplyHead();
             Aim(mouse);
@@ -191,7 +191,7 @@ namespace CardShop.Interaction.Pc
         void ApplyHead()
         {
             cam.localPosition = new Vector3(0f, EyeHeight - floorOffset.localPosition.y, 0f);
-            cam.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            cam.localRotation = Quaternion.Euler(look.Pitch, 0f, 0f);
             if (focus != null) focus.ApplyCamera(cam); // 화면 보기: 카메라를 화면 정면으로
         }
 

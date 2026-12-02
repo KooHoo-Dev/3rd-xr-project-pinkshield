@@ -86,6 +86,10 @@ namespace CardShop.Cards
         CustomerCheckoutFemale = 88,
         CustomerBuyItmMale = 89,      // 가게 재고만 사고 계산 끝
         CustomerBuyItmFemale = 90,
+        // 종이 쓰레기 (BUG-041: 깡통과 나눔, 비면 위 깡통 칸으로 대신)
+        TrashPickPaper = 91,          // 종이 · 신문 · 컵을 쥠 (구김 바스락)
+        TrashFallPaper = 92,          // 종이 쓰레기가 생길 때 · 떨어질 때
+        TrashDropPaper = 93,          // 종이 쓰레기를 쓰레기통에
     }
 
     /// <summary>

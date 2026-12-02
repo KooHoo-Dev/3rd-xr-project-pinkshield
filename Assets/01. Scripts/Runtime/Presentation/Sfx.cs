@@ -61,6 +61,10 @@ namespace CardShop.Presentation
             return null;
         }
 
+        /// <summary>칸이 비었으면 fallback 칸으로 (종이 쓰레기 칸이 비어도 조용하지 않게, BUG-041)</summary>
+        public static void PlayOr(SoundId id, SoundId fallback, Vector3 position, float volumeScale = 1f) =>
+            PlayAt(Has(id) ? id : fallback, position, 1f, -1, Mathf.Clamp01(volumeScale));
+
         /// <summary>머리 자리에서 (UI · 혼잣말 같은 소리).</summary>
         public static void Play(SoundId id)
         {

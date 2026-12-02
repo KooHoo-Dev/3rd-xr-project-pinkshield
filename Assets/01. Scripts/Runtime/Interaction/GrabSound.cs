@@ -1,3 +1,4 @@
+using CardShop.Cards;
 using CardShop.Cleanup;
 using CardShop.Logic;
 using CardShop.Presentation;
@@ -74,14 +75,18 @@ namespace CardShop.Interaction
 
         void OnGrab(SelectEnterEventArgs _)
         {
-            if (!selfSounding) Sfx.Play(GrabSoundRules.PickSound(Kind), transform.position);
+            if (!selfSounding) Play(GrabSoundRules.PickSound(Kind), transform.position);
         }
 
         void OnLanded(float fallHeight)
         {
             if (fallHeight < GrabSoundRules.MinDropHeight) return;
             float speed = Mathf.Sqrt(2f * 9.81f * fallHeight); // 그 높이에서 떨어진 속도
-            Sfx.PlayScaled(GrabSoundRules.FallSound(Kind), transform.position, GrabSoundRules.ImpactVolume(speed));
+            Play(GrabSoundRules.FallSound(Kind), transform.position, GrabSoundRules.ImpactVolume(speed));
         }
+
+        /// <summary>손 물건 · 쓰레기 소리는 모두 여기로: 종이 칸이 비면 깡통 칸으로 (BUG-041)</summary>
+        public static void Play(SoundId id, Vector3 position, float volume = 1f) =>
+            Sfx.PlayOr(id, GrabSoundRules.Fallback(id), position, volume);
     }
 }

@@ -28,7 +28,7 @@ namespace CardShop.Interaction
             float volume = GrabSoundRules.ImpactVolume(collision.relativeVelocity.magnitude);
             if (volume <= 0f) return;
             nextAllowed = Time.time + GrabSoundRules.ImpactGap;
-            Sfx.PlayScaled(GrabSoundRules.FallSound(owner.Kind), collision.GetContact(0).point, volume);
+            GrabSound.Play(GrabSoundRules.FallSound(owner.Kind), collision.GetContact(0).point, volume);
         }
     }
 }

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CardShop.Cards;
 using CardShop.Core;
 using CardShop.Customers;
+using CardShop.Interaction;
 using CardShop.Logic;
 using CardShop.Presentation;
 using UnityEngine;
@@ -108,9 +109,9 @@ namespace CardShop.Cleanup
             };
             if (spot == null) return;
             // 생기는 순간 그 자리에서 소리 → 고개를 돌려 찾을 수 있게 (11-21 피드백 S5 · O2 "어디 있는지 잘 안 보임")
-            Sfx.Play(kind switch
+            GrabSound.Play(kind switch
             {
-                CleanupKinds.Trash => SoundId.TrashFall,
+                CleanupKinds.Trash => GrabSoundRules.FallSound(GrabSoundRules.TrashKind(spot.name)), // 깡통 · 종이 (BUG-041)
                 CleanupKinds.MessyPack => SoundId.PackFall,
                 _ => SoundId.LiquidSpill,
             }, spot.transform.position);
