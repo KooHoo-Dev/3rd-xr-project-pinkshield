@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CardShop.Core;
 using TMPro;
 using UnityEngine;
 
@@ -12,7 +13,7 @@ namespace CardShop.Tutorial
     /// </summary>
     public sealed class TutorialView : MonoBehaviour
     {
-        TutorialCaption caption;
+        ITutorialCaption caption; // VR = 공중 종이 판, PC = 화면 고정 자막 + 할 일 카드 (PC_UI_전면개편_설계 1단계)
         TargetHighlighter highlighter;
         OffscreenArrow arrow;
         ControllerButtonGlow buttons; // 할 일 줄에 나온 버튼을 실제 컨트롤러에서 빛냄 (FIX C3)
@@ -23,7 +24,7 @@ namespace CardShop.Tutorial
 
         public void Configure(TMP_FontAsset font)
         {
-            caption = TutorialCaption.Create(transform, font);
+            caption = PlayerPlatform.IsPc ? PcTutorialCaption.Create(transform) : (ITutorialCaption)TutorialCaption.Create(transform, font);
             highlighter = Child<TargetHighlighter>("TargetHighlighter");
             arrow = Child<OffscreenArrow>("OffscreenArrow");
             buttons = Child<ControllerButtonGlow>("ControllerButtonGlow");

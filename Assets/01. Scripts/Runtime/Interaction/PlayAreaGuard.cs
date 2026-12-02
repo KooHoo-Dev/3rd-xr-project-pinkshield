@@ -115,6 +115,7 @@ namespace CardShop.Interaction
 
         void ShowMessage()
         {
+            if (UI.Hud.PcHud.TrySelfTalk(message)) return; // PC: 화면 아래 자막 줄
             if (toast == null) return;
             toast.Show(message, HeadPose.InFront(origin.Camera.transform, 1.0f, 0.1f).position);
         }

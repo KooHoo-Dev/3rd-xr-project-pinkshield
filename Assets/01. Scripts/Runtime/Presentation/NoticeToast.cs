@@ -45,6 +45,7 @@ namespace CardShop.Presentation
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
+            if (PlayerPlatform.IsPc) return; // PC는 화면 위 가운데 알림(PcNoticeBar)이 같은 신호를 받음
             if (GameContext.Instance == null || FindAnyObjectByType<NoticeToast>(FindObjectsInactive.Include) != null) return;
             new GameObject("NoticeToast").AddComponent<NoticeToast>();
         }
@@ -106,8 +107,7 @@ namespace CardShop.Presentation
             iconMark.textWrappingMode = TextWrappingModes.NoWrap;
             iconMark.text = "!";
             iconMark.color = UiTheme.Text;
-            var mr = mark.GetComponent<MeshRenderer>();
-            if (mr != null) mr.sortingOrder = TextPlate.OnTopSort + 4;
+            iconMark.sortingOrder = TextPlate.OnTopSort + 4; // TMP 속성으로 (딸린 조각에도)
 
             visual.gameObject.SetActive(false);
         }

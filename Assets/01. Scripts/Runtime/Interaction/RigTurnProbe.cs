@@ -31,6 +31,7 @@ namespace CardShop.Interaction
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
+            if (CardShop.Core.PlayerPlatform.IsPc) return; // PC는 마우스로 리그를 돌림 → 스틱만 보는 이 검사는 늘 거짓 경고
             var origin = FindAnyObjectByType<XROrigin>();
             if (origin != null && origin.GetComponent<RigTurnProbe>() == null) origin.gameObject.AddComponent<RigTurnProbe>();
         }

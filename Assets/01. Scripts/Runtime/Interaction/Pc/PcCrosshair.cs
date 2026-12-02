@@ -1,4 +1,5 @@
 using CardShop.UI;
+using CardShop.UI.Hud;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -34,6 +35,9 @@ namespace CardShop.Interaction.Pc
         Sprite idleSprite, hoverSprite, holdSprite;
         State state = (State)(-1);
         float popTime = 1f;
+        HudBox prompt;                          // 조준점 아래 키 안내 ([좌클릭] 봉투에 담기 등, PcHand.Prompt)
+        string promptShown;
+        Vector2 pointerAt;
 
         public static PcCrosshair Create(Transform parent, PcHand hand)
         {
@@ -41,7 +45,7 @@ namespace CardShop.Interaction.Pc
             go.transform.SetParent(parent, false);
             var canvas = go.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = short.MaxValue - 1; // 화면 전환 검은 막(DayTransition) 바로 아래
+            canvas.sortingOrder = UI.Hud.PcUiLayers.Cursor; // 화면 전환 검은 막(DayTransition) 바로 아래
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
@@ -50,6 +54,8 @@ namespace CardShop.Interaction.Pc
             var c = go.AddComponent<PcCrosshair>();
             c.hand = hand;
             c.canvas = canvas;
+            var center = new Vector2(0.5f, 0.5f);
+            c.prompt = new HudBox(go.transform, "Prompt", center, new Vector2(0.5f, 1f), 22f, 560f, new Vector2(14f, 8f), false);
             c.idleSprite = LoadSprite("Slime_Idle");
             c.hoverSprite = LoadSprite("Slime_Hover");
             c.holdSprite = LoadSprite("Slime_Hold");
@@ -91,6 +97,7 @@ namespace CardShop.Interaction.Pc
             Vector2 at = PcPointer.ToCanvas(screenPosition, new Vector2(Screen.width, Screen.height), canvas != null ? canvas.scaleFactor : 1f);
             if (slime != null) slime.anchoredPosition = at;
             if (mark != null) mark.anchoredPosition = at;
+            pointerAt = at;
         }
 
         // 반응은 "누를 수 있는 것" 위에서만: 판 배경 · 글자 같은 UI 위에서는 평소 모양
@@ -105,9 +112,25 @@ namespace CardShop.Interaction.Pc
                 || ui.gameObject.GetComponentInParent<IDragHandler>() != null; // 컴퓨터 화면 넘기기 등
         }
 
+        // 조준점 바로 아래 작은 판: 지금 할 수 있는 키 (설계 3-5 키 안내의 첫 부분)
+        void UpdatePrompt()
+        {
+            string want = hand.Prompt;
+            if (want != promptShown)
+            {
+                promptShown = want;
+                if (string.IsNullOrEmpty(want)) prompt.Hide();
+                else prompt.Show(want, null, default, UiTheme.SoftGold);
+            }
+            if (!prompt.Visible) return;
+            prompt.Root.anchoredPosition = pointerAt + new Vector2(0f, -36f);
+            prompt.Tick(1f);
+        }
+
         void LateUpdate()
         {
             if (hand == null || hand.Interactor == null) return;
+            UpdatePrompt();
             bool holding = hand.Interactor.hasSelection;
             bool hover = !holding && CanUseHovered();
             State now = holding ? State.Holding : hover ? State.Hover : State.Idle;

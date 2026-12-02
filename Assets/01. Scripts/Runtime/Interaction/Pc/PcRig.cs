@@ -38,11 +38,25 @@ namespace CardShop.Interaction.Pc
         PcHand hand;
         PcCrosshair crosshair;
         PcFocusView focus;                      // 모니터 · 바인더 화면 보기 (12-01)
+        CardShop.Presentation.CardRevealer revealer; // 카드 넘기는 동안 시점 고정 (12-01 키 통합)
         float pitch;
         float walkSpeed;
         GameContext paused;
         bool menu;                              // 일시정지 메뉴: 커서를 풀고 마우스로 가리킴
         bool lastWant = true;                   // 지난 프레임의 "커서 잠금" (바뀔 때만 잠그거나 풂)
+        static PcRig instance;
+
+        /// <summary>
+        /// 구역을 옮긴 뒤(DayTransition: 타이틀 · 가게 · 집) 시점을 스폰 방향 수평 정면으로 (12-02 시작 위치 정리).
+        /// 방향(yaw)은 리그 회전 = 스폰 방향이고, PC는 카메라가 리그 정면만 보므로 위아래 각도(pitch)만 0으로 돌리면 됨.
+        /// 예전에는 타이틀 버튼을 내려다보던 각도가 가게까지 이어져 바닥을 보며 시작했음.
+        /// </summary>
+        public static void ResetLook()
+        {
+            if (instance == null) return;
+            instance.pitch = 0f;
+            instance.ApplyHead();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -79,6 +93,7 @@ namespace CardShop.Interaction.Pc
 
             pitch = 0f;
             cam.localRotation = Quaternion.identity;
+            instance = this;
             LockCursor(true);
         }
 
@@ -91,6 +106,7 @@ namespace CardShop.Interaction.Pc
         void OnPausedChanged(bool on)
         {
             menu = on;
+            if (!on) hand.BlockUntilRelease(); // 메뉴를 Space · 클릭으로 닫았으면 그 키가 게임 쪽(스캔 · 카드 넘기기)으로 새지 않게
             LockCursor(WantLock);
         }
 
@@ -140,13 +156,14 @@ namespace CardShop.Interaction.Pc
 
             if (move != null)
             {
-                move.leftHandMoveInput.manualValue = keys != null && !Focusing ? Wasd(keys) : Vector2.zero;
+                move.leftHandMoveInput.manualValue = keys != null && !Focusing && !Revealing ? Wasd(keys) : Vector2.zero;
                 bool run = keys != null && keys.shiftKey.isPressed;
                 move.moveSpeed = run ? walkSpeed * RunMultiplier : walkSpeed;
             }
 
-            // 쥔 물건 돌리기(R) · 팩 자르기 끌기 중에는 마우스가 그쪽에 쓰이므로 둘러보지 않음
-            if (mouse != null && Cursor.lockState == CursorLockMode.Locked && !hand.IsRotating && !TearGestureOpen.PcDragging)
+            // 쥔 물건 돌리기(R) 중에는 마우스가 그쪽에 쓰이므로 둘러보지 않음
+            // 카드를 뜯고 넘기는 동안도 둘러보지 않음 → 카드 묶음이 화면 같은 자리에 고정 (월드에 두고 고개를 돌려 놓치는 일 없게)
+            if (mouse != null && Cursor.lockState == CursorLockMode.Locked && !hand.IsRotating && !Revealing)
             {
                 Vector2 d = mouse.delta.ReadValue() * (LookDegPerPixel * PcLookSettings.Sensitivity);
                 if (Mathf.Abs(d.x) > 0f) origin.RotateAroundCameraUsingOriginUp(d.x);
@@ -181,6 +198,15 @@ namespace CardShop.Interaction.Pc
         // 보는 중 + 돌아오는 중(카메라가 아직 화면 쪽)에는 걷기 · 둘러보기 · 잠금을 멈춤
         bool Focusing => focus != null && (focus.Active || focus.Blend > 0f);
         bool WantLock => !menu && !Focusing;
+
+        bool Revealing
+        {
+            get
+            {
+                if (revealer == null && Time.frameCount % 30 == 0) revealer = FindAnyObjectByType<CardShop.Presentation.CardRevealer>();
+                return revealer != null && revealer.IsFlipping;
+            }
+        }
 
         static Vector2 Wasd(Keyboard k)
         {

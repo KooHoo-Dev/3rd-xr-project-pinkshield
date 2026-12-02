@@ -12,7 +12,7 @@ namespace CardShop.Interaction.Pc
     /// PC의 "손" 하나 (PC_포팅_설계 3-2): 카메라 가운데에서 나가는 XRI 레이 인터랙터.
     /// 오른손(handedness = Right)으로 등록하므로 HandFinder · 카드 넘기기 · 팩 자르기 등 "오른손 트리거"를 읽는 코드가 그대로 동작합니다.
     /// - 오른쪽 클릭 · E = 집기(그립): 클릭으로 집고 다시 클릭으로 놓음(<see cref="PcGrabButton"/>) (12-01 키 조율: FPS식)
-    /// - 왼쪽 클릭 · F · 스페이스 = 쓰기(트리거): 스캔 · 팩 자르기 · 카드 넘기기 · 화면 버튼.
+    /// - 왼쪽 클릭 · F · 스페이스 = 쓰기(트리거): 스캔 · 카드 넘기기 · 누름 버튼. 쥔 물건 + 봉투 · 쓰레기통 조준 = 넣기, 빈손 + 쓰레기 = 줍기 (<see cref="PcAim"/>)
     ///   빈손으로 누름 버튼(XRSimpleInteractable: 결제 · 퇴근 · 상자 열기)을 가리키고 누르면 그 버튼을 누르는 동안 선택
     /// - 쥔 물건: 화면 앞 HoldDistance에 들고, R을 누른 채 마우스로 돌려 보기, 휠로 가까이 · 멀리
     /// - 레이 방향은 PcRig가 정함(<see cref="SetPointer"/>): 둘러볼 때 화면 가운데, 일시정지 메뉴에서는 마우스 자리 (슬라임 커서와 같은 곳)
@@ -21,11 +21,13 @@ namespace CardShop.Interaction.Pc
     public sealed class PcHand : MonoBehaviour
     {
         const float Reach = 3f;                 // 이 거리 안의 물건만 잡힘 (m) — 가게 안 한 걸음 정도
+        const float HitRadius = 0.035f;         // 조준 판정 반지름 (m). 0이면 픽셀 단위로 맞춰야 함
         const float HoldDistance = 0.45f;       // 쥔 물건 거리 (팩을 눈앞에 들 때와 같게)
         const float MinHold = 0.25f, MaxHold = 0.8f;
         const float HoldDrop = 0.06f;           // 살펴볼 때(R): 가운데에서 조금 아래
         // 평소 쥔 자리: 화면 오른쪽 아래 (12-01, 슈퍼마켓 시뮬레이터 · FPS처럼). 예전엔 가운데 6cm 아래라 스캐너 · 쓰레기가 조준점과 앞을 가렸음
         static readonly Vector2 HoldSide = new Vector2(0.17f, -0.15f);
+        static readonly Vector2 TrashSide = new Vector2(0.2f, -0.19f); // 쓰레기: 더 구석 (작게 줄여 들므로 보이기는 함)
         const float InspectBlendSpeed = 8f;     // 오른쪽 아래 ↔ 가운데 옮겨 가는 빠르기 (1/초)
         const float ScannerAimFallback = 1f;    // 조준점에 닿는 것이 없을 때 스캐너가 겨눌 거리 (m)
         const float RotateDegPerPixel = 0.4f;
@@ -39,7 +41,10 @@ namespace CardShop.Interaction.Pc
         float holdDistance = HoldDistance;
         bool pressingButton;                    // 쓰기 키로 누름 버튼을 누르는 중
         Vector3 mopCorrection;                  // 대걸레 머리를 조준점으로 옮기려고 손 자리에 더하는 값 (월드)
+        readonly PcMopSwing mopSwing = new PcMopSwing();
+        Vector3 lastSwing;                      // 지난 프레임 휘두르기 몫 (조준 보정이 휘두르기를 되돌리지 않게 뺌)
         bool blocked;                           // 커서를 다시 잠근 클릭: 버튼을 뗄 때까지 입력 무시
+        bool pickingTrash;                      // 왼쪽 클릭으로 쓰레기를 줍는 중 (뗄 때까지 "집기"로 넘김)
         float inspect;                          // 0 = 오른쪽 아래, 1 = 가운데 (R로 살펴보는 중)
         LayerMask physicsMask;                  // 원래 물건 레이 대상 (메뉴 동안은 비움)
         readonly RaycastHit[] hits = new RaycastHit[16];
@@ -78,6 +83,11 @@ namespace CardShop.Interaction.Pc
             r.selectInput.inputSourceMode = XRInputButtonReader.InputSourceMode.ManualValue;
             r.activateInput.inputSourceMode = XRInputButtonReader.InputSourceMode.ManualValue;
             r.uiPressInput.inputSourceMode = XRInputButtonReader.InputSourceMode.ManualValue;
+            // 12-02 널널한 클릭: 가는 선 대신 반지름 HitRadius 구로 쏨 → 조준점이 물건 가장자리에서 조금 벗어나도 잡힘
+            r.hitDetectionType = XRRayInteractor.HitDetectionType.SphereCast;
+            r.sphereCastRadius = HitRadius;
+            // Ignore Raycast 층(쓰레기통 "올라타기 막기" 투명 상자 등)은 레이가 지나감 — 그 상자가 통 옆 쓰레기를 가려 계산대 쪽 쓰레기가 안 잡혔음
+            r.raycastMask &= ~(1 << 2);
             hand.physicsMask = r.raycastMask;
             go.SetActive(true);
             PcInputLog.Attach(hand); // 클릭 진단 로그 (F8, 출시 빌드에서는 빠짐)
@@ -114,6 +124,36 @@ namespace CardShop.Interaction.Pc
             }
 
             bool holding = HoldingGrab();
+            // 조준점이 지금 할 수 있는 일 — 왼쪽 클릭 처리와 조준점 안내가 같은 값을 씀 (PcAim, 12-01 키 통합)
+            PcAimKind aim = Focus != null && Focus.Active ? PcAimKind.None : PcAim.Resolve(ray, holding);
+            // 자르는 중인 팩은 오른쪽 클릭으로 놓지 않음 (Space를 누른 채 실수로 놓침 방지)
+            if (aim == PcAimKind.PackCutting) grabDown = false;
+            // 쥔 물건을 조준점이 가리키는 봉투 · 쓰레기통에 왼쪽 클릭으로 바로 넣음 (PcBagDrop · PcTrashDrop)
+            bool clickDown = mouse.leftButton.wasPressedThisFrame || (k && keys.fKey.wasPressedThisFrame);
+            if (clickDown && !blocked
+                && ((aim == PcAimKind.BagTarget && PcBagDrop.TryDrop(ray)) || (aim == PcAimKind.BinTarget && PcTrashDrop.TryDrop(ray))))
+            {
+                holding = false;
+                aim = PcAimKind.None;
+                blocked = true; // 이 클릭은 여기서 끝 (스캔 · 다시 집기로 이어지지 않게)
+                grabDown = grabHeld = useDown = useHeld = false;
+            }
+            // 빈손으로 쓰레기에 왼쪽 클릭 = 줍기: 누르는 동안 "집기"로 바꿔 넘김 (XRI가 한두 프레임 늦게 집어도 놓치지 않게)
+            if (aim == PcAimKind.Trash && clickDown && !blocked) pickingTrash = true;
+            if (!useHeld) pickingTrash = false;
+            if (pickingTrash)
+            {
+                grabDown = grabDown || clickDown;
+                grabHeld = true;
+                useDown = useHeld = false;
+            }
+            if (!holding && PcTrashDrop.HoveringFarTrash(ray)) grabDown = grabHeld = false; // 먼 쓰레기는 우클릭으로도 안 잡힘 (PcAim과 같은 기준)
+            PcTrashDrop.UpdateCarry(ray); // 주운 쓰레기는 오른쪽 아래 구석에 작게 (가운데를 가리지 않게)
+            // 대걸레를 쥔 채 왼쪽 클릭 = 휘두르기 (BUG-034: 도둑은 휘두르는 동안만 맞음)
+            if (holding && clickDown && !blocked && aim == PcAimKind.MopSwing) mopSwing.Begin();
+            // 화면 보기 중에는 화면 UI를 마우스(GraphicRaycaster)로 누름 → 손 레이의 UI 누르기는 끔 (한 번 클릭이 두 번 눌리지 않게)
+            bool mouseUi = (Focus != null && Focus.UsesMouse) || CardShop.UI.Hud.PcPauseScreen.Active; // 화면 고정 일시정지 메뉴도 마우스로
+            if (ray.enableUIInteraction == mouseUi) ray.enableUIInteraction = !mouseUi;
             // 화면 보기 들어가기 · 나가기에 쓴 클릭은 XRI에 넘기지 않음 (들어간 클릭이 화면 버튼까지 누르지 않게)
             if (Focus != null && Focus.ConsumeClick(useDown, grabDown, holding, PointerScreen))
             {
@@ -137,7 +177,11 @@ namespace CardShop.Interaction.Pc
                 wasBlocked, select, use);
 
             HoldControls(mouse, keys, holding);
+            Prompt = PcAim.Prompt(aim);
         }
+
+        /// <summary>조준점 아래 키 안내 (PcCrosshair가 보여 줌, 문구는 PcAim 한 곳에서). 없으면 null</summary>
+        public string Prompt { get; private set; }
 
         bool HoldingGrab() => ray.hasSelection && ray.interactablesSelected[0] is XRGrabInteractable;
 
@@ -165,7 +209,7 @@ namespace CardShop.Interaction.Pc
                 if (Mathf.Abs(wheel) > 0.01f) holdDistance = Mathf.Clamp(holdDistance + Mathf.Sign(wheel) * WheelStep, MinHold, MaxHold);
             }
             inspect = Mathf.MoveTowards(inspect, IsRotating ? 1f : 0f, Time.unscaledDeltaTime * InspectBlendSpeed);
-            Vector2 side = Vector2.Lerp(HoldSide, new Vector2(0f, -HoldDrop), inspect);
+            Vector2 side = Vector2.Lerp(holding && PcTrashDrop.Carrying ? TrashSide : HoldSide, new Vector2(0f, -HoldDrop), inspect);
             holdPoint.localPosition = new Vector3(side.x, side.y, holdDistance);
             AimMop(holding);
             AimScanner(holding);
@@ -202,7 +246,7 @@ namespace CardShop.Interaction.Pc
         void AimMop(bool holding)
         {
             Broom mop = holding ? ((Component)ray.interactablesSelected[0]).GetComponent<Broom>() : null;
-            if (mop == null) { mopCorrection = Vector3.zero; return; }
+            if (mop == null) { mopCorrection = lastSwing = Vector3.zero; mopSwing.Stop(); return; }
 
             Vector3 target = transform.position + transform.forward * MopReach;
             int n = Physics.RaycastNonAlloc(transform.position, transform.forward, hits, MopReach, ~0, QueryTriggerInteraction.Ignore);
@@ -214,9 +258,12 @@ namespace CardShop.Interaction.Pc
                 best = hits[i].distance;
                 target = hits[i].point + hits[i].normal * MopAbove;
             }
-            mopCorrection += (target - mop.HeadPosition) * 0.5f; // 반씩: 물건이 한 프레임 늦게 따라와도 넘치지 않게
+            mopCorrection += (target - (mop.HeadPosition - lastSwing)) * 0.5f; // 반씩: 물건이 한 프레임 늦게 따라와도 넘치지 않게
             mopCorrection = Vector3.ClampMagnitude(mopCorrection, 3f);
-            holdPoint.position += mopCorrection;
+            lastSwing = mopSwing.Tick(transform, Time.deltaTime, out Quaternion tilt);
+            mop.Swinging = mopSwing.Active;
+            holdPoint.position += mopCorrection + lastSwing;
+            holdPoint.rotation = tilt * holdPoint.rotation;
         }
     }
 }

@@ -1,9 +1,43 @@
 # 인계 노트 — 다른 PC에서 이어서 작업하기
 
-> 마지막 갱신: 2026-11-20 새벽 (튜토리얼, Claude) · 브랜치 `main` · EditMode **262/262** · 씬 다시 빌드됨 · Quest APK `Builds/Quest/CardKkangVR.apk`
-> 하루 한 일은 [일일 노트 11-18](daily/2026-11-18.md) (전날: [11-17](daily/2026-11-17.md)), 설계는 [시스템 설계 한눈에 보기](../Assets/98.%20Doc/시스템설계_한눈에_보기.md)를 봅니다.
+> 마지막 갱신: 2026-12-02 새벽 (PC UI 개편, Claude) · 브랜치 `claude/contest-pc-port-1201` · **0-7 작업은 커밋 · Play 확인 전** · (이전 갱신 11-20: EditMode 262/262 · Quest APK `Builds/Quest/CardKkangVR.apk`)
+> 하루 한 일은 [일일 노트 12-01](daily/2026-12-01.md) (전날 기록: [11-22](daily/2026-11-22.md)), 설계는 [시스템 설계 한눈에 보기](../Assets/98.%20Doc/시스템설계_한눈에_보기.md)를 봅니다.
 
 ## 0. 다음에 바로 할 일
+
+### 0-7) PC 모드 UI/UX 전면 개편 (12-01 ~ 12-02 새벽, 최신) — **커밋 · Play 확인 전**
+- 브랜치 `claude/contest-pc-port-1201` · 하루 정리: [일일 노트 12-01](daily/2026-12-01.md) · 설계: [PC_UI_전면개편_설계_1201](../Assets/98.%20Doc/PC_UI_전면개편_설계_1201.md) · 예전 확인 목록: [PC포팅_Play_확인목록_12-01](PC포팅_Play_확인목록_12-01.md)
+- **커밋됨**: `886692ff` PC 포팅 · `556bb3a7` 설계 meta · `9c6a526d` 카드 앞면(BUG-025) · `20612e28` 글꼴 아틀라스
+- **커밋 안 함 (작업 폴더에 그대로)**: 아래 전부. 런타임 컴파일 오류 0개까지만 확인, **에디터 Play는 아직** (12-02 새벽 Play에서 나온 피드백만 반영)
+
+| 묶음 | 파일 (새 = ★) | 상태 |
+|---|---|---|
+| 0단계 월드 글자 빠짐 | ★`UI/Skin/TmpOnTop` · `TextPlate` · `WorldUiOnTop` · `NoticeToast`(한 파일에 1단계 줄도 섞임 — 커밋 때 나눠 담기) | 스크린샷으로 글자 보임만 확인. 버그 카드 없음 → BUG-035로 쓸 것 |
+| 1단계 화면 고정 HUD | ★`UI/Hud/` (`PcUiLayers` · `HudKit` · `HudBox` · `PcSubtitle` · `PcObjective` · `PcNoticeBar` · `PcHud`) · ★`Logic/NoticeQueue` · ★`Tests/NoticeQueueTests` · ★`Tutorial/ITutorialCaption` · ★`PcTutorialCaption` · `TutorialCaption` · `TutorialView` · `DayTransition` · `PlayAreaGuard` | Play 전. NoticeQueue는 Unity 밖 단독 실행 11/11, EditMode 러너는 아직 |
+| 컴퓨터 · 바인더 화면 입력 | ★`Pc/PcScreenInput` · `PcFocusView` | Play 전 (BUG-032 "PC 화면 UI 클릭 불가"가 이 수정 뒤에 다시 나왔는지 먼저 확인) |
+| 팩 열기 새 흐름 | `TearGestureOpen` · `PcRig` · ★`Core/ScreenPose` · `CardRevealer.IsFlipping` · `BoxOpening` | 우클릭 → 정면 **살짝 위(6%)** · **1.6배** (처음 +20% · 1.3배에서 BUG-026으로 바꿈) → Space 꾹 0.8초 자르기 · 떼면 0.25초 되감기 → Space · 좌클릭 넘기기 · 넘기는 동안 시점 고정 |
+| 봉투 · 쓰레기 · 키 안내 | ★`Pc/PcBagDrop` · ★`PcTrashDrop` · ★`PcAim` · ★`PcMopSwing` · `PcHand` · `PcCrosshair` · `Broom` · `ThiefDirector` · `TutorialPcText` | 쓰레기 줍기 1.8m · 주운 쓰레기 오른쪽 아래 0.6배(BUG-033) · 대걸레 좌클릭 휘두르기 때만 도둑 맞음(BUG-034) |
+| 시작 · 메뉴 · 클릭 판정 | `PcRig.ResetLook` · `DayTransition` · `RigTurnProbe`(PC는 안 붙음) · ★`UI/Hud/PcPauseScreen` · `PauseMenu` · `PcFocusView`(BUG-027) | 일시정지 메뉴 화면 고정 + 방향키/Space · 손 레이 SphereCast 3.5cm · 화면 버튼 판정 18% 넓힘 · 쓰레기통 투명 상자(Ignore Raycast) 레이 통과 |
+
+- **버그 카드**: 026 · 027 · 028 · 029 · 033 · 034 = 고침 (Play 확인 전, 4 · 5절 작성, 6절 결과 · after 스크린샷 비어 있음) / 030 · 031 · 032 = 열림 (원인 아직 안 봄) / 034는 ⭐ 후보로 INDEX에 올림
+- **다음 세션 순서**
+  1. Play (PC 방식) — 아래 순서로, 이상하면 F9 카드
+     - 시작: 타이틀 → 가게 시선 수평
+     - Esc 메뉴: 화면 가운데 · 금 테 · ↑↓ · Space · 마우스 · 닫은 Space가 게임으로 안 샘
+     - 집 모니터 · 바인더: 마우스 클릭 · 방향키 + Enter · Esc (BUG-032 재확인)
+     - 1일차 선물 팩: 우클릭 → 정면 살짝 위 · 1.6배 → Space 꾹 · 떼면 되감김 → Space · 클릭 넘기기 → 시점 풀림 (BUG-026 · 031)
+     - 첫 계산: 찍은 물건 들고 봉투 조준 → `[좌클릭] 봉투에 담기`
+     - 쓰레기: 1.8m 밖 안내 없음 · 통 옆 쓰레기 잡힘 · 오른쪽 아래 작게 보임 · 통 좌클릭 버리기 · 우클릭 내려놓기 (BUG-033)
+     - 도둑: 겨누기만 하면 안 맞음 · 좌클릭 휘두르면 맞음 · 얼룩 닦기 그대로 (BUG-034)
+     - 10팩 상자 버튼: 카드 묶음이 화면 가운데 · 끝까지 넘기면 시점 풀림 (BUG-028 · 029)
+     - 집: 불 끄고 자기 스위치 → 다음 날, 모니터 클릭 → 컴퓨터 화면 (BUG-027)
+     - Unity Test Runner EditMode 전체 (NoticeQueueTests 포함)
+  2. 남은 열린 버그 BUG-030(게임 시작 화면) · 031 · 032
+  3. Play 통과분 Shift+F9 after → 카드 6절 · 상태 `해결` · INDEX
+  4. 커밋을 묶음별로 나누기: ① 0단계 TmpOnTop + BUG-035 카드 ② 1단계 HUD ③ 조작 · 버그 수정(BUG-026~034) — `NoticeToast`는 줄 단위로 나눔. `DevLog/screenshots/_inbox/` 사진 2장은 어느 카드 것인지 확인
+  5. 설계서 나머지 단계: 입력 상태 관리(PcInputMode) · 운영체제 슬라임 커서 · 모니터 화면 캔버스 전체 교체 · 물건 조준점 아래 매달기 · 튜토리얼 문구도 `PcAim` 키 이름에서 만들기
+- **조정 손잡이** (값만 바꾸면 됨): `ScreenPose.PcRaise` 0.06 · `TearGestureOpen.pcPresentScale` 1.6 · `PcHand.HitRadius` 0.035 · `PcScreenInput.PadRatio` 0.18 · `PcTrashDrop.PickReach` 1.8 / `CarryScale` 0.6 · `PcMopSwing` 폭 0.9m · 0.3초 · `PcPauseScreen.FitHeight` 0.62
+- **주의**: `CardRevealer` 399줄 — 더 고치려면 나눌지 먼저 물어볼 것. 일시정지 메뉴는 PC에서 판을 화면 캔버스로 **옮기므로** 판 안에 3D 글자(TextMeshPro)가 있으면 안 보일 수 있음
 
 **지금 상태**: 11-18 작업이 모두 `main`에 있고, 배치 모드로 `Rebuild Street Blocks Prefab` → `Build Shop Scene`까지 실행해 커밋함(`730494d`). EditMode **180/180 통과**. 에디터 Play · 실기기 확인은 전부 아직.
 - 다시 빌드할 때 배치 모드 진입점: `CardShop.EditorTools.Interior.InteriorBuilder.RebuildBlocksAndSceneFromCommandLine` (거리 보강 프리팹 + 씬 한 번에). 씬만이면 `CardShop.EditorTools.ShopSceneBuilder.Build`

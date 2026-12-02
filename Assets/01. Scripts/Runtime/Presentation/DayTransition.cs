@@ -132,6 +132,7 @@ namespace CardShop.Presentation
         {
             Camera cam = origin != null && origin.Camera != null ? origin.Camera : Camera.main;
             if (cam == null) return false;
+            if (UI.Hud.PcHud.TrySelfTalk(message)) return true; // PC: 화면 아래 자막 줄 (PC_UI_전면개편_설계 1단계)
             if (toast == null)
             {
                 toast = WorldToast.Create(transform, font);
@@ -159,6 +160,7 @@ namespace CardShop.Presentation
                 rig.SetPositionAndRotation(new Vector3(spawn.position.x, rig.position.y, spawn.position.z), Quaternion.Euler(0f, spawn.eulerAngles.y, 0f));
             else
                 rig.SetPositionAndRotation(new Vector3(shopPosition.x, rig.position.y, shopPosition.z), shopRotation);
+            CardShop.Interaction.Pc.PcRig.ResetLook(); // PC: 스폰 방향 수평 정면에서 시작 (VR은 머리 추적이라 할 일 없음)
             zone = target;
         }
 
@@ -199,7 +201,7 @@ namespace CardShop.Presentation
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = cam;
             canvas.planeDistance = 0.12f;
-            canvas.sortingOrder = short.MaxValue;
+            canvas.sortingOrder = UI.Hud.PcUiLayers.Transition; // 맨 위 (화면 층 한 곳에서, PcUiLayers)
 
             var veilGo = new GameObject("Veil", typeof(RectTransform), typeof(Image));
             veilGo.transform.SetParent(canvasGo.transform, false);

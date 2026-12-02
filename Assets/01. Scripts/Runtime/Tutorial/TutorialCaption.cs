@@ -17,7 +17,7 @@ namespace CardShop.Tutorial
     /// 할 일을 마치면 할 일 줄이 초록 ✓로 바뀌고 잠깐 보여 준 뒤 다음 안내로 넘어갑니다.
     /// 튜토리얼 정지(GameFlow.IsHeld) 중에는 칩 옆에 "[시간 멈춤]", 풀리면 잠깐 "▶ 다시 시작!" (DEC-028).
     /// </summary>
-    public sealed class TutorialCaption : MonoBehaviour
+    public sealed class TutorialCaption : MonoBehaviour, ITutorialCaption
     {
         const float PopSeconds = 0.2f;
         const float DoneSeconds = 0.6f;       // ✓를 보여 주는 시간

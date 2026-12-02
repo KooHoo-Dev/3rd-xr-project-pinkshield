@@ -51,6 +51,8 @@ namespace CardShop.Presentation
         public Pose StackPose(Transform anchor)
         {
             Camera cam = Camera.main;
+            // PC (BUG-028): 지금 보는 방향 정면 · 살짝 위. 수평 정면에 두면 계산대 버튼을 내려다보는 PC 시점에서는 화면 밖이었음
+            if (cam != null && PlayerPlatform.IsPc) return ScreenPose.InView(cam, settings.StackDistance, ScreenPose.PcRaise);
             if (cam != null) return HeadPose.InFront(cam.transform, settings.StackDistance, settings.StackDrop);
             Vector3 flat = Vector3.ProjectOnPlane(anchor.forward, Vector3.up);
             if (flat.sqrMagnitude < 0.0001f) flat = Vector3.forward;

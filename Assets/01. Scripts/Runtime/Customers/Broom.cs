@@ -24,6 +24,11 @@ namespace CardShop.Customers
         public Vector3 HeadPosition => head != null ? head.position : transform.position;
         /// <summary>지난 프레임부터 빗자루 머리가 움직인 속도 (m/s)</summary>
         public float HeadSpeed { get; private set; }
+        /// <summary>
+        /// PC: 왼쪽 클릭 휘두르기 동작 중 (PcHand · PcMopSwing이 넣음). PC는 머리가 조준점을 따라가서, 걷는 도둑을 겨누기만 해도
+        /// 머리 속도가 맞음 문턱(1 m/s)을 넘어 맞은 것으로 쳤음 (BUG-034) → PC는 이 값이 true일 때만 맞음
+        /// </summary>
+        public bool Swinging { get; set; }
 
         void Awake() => grab = GetComponent<XRGrabInteractable>();
 

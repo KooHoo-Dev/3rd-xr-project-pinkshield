@@ -33,12 +33,8 @@ namespace CardShop.UI
             Material mat = ImageMaterial();
             foreach (Graphic g in root.GetComponentsInChildren<Graphic>(true))
             {
-                if (g is TMP_Text t)
-                {
-                    Material m = t.fontMaterial; // 이 글자만의 재질 (공용 글꼴 재질은 그대로)
-                    m.SetFloat("unity_GUIZTestMode", (float)CompareFunction.Always);
-                    m.renderQueue = (int)RenderQueue.Overlay;
-                }
+                if (g is TMP_Text t) TmpOnTop.Apply(t, 0); // 두 번째 아틀라스 장 글자(TMP_SubMeshUI)까지 (12-01 글자 빠짐 버그)
+                else if (g is TMP_SubMeshUI) continue;     // 본 글자와 함께 맞춤 (안 쓰는 옛 조각은 공용 재질일 수 있어 안 바꿈)
                 else if (mat != null && (g.material == null || g.material == g.defaultMaterial)) g.material = mat;
             }
         }

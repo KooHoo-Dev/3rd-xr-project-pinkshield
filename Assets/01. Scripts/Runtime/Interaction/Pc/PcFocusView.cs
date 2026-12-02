@@ -38,11 +38,15 @@ namespace CardShop.Interaction.Pc
         Canvas hintCanvas;
         RectTransform backButton;
         System.Func<bool> backHandler;
+        PcScreenInput screen;                 // 보는 동안 마우스(GraphicRaycaster) · 키보드(방향키 · Enter) 입력
+        Transform navRoot;                    // 그 입력이 다룰 범위 (모니터 = HomeComputer, 바인더 = 바인더 캔버스)
 
         /// <summary>화면을 보는 중 (나가는 중이면 false)</summary>
         public bool Active => active;
         /// <summary>카메라가 화면 쪽으로 간 정도 (0 = 내 눈, 1 = 화면 앞)</summary>
         public float Blend => blend;
+        /// <summary>화면 UI를 마우스로 누르는 중 (이때 손 레이의 UI 누르기는 끔 — PcHand). 일시정지 메뉴가 위에 뜨면 false</summary>
+        public bool UsesMouse => active && !Paused;
 
         public static PcFocusView Create(Transform parent, Camera camera, PcHand hand)
         {
@@ -52,6 +56,7 @@ namespace CardShop.Interaction.Pc
             f.cam = camera;
             f.hand = hand;
             f.BuildHint();
+            f.screen = PcScreenInput.Create(go.transform, camera, f.hintCanvas, () => f.Paused);
             f.backHandler = () => { if (!f.active) return false; f.Exit(); return true; };
             UiBack.Register(f.backHandler);
             return f;
@@ -66,7 +71,8 @@ namespace CardShop.Interaction.Pc
             if (Paused) return false; // 일시정지 메뉴가 위에 떠 있는 동안은 메뉴 클릭만
             if (active)
             {
-                bool onBack = useDown && backButton != null && RectTransformUtility.RectangleContainsScreenPoint(backButton, pointer, null);
+                bool click = UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame; // Space는 화면 버튼 누르기라 [돌아가기] 판정에서 뺌
+                bool onBack = click && backButton != null && RectTransformUtility.RectangleContainsScreenPoint(backButton, pointer, null);
                 if (!grabDown && !onBack) return false;
                 Exit();
                 return true;
@@ -81,6 +87,7 @@ namespace CardShop.Interaction.Pc
             if (!FindMonitor(ui, col) && !FindBinder(ui, col)) return false;
             active = true;
             SetOcclusion(true);
+            screen.Begin(navRoot);
             Sfx.Play(SoundId.PauseOpen);
             return true;
         }
@@ -90,13 +97,18 @@ namespace CardShop.Interaction.Pc
             if (!active) return;
             active = false;
             SetOcclusion(false);
+            screen.End();
         }
+
+        Vector3 uiPoint, colPoint;
 
         void CurrentHits(out GameObject ui, out Collider col)
         {
             var ray = hand.Interactor;
             ui = ray.TryGetCurrentUIRaycastResult(out UnityEngine.EventSystems.RaycastResult r) ? r.gameObject : null;
             col = ray.TryGetCurrent3DRaycastHit(out RaycastHit h) ? h.collider : null;
+            uiPoint = r.worldPosition;
+            colPoint = h.point;
         }
 
         // 집 모니터 (HomeComputer): 화면 부모 · 가운데 · 방향을 HomeComputer가 알고 있음. 화면은 -Z 쪽을 봄
@@ -106,11 +118,16 @@ namespace CardShop.Interaction.Pc
             if (pc == null || !pc.IsHome) return false;
             Transform p = pc.ScreenParent;
             Vector3 center = p.TransformPoint(pc.ScreenCenter);
-            bool hit = (ui != null && ui.transform.IsChildOf(p))
-                || (col != null && (col.transform.IsChildOf(p)
-                    || (col.bounds.size.magnitude < MonitorMaxCollider && col.bounds.SqrDistance(center) < 0.1f * 0.1f)));
+            // BUG-027: 화면 부모(p)가 집 전체라 "p 아래 콜라이더"만 보면 벽의 불 끄고 자기 스위치도 모니터로 잡혔음
+            // → 맞은 자리가 화면 가까이(대각선 반 + 15cm)일 때만
+            float near = new Vector2(HomeComputer.ScreenW, HomeComputer.ScreenH).magnitude * 0.0005f * p.lossyScale.x + 0.15f;
+            bool hit = (ui != null && ui.transform.IsChildOf(p) && (uiPoint - center).sqrMagnitude < near * near)
+                || (col != null && col.bounds.size.magnitude < MonitorMaxCollider
+                    && (((col.transform.IsChildOf(p)) && (colPoint - center).sqrMagnitude < near * near)
+                        || col.bounds.SqrDistance(center) < 0.1f * 0.1f));
             if (!hit) return false;
 
+            navRoot = pc.transform; // 작업 표시줄 탭 · 창 버튼 (화면 밖 ◀▶는 PcScreenInput이 뺌)
             Quaternion rot = p.rotation * pc.ScreenRotation;
             float scale = p.lossyScale.x;
             Frame(p, center, rot * Vector3.back, rot * Vector3.up,
@@ -132,6 +149,7 @@ namespace CardShop.Interaction.Pc
             rt.GetWorldCorners(c); // 왼아래 · 왼위 · 오른위 · 오른아래
             Vector3 center = (c[0] + c[2]) * 0.5f;
             var size = new Vector2((c[3] - c[0]).magnitude, (c[1] - c[0]).magnitude);
+            navRoot = rt;
             Frame(rt, center, -rt.forward, rt.up, size);
             return true;
         }
@@ -209,7 +227,7 @@ namespace CardShop.Interaction.Pc
             go.transform.SetParent(transform, false);
             hintCanvas = go.AddComponent<Canvas>();
             hintCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            hintCanvas.sortingOrder = short.MaxValue - 2; // 슬라임 커서(PcCrosshair) 아래
+            hintCanvas.sortingOrder = UI.Hud.PcUiLayers.FocusHint; // 슬라임 커서(PcCrosshair) 아래
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);

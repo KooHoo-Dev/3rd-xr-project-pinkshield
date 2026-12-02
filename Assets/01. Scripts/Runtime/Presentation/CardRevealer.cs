@@ -80,6 +80,7 @@ namespace CardShop.Presentation
 
         /// <summary>팩이 뜯기거나, 카드를 넘기는 중이거나, 상자 결과판이 채워지는 중. 결과함 UI만 떠 있는 동안은 바쁘지 않습니다(새 개봉 시 자동 보관).</summary>
         public bool IsBusy => stage == PackStage.Tearing || stage == PackStage.Flipping || stage == PackStage.Summary;
+        public bool IsFlipping => stage == PackStage.Tearing || stage == PackStage.Flipping; // 뜯기 · 넘기기 중 (PC: 시점을 멈춰 카드를 화면에 고정 — PcRig)
 
         /// <summary>카운터에 아직 보관하지 않은 카드 더미가 있음 (단일 팩 · 다 넘긴 상자).</summary>
         public bool HasPile => Pile.HasCards;

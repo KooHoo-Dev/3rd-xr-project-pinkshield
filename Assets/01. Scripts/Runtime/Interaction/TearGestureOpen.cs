@@ -15,10 +15,10 @@ namespace CardShop.Interaction
     ///    끊어 그어도 이어지며, 팩 너비의 cutThreshold 이상 자르면 개봉 요청.
     /// 3) 왼손 그립을 놓으면 고정이 풀리고 자르던 진행도도 초기화됩니다.
     /// 오른손으로 잡은 팩은 일반 물건처럼 들기만 합니다.
-    /// PC(손 하나, PC_포팅_설계 3-3): 오른쪽 클릭으로 쥔 팩에 왼쪽 클릭 → 눈앞 고정, 다시 오른쪽 클릭해 놓으면 풀림.
-    /// 12-01 KBM 개선: 자르기는 "왼쪽 클릭을 누른 채 마우스를 좌우로 끌기" 한 동작 (누른 순간 고정되고 그대로 끌면 잘림).
-    /// 예전에는 시선(조준점)을 팩 윗변의 얇은 흰 선에 맞춰 옆으로 돌려야 해서, 선을 찾느라 위아래로 헤매고 단계도 셋이었음.
-    /// 끄는 동안은 시점이 돌지 않음(<see cref="PcDragging"/>, PcRig가 읽음). 화면 너비의 <see cref="PcDragScreens"/>만큼 끌면 팩 너비 전체.
+    /// PC (PC_UI_전면개편_설계 3-4b, 12-01 긴급 수정): 열 수 있을 때(퇴근 후 · 1일차 선물 팩) 오른쪽 클릭으로 집으면
+    /// 화면 가운데보다 세로 pcScreenRaise(6%, BUG-026에서 20% → 6%) 위에 카메라를 따라 고정 → **Space를 꾹 누르는 동안** 윗부분이 스르륵 잘리고
+    /// (pcCutSeconds), 중간에 떼면 되감김. 다 잘리면 개봉 요청. 뜯긴 뒤 넘기기는 RevealInput(Space · 왼쪽 클릭, 뗀 뒤부터 셈).
+    /// 열 수 없을 때(영업 중 진열)는 다른 물건처럼 들기만 함. 예전 "왼쪽 클릭으로 고정 → 좌우로 끌어 자르기"는 없앰.
     /// </summary>
     [RequireComponent(typeof(XRGrabInteractable), typeof(BoxCollider))]
     public sealed class TearGestureOpen : MonoBehaviour, IPackOpenMethod
@@ -48,10 +48,23 @@ namespace CardShop.Interaction
 
         public event Action Requested;
 
-        /// <summary>PC: 팩을 눈앞에 고정하고 왼쪽 클릭을 누른 채 끄는 중 (이때 마우스는 자르기에 쓰여 둘러보지 않음)</summary>
-        public static bool PcDragging { get; private set; }
-        const float PcDragScreens = 0.3f;
-        float pcCutX;
+        [Header("PC (마우스 · 키보드)")]
+        [Tooltip("팩 가운데를 화면 가운데보다 세로로 이만큼(화면 높이 비율) 위에 둠. 0.06 = 정면에서 살짝 위 (BUG-026: 0.2는 화면 위쪽이라 어색했음)")]
+        [SerializeField, Range(0f, 0.4f)] float pcScreenRaise = ScreenPose.PcRaise;
+        [Tooltip("PC에서 눈앞에 띄울 때 크기 배율 (VR은 presentScale)")]
+        [SerializeField] float pcPresentScale = 1.6f; // BUG-026: 1.3 → 1.6 (카드도 팩 크기를 따라 커짐)
+        [Tooltip("Space를 이만큼 꾹 누르면 끝까지 잘림 (초)")]
+        [SerializeField] float pcCutSeconds = 0.8f;
+        [Tooltip("중간에 떼면 이 시간에 걸쳐 되감김 (초)")]
+        [SerializeField] float pcRewindSeconds = 0.25f;
+
+        float pcProgress;        // 0~1 자른 정도
+        bool pcNeedRelease;      // 개봉이 거부된 뒤: Space를 한 번 뗄 때까지 다시 자르지 않음
+
+        /// <summary>PC: 눈앞(정면 살짝 위)에 띄운 상태 (조준점 키 안내용)</summary>
+        public bool PcPresented => presented && PlayerPlatform.IsPc;
+        /// <summary>PC: 자른 정도 0~1 (0보다 크면 오른쪽 클릭으로 놓지 않음 — PcHand가 읽음)</summary>
+        public float PcProgress => PlayerPlatform.IsPc && presented ? pcProgress : 0f;
 
         XRGrabInteractable grab;
         Rigidbody body;
@@ -81,31 +94,33 @@ namespace CardShop.Interaction
         {
             grab.selectEntered.AddListener(OnSelectEntered);
             grab.selectExited.AddListener(OnSelectExited);
-            grab.activated.AddListener(OnActivated);
         }
 
         void OnDisable()
         {
             grab.selectEntered.RemoveListener(OnSelectEntered);
             grab.selectExited.RemoveListener(OnSelectExited);
-            grab.activated.RemoveListener(OnActivated);
             if (presented) EndPresent();
         }
 
         void OnSelectEntered(SelectEnterEventArgs args)
         {
             if (args.interactorObject.handedness == InteractorHandedness.Left) BeginPresent();
+            else if (PlayerPlatform.IsPc && PcCanOpenNow()) BeginPresent(); // PC: 오른쪽 클릭으로 집으면 바로 눈앞 (정면 살짝 위)
+        }
+
+        // PackOpener와 같은 규칙: 퇴근 후 · 1일차 인트로의 선물 팩. 영업 중에는 진열하러 들고 다니므로 띄우지 않음
+        bool PcCanOpenNow()
+        {
+            GameFlow flow = GameContext.Instance != null ? GameContext.Instance.GetComponent<GameFlow>() : null;
+            if (flow == null) return true;
+            var view = GetComponent<PackView>();
+            return flow.CurrentPhase == GamePhaseId.AfterHours || (view != null && view.IsGift && flow.CurrentPhase == GamePhaseId.Intro);
         }
 
         void OnSelectExited(SelectExitEventArgs args)
         {
             if (presented && (args.interactorObject.handedness == InteractorHandedness.Left || PlayerPlatform.IsPc)) EndPresent();
-        }
-
-        // PC는 손이 하나라 "왼손으로 쥐기" 대신 쥔 채 왼쪽 클릭(쓰기)으로 눈앞에 고정
-        void OnActivated(ActivateEventArgs args)
-        {
-            if (PlayerPlatform.IsPc && !presented) BeginPresent();
         }
 
         void BeginPresent()
@@ -119,10 +134,13 @@ namespace CardShop.Interaction
             grab.trackRotation = false;
 
             // 앞면(-Z)이 플레이어를 향하고 윗변(+Y)이 위
-            Pose p = HeadPose.InFront(cam.transform, presentDistance, presentDrop);
+            bool pc = PlayerPlatform.IsPc;
+            Pose p = pc ? PcPose(cam) : HeadPose.InFront(cam.transform, presentDistance, presentDrop);
             transform.SetPositionAndRotation(p.position, p.rotation);
             scaleBeforePresent = transform.localScale;
-            transform.localScale = scaleBeforePresent * presentScale;
+            transform.localScale = scaleBeforePresent * (pc ? pcPresentScale : presentScale);
+            pcProgress = 0f;
+            pcNeedRelease = false;
             if (body != null)
             {
                 // Transform만 옮기면 Rigidbody 보간이 손 위치로 되돌려 놓을 수 있습니다 (BUG-003과 같은 원인).
@@ -141,7 +159,7 @@ namespace CardShop.Interaction
         void EndPresent()
         {
             presented = false;
-            PcDragging = false;
+            pcProgress = 0f;
             transform.localScale = scaleBeforePresent;
             grab.trackPosition = true;
             grab.trackRotation = true;
@@ -153,24 +171,21 @@ namespace CardShop.Interaction
 
         void Update()
         {
-            if (!presented || cutter == null) { PcDragging = false; return; }
+            if (!presented || cutter == null) return;
+            if (PlayerPlatform.IsPc) { PcUpdate(); return; }
 
-            float x;
-            if (PlayerPlatform.IsPc)
-            {
-                PcDragging = cutter.activateInput.ReadIsPerformed();
-                if (!PcDragging || !TryGetPcCut(out x)) return;
-            }
-            else
-            {
-                if (!cutter.activateInput.ReadIsPerformed() || !TryGetCutPoint(out Vector3 local)) return;
-                x = Mathf.Clamp(local.x, -width * 0.5f, width * 0.5f);
-            }
+            if (!cutter.activateInput.ReadIsPerformed() || !TryGetCutPoint(out Vector3 local)) return;
+            float x = Mathf.Clamp(local.x, -width * 0.5f, width * 0.5f);
             if (cutMax < cutMin) cutMin = cutMax = x; // 첫 획
             cutMin = Mathf.Min(cutMin, x);
             cutMax = Mathf.Max(cutMax, x);
             UpdateCutLine();
+            TickAndMaybeOpen();
+        }
 
+        // 자른 비율만큼 진동 눈금, 문턱을 넘으면 개봉 요청 (VR)
+        void TickAndMaybeOpen()
+        {
             float progress = (cutMax - cutMin) / width;
             int tick = Mathf.FloorToInt(progress * 10f);
             if (tick > lastTick)
@@ -186,19 +201,40 @@ namespace CardShop.Interaction
             }
         }
 
-        // PC: 마우스 가로 이동만큼 자르는 지점을 옮김. 첫 획은 끄는 방향의 반대쪽 끝에서 시작 (오른쪽으로 끌면 왼쪽 끝부터)
-        bool TryGetPcCut(out float x)
+        // PC: 카메라를 따라 화면 정면 살짝 위에 두고, Space를 누르는 동안 왼쪽 끝부터 스르륵 자름 (떼면 되감김).
+        // 끝까지 자르면 개봉 요청 — 거부되면 Space를 뗄 때까지 다시 자르지 않음 (거부 쪽지 연타 방지)
+        void PcUpdate()
         {
-            x = 0f;
-            UnityEngine.InputSystem.Mouse mouse = UnityEngine.InputSystem.Mouse.current;
-            float dx = mouse != null ? mouse.delta.ReadValue().x : 0f;
-            if (Mathf.Abs(dx) < 0.01f) return false;
-            float half = width * 0.5f;
-            if (cutMax < cutMin) pcCutX = dx > 0f ? -half : half;
-            pcCutX = Mathf.Clamp(pcCutX + dx / (Screen.width * PcDragScreens) * width, -half, half);
-            x = pcCutX;
-            return true;
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                Pose p = PcPose(cam);
+                transform.SetPositionAndRotation(p.position, p.rotation);
+                if (body != null) { body.position = p.position; body.rotation = p.rotation; }
+            }
+
+            var keys = UnityEngine.InputSystem.Keyboard.current;
+            bool held = keys != null && keys.spaceKey.isPressed;
+            if (!held) pcNeedRelease = false;
+            GameFlow flow = GameContext.Instance != null ? GameContext.Instance.GetComponent<GameFlow>() : null;
+            float dt = flow != null && flow.IsPaused ? 0f : Time.deltaTime; // 일시정지 동안 멈춤 (닫으면 뗀 것이라 되감김)
+            if (held && !pcNeedRelease) pcProgress = Mathf.Min(1f, pcProgress + dt / Mathf.Max(0.05f, pcCutSeconds));
+            else pcProgress = Mathf.Max(0f, pcProgress - dt / Mathf.Max(0.05f, pcRewindSeconds));
+
+            if (pcProgress <= 0f) { if (cutMax >= cutMin) ResetCut(); return; }
+            cutMin = -width * 0.5f;
+            cutMax = cutMin + width * pcProgress;
+            UpdateCutLine();
+            if (pcProgress < 1f) return;
+
+            pcProgress = 0f;
+            pcNeedRelease = true;
+            ResetCut();
+            Requested?.Invoke(); // 개봉되면 팩이 사라지고, 거부되면(영업 중 · 돈 부족) 그대로 눈앞에
         }
+
+        // 화면 가운데보다 세로 pcScreenRaise 위 (시야각 기준), 앞면(-Z)이 카메라 쪽 · 카메라를 따라감
+        Pose PcPose(Camera cam) => ScreenPose.InView(cam, presentDistance, pcScreenRaise);
 
         // 컨트롤러 원점(손잡이 중앙)은 팩에 닿기 전에 컨트롤러 몸체가 먼저 닿아서, 원점만 보면 거의 인정되지 않았습니다.
         bool TryGetCutPoint(out Vector3 local)

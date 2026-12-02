@@ -127,7 +127,7 @@ namespace CardShop.Customers
             // 도둑이 나와 있는 동안은 시계가 멈춤. 훔칠 팩이 없으면(이미 잃었거나 바닥에 있음) 차례가 와도 안 옴
             if (thief == null && clock.Tick(Time.deltaTime) && pack.AtHome) Spawn();
 
-            if (thief != null && CanBeHit && broom != null && broom.IsHeld &&
+            if (thief != null && CanBeHit && broom != null && broom.IsHeld && (!PlayerPlatform.IsPc || broom.Swinging) && // PC는 휘두를 때만 (BUG-034)
                 ThiefRules.IsHit(broom.HeadPosition, broom.HeadSpeed, thief.transform.position, thiefHeight, settings.hitRadius, settings.hitSpeed))
                 Caught();
         }

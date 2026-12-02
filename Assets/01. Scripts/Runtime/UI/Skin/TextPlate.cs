@@ -53,8 +53,7 @@ namespace CardShop.UI
             plate.fill.sprite = UiSprites.Rounded(plate.ppu);
             plate.fill.drawMode = SpriteDrawMode.Sliced;
             plate.SetStyle(fill, frameColor, dashed);
-            var mr = text.GetComponent<MeshRenderer>();
-            if (mr != null) mr.sortingOrder = sortBase + 2;
+            text.sortingOrder = sortBase + 2; // MeshRenderer가 아니라 TMP 속성으로: 딸린 조각(두 번째 아틀라스 장)에도 들어감
             return plate;
         }
 
@@ -134,14 +133,8 @@ namespace CardShop.UI
         {
             if (fill != null) fill.sortingOrder = OnTopSort + sortBase;
             if (frame != null) frame.sortingOrder = OnTopSort + sortBase + 1;
-            if (text != null)
-            {
-                Material m = text.fontMaterial;
-                m.SetFloat("unity_GUIZTestMode", (float)CompareFunction.Always);
-                m.renderQueue = (int)RenderQueue.Overlay;
-                var mr = text.GetComponent<MeshRenderer>();
-                if (mr != null) mr.sortingOrder = OnTopSort + sortBase + 2;
-            }
+            // 두 번째 아틀라스 장 글자(딸린 조각)까지 (12-01 글자 빠짐 버그, TmpOnTop)
+            TmpOnTop.Apply(text, OnTopSort + sortBase + 2);
             Material sprites = OverlayMaterial();
             if (sprites == null) return;
             if (fill != null) fill.sharedMaterial = sprites;

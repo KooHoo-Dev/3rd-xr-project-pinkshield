@@ -148,6 +148,7 @@ namespace CardShop.UI
         {
             if (countdown != null) { StopCoroutine(countdown); countdown = null; }
             root.SetActive(false);
+            if (PlayerPlatform.IsPc) Hud.PcPauseScreen.Hide();
         }
 
         // 헤드셋을 다시 쓰면 머리 위치가 바뀌어 있으므로 메뉴를 다시 눈앞에 놓습니다.
@@ -164,6 +165,8 @@ namespace CardShop.UI
         // 월드 고정: 시선의 수평 정면 distance, 눈높이보다 약간 아래. 머리에 붙이지 않습니다(멀미).
         void Place()
         {
+            // PC (12-02): 화면 고정 메뉴 + 방향키 · Space 선택 (PcPauseScreen). 월드 판은 VR만
+            if (PlayerPlatform.IsPc) { Hud.PcPauseScreen.Show(Root); return; }
             Camera cam = Camera.main;
             if (cam == null) return;
             Pose p = HeadPose.InFront(cam.transform, distance, 0.1f);

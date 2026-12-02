@@ -1,0 +1,81 @@
+using CardShop.Core;
+using UnityEngine;
+
+namespace CardShop.UI.Hud
+{
+    /// <summary>
+    /// PC 화면 고정 안내의 뿌리 (PC_UI_전면개편_설계 3-1, 1단계). PC일 때만 만들어집니다 — VR은 공중 판 그대로.
+    /// 층마다 화면 캔버스 하나: L1 할 일(<see cref="PcObjective"/>) · L2 자막(<see cref="PcSubtitle"/>) · L3 알림(<see cref="PcNoticeBar"/>).
+    /// 화면 캔버스끼리는 정렬 순서(<see cref="PcUiLayers"/>)만으로 위아래가 확실해서, 월드 판처럼 "맨 위 재질 · 500 띠"가 필요 없음.
+    /// 일시정지(메뉴) 동안은 세 층을 숨기고 시간을 멈춤 → 일시정지 판 위로 아무것도 비치지 않음. 닫으면 남은 알림이 이어서 나옴.
+    /// 진행 로직은 그대로: 튜토리얼은 PcTutorialCaption이, 알림은 GameEvents.Notice가, 혼잣말은 <see cref="TrySelfTalk"/>로 들어옴.
+    /// 씬 파일을 고치지 않고 스스로 붙습니다.
+    /// </summary>
+    public sealed class PcHud : MonoBehaviour
+    {
+        Canvas hud, subtitle, notice;
+        GameContext context;
+
+        public static PcHud Instance { get; private set; }
+        public PcSubtitle Subtitle { get; private set; }
+        public PcObjective Objective { get; private set; }
+        public PcNoticeBar Notices { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Install()
+        {
+            if (PlayerPlatform.IsPc && GameContext.Instance != null) Ensure();
+        }
+
+        /// <summary>PC면 하나 만들어 돌려줌 (먼저 부르는 쪽이 만듦 — 튜토리얼이 씬 시작보다 먼저 부를 수 있음). VR이면 null</summary>
+        public static PcHud Ensure()
+        {
+            if (Instance != null) return Instance;
+            if (!PlayerPlatform.IsPc) return null;
+            return new GameObject("PcHud").AddComponent<PcHud>();
+        }
+
+        /// <summary>정면 혼잣말(퇴근 · 아침 · 가게 밖)을 PC 자막 줄로. VR이면 false (부르는 쪽이 공중 쪽지를 띄움)</summary>
+        public static bool TrySelfTalk(string message)
+        {
+            PcHud h = Ensure();
+            if (h == null || string.IsNullOrEmpty(message)) return false;
+            h.Subtitle.ShowSelfTalk(message);
+            return true;
+        }
+
+        void Awake()
+        {
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+            hud = HudKit.NewCanvas(transform, "L1 Hud", PcUiLayers.Hud);
+            subtitle = HudKit.NewCanvas(transform, "L2 Subtitle", PcUiLayers.Subtitle);
+            notice = HudKit.NewCanvas(transform, "L3 Notice", PcUiLayers.Notice);
+            Objective = PcObjective.Create(hud.transform);
+            Subtitle = PcSubtitle.Create(subtitle.transform);
+            Notices = PcNoticeBar.Create(notice.transform);
+        }
+
+        void Start()
+        {
+            context = GameContext.Instance;
+            if (context == null) return;
+            context.Events.PausedChanged += SetPaused;
+            var flow = context.GetComponent<GameFlow>();
+            SetPaused(flow != null && flow.IsPaused);
+        }
+
+        void SetPaused(bool on)
+        {
+            hud.enabled = subtitle.enabled = notice.enabled = !on;
+            Subtitle.Paused = on;
+            Notices.Paused = on;
+        }
+
+        void OnDestroy()
+        {
+            if (context != null) context.Events.PausedChanged -= SetPaused;
+            if (Instance == this) Instance = null;
+        }
+    }
+}
