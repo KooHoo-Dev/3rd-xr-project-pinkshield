@@ -32,17 +32,14 @@ namespace CardShop.Interaction.Pc
         const float ScannerAimFallback = 1f;    // 조준점에 닿는 것이 없을 때 스캐너가 겨눌 거리 (m)
         const float RotateDegPerPixel = 0.4f;
         const float WheelStep = 0.05f;          // 휠 한 칸 = 5cm
-        const float MopReach = 2.2f;            // 대걸레 머리가 갈 수 있는 거리 (m)
-        const float MopAbove = 0.02f;           // 바닥에서 머리를 이만큼 띄움
 
         XRRayInteractor ray;
         Transform holdPoint;
         readonly PcGrabButton grab = new PcGrabButton();
         float holdDistance = HoldDistance;
         bool pressingButton;                    // 쓰기 키로 누름 버튼을 누르는 중
-        Vector3 mopCorrection;                  // 대걸레 머리를 조준점으로 옮기려고 손 자리에 더하는 값 (월드)
         readonly PcMopSwing mopSwing = new PcMopSwing();
-        Vector3 lastSwing;                      // 지난 프레임 휘두르기 몫 (조준 보정이 휘두르기를 되돌리지 않게 뺌)
+        bool mopScrubbing;                      // 얼룩을 보며 왼쪽 클릭을 누르는 중 (BUG-037 문지르기)
         bool blocked;                           // 커서를 다시 잠근 클릭: 버튼을 뗄 때까지 입력 무시
         bool pickingTrash;                      // 왼쪽 클릭으로 쓰레기를 줍는 중 (뗄 때까지 "집기"로 넘김)
         float inspect;                          // 0 = 오른쪽 아래, 1 = 가운데 (R로 살펴보는 중)
@@ -128,10 +125,11 @@ namespace CardShop.Interaction.Pc
             PcAimKind aim = Focus != null && Focus.Active ? PcAimKind.None : PcAim.Resolve(ray, holding);
             // 자르는 중인 팩은 오른쪽 클릭으로 놓지 않음 (Space를 누른 채 실수로 놓침 방지)
             if (aim == PcAimKind.PackCutting) grabDown = false;
-            // 쥔 물건을 조준점이 가리키는 봉투 · 쓰레기통에 왼쪽 클릭으로 바로 넣음 (PcBagDrop · PcTrashDrop)
+            // 쥔 물건을 조준점이 가리키는 봉투 · 쓰레기통 · 꽂이 빈 칸에 왼쪽 클릭으로 바로 넣음 (PcBagDrop · PcTrashDrop · PcRackDrop)
             bool clickDown = mouse.leftButton.wasPressedThisFrame || (k && keys.fKey.wasPressedThisFrame);
             if (clickDown && !blocked
-                && ((aim == PcAimKind.BagTarget && PcBagDrop.TryDrop(ray)) || (aim == PcAimKind.BinTarget && PcTrashDrop.TryDrop(ray))))
+                && ((aim == PcAimKind.BagTarget && PcBagDrop.TryDrop(ray)) || (aim == PcAimKind.BinTarget && PcTrashDrop.TryDrop(ray))
+                    || (aim == PcAimKind.RackTarget && PcRackDrop.TryDrop(ray))))
             {
                 holding = false;
                 aim = PcAimKind.None;
@@ -151,6 +149,8 @@ namespace CardShop.Interaction.Pc
             PcTrashDrop.UpdateCarry(ray); // 주운 쓰레기는 오른쪽 아래 구석에 작게 (가운데를 가리지 않게)
             // 대걸레를 쥔 채 왼쪽 클릭 = 휘두르기 (BUG-034: 도둑은 휘두르는 동안만 맞음)
             if (holding && clickDown && !blocked && aim == PcAimKind.MopSwing) mopSwing.Begin();
+            // 얼룩을 보며 왼쪽 클릭을 누르는 동안 = 문지르기 (BUG-037, 휘두르기가 아니라 도둑은 안 맞음)
+            mopScrubbing = holding && useHeld && !blocked && aim == PcAimKind.MopScrub;
             // 화면 보기 중에는 화면 UI를 마우스(GraphicRaycaster)로 누름 → 손 레이의 UI 누르기는 끔 (한 번 클릭이 두 번 눌리지 않게)
             bool mouseUi = (Focus != null && Focus.UsesMouse) || CardShop.UI.Hud.PcPauseScreen.Active; // 화면 고정 일시정지 메뉴도 마우스로
             if (ray.enableUIInteraction == mouseUi) ray.enableUIInteraction = !mouseUi;
@@ -241,29 +241,21 @@ namespace CardShop.Interaction.Pc
             holdPoint.rotation = Quaternion.Slerp(Quaternion.identity, fix, 0.5f) * holdPoint.rotation; // 반씩 (물건이 한 프레임 늦게 따라옴)
         }
 
-        // 쥔 대걸레의 머리가 조준점이 닿은 곳에 오도록 손 자리를 옮김. 물건은 손 자리를 그대로 따라오므로
-        // "목표 - 지금 머리"를 조금씩 더해 가면 몇 프레임 안에 맞춰짐 (머리가 움직인 속도 = 휘두르기, 도둑 맞히기에도 쓰임)
+        // 쥔 대걸레: 머리가 조준점이 닿은 곳(+ 휘두르기 · 문지르기 몫)에 오는 자세를 PcMopPose가 바로 계산하고, 손은 그 자리에 둠 (BUG-037).
+        // 되먹임 보정 · 회전 누적이 없음. 머리가 움직인 속도는 그대로 Broom.HeadSpeed(도둑 맞히기)와 얼룩 문지르기에 쓰임
         void AimMop(bool holding)
         {
-            Broom mop = holding ? ((Component)ray.interactablesSelected[0]).GetComponent<Broom>() : null;
-            if (mop == null) { mopCorrection = lastSwing = Vector3.zero; mopSwing.Stop(); return; }
+            var grabbed = holding ? ray.interactablesSelected[0] as XRGrabInteractable : null;
+            Broom mop = grabbed != null ? grabbed.GetComponent<Broom>() : null;
+            if (mop == null) { mopSwing.Stop(); return; }
 
-            Vector3 target = transform.position + transform.forward * MopReach;
-            int n = Physics.RaycastNonAlloc(transform.position, transform.forward, hits, MopReach, ~0, QueryTriggerInteraction.Ignore);
-            float best = float.MaxValue;
-            for (int i = 0; i < n; i++)
-            {
-                if (hits[i].collider.transform.IsChildOf(mop.transform) || hits[i].distance >= best) continue;
-                if (hits[i].collider.GetComponentInParent<CharacterController>() != null) continue; // 내 몸
-                best = hits[i].distance;
-                target = hits[i].point + hits[i].normal * MopAbove;
-            }
-            mopCorrection += (target - (mop.HeadPosition - lastSwing)) * 0.5f; // 반씩: 물건이 한 프레임 늦게 따라와도 넘치지 않게
-            mopCorrection = Vector3.ClampMagnitude(mopCorrection, 3f);
-            lastSwing = mopSwing.Tick(transform, Time.deltaTime, out Quaternion tilt);
-            mop.Swinging = mopSwing.Active;
-            holdPoint.position += mopCorrection + lastSwing;
-            holdPoint.rotation = tilt * holdPoint.rotation;
+            Vector3 target = PcMopPose.AimTarget(transform, mop.transform, hits);
+            target += mopSwing.Tick(transform, Time.deltaTime, out Quaternion tilt);
+            target += mopSwing.Scrub(transform, mopScrubbing, Time.deltaTime);
+            mop.Swinging = mopSwing.Active; // 문지르기는 휘두르기가 아님 → 도둑 판정 안 켬
+            Pose hold = PcMopPose.HoldPose(mop.transform, grabbed.GetAttachTransform(ray), mop.HeadPosition, target,
+                PcMopPose.Shoulder(transform), transform.forward, tilt);
+            holdPoint.SetPositionAndRotation(hold.position, hold.rotation);
         }
     }
 }

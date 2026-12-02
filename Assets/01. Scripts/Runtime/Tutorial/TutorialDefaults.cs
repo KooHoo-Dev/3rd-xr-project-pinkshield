@@ -14,7 +14,7 @@ namespace CardShop.Tutorial
     {
         // HighlightTarget 키 (TutorialTargets가 씬 물건에 붙임)
         public const string GiftPack = "gift-pack";
-        public const string ShopClock = "shop-clock";
+        public const string ShopTimer = "shop-timer"; // 전광판 시계 (벽시계는 BUG-035로 뺌)
         public const string ItemToScan = "item-to-scan"; // 계산대 위 아직 안 찍은 물건 (물건마다 따로 강조)
         public const string ItemToBag = "item-to-bag";   // 찍었지만 아직 봉투에 안 넣은 물건
         public const string Scanner = "scanner";
@@ -72,7 +72,7 @@ namespace CardShop.Tutorial
             Then(Say("intro-done", GamePhaseId.Intro, "뽑은 카드는 퇴근할 때 바인더로 가.\n자, 이제 문 연다!", 4.5f, day: 1), "intro-flip"),
 
             // ---------------------------------------------------------------- 영업 1일차
-            Say("biz-open", GamePhaseId.Business, "시계가 다 돌면 문 닫는 거야.\n손님 오면 계산부터!", 4.5f, day: 1, targets: ShopClock),
+            Say("biz-open", GamePhaseId.Business, "전광판 시계가 16:00이 되면 문 닫는 거야.\n손님 오면 계산부터!", 4.5f, day: 1, targets: ShopTimer),
             // 정지 1: 첫 계산 (찍기 → 봉투 → 결제)
             new TutorialStep
             {

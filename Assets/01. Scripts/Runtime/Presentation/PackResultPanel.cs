@@ -50,8 +50,10 @@ namespace CardShop.Presentation
             text.text = ""; // 글자 판은 비워 숨김 (TextPlate.Fit)
             // 카드판은 글자 크기 0.2를 기준 크기로 (인스펙터 resultFontSize가 판 전체 크기 손잡이)
             cards.transform.localScale = Vector3.one * (fontSize / 0.2f);
-            cards.Show(pack, styles);
+            // 판을 먼저 켬: 처음 열 때 판(부모)이 꺼진 채 cards.Show가 카드 "톡" 코루틴을 시작해
+            // "Coroutine couldn't be started … 'PackResultCards' is inactive" 오류가 났음 (12-02)
             Place(position, rotation, popSeconds);
+            cards.Show(pack, styles);
         }
 
         /// <summary>미리 만든 글(마크업 가능)을 어두운 띠 위에 띄웁니다. 카드 더미 정보에도 씁니다.</summary>

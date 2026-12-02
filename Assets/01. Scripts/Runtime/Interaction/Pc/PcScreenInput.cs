@@ -27,7 +27,7 @@ namespace CardShop.Interaction.Pc
         RectTransform frame;
         Image frameImage;
         Func<bool> paused;
-        Transform root;
+        readonly List<Transform> roots = new List<Transform>(); // 입력 범위 (이 아래의 캔버스 · 버튼만 다룸)
         Selectable current;
         readonly List<GraphicRaycaster> added = new List<GraphicRaycaster>();
         readonly List<(Canvas canvas, Camera before)> cameras = new List<(Canvas, Camera)>();
@@ -63,35 +63,53 @@ namespace CardShop.Interaction.Pc
             go.SetActive(false);
         }
 
-        /// <param name="navRoot">이 아래의 캔버스 · 버튼만 다룸 (모니터 = HomeComputer, 바인더 = 바인더 캔버스)</param>
-        public void Begin(Transform navRoot)
+        /// <param name="navRoot">이 아래의 캔버스 · 버튼만 다룸 (바인더 = 바인더 캔버스, 일시정지 메뉴 = 메뉴 판)</param>
+        public void Begin(Transform navRoot) => Begin(new[] { navRoot });
+
+        /// <param name="navRoots">이 아래들의 캔버스 · 버튼만 다룸 (모니터 = HomeComputer.CollectScreenRoots, BUG-036)</param>
+        public void Begin(IReadOnlyList<Transform> navRoots)
         {
             End();
-            root = navRoot;
-            if (root == null) return;
-            foreach (Canvas c in root.GetComponentsInChildren<Canvas>(true))
-            {
-                if (c.renderMode == RenderMode.WorldSpace)
+            if (navRoots != null) foreach (Transform t in navRoots) if (t != null && !roots.Contains(t)) roots.Add(t);
+            if (roots.Count == 0) return;
+            var seen = new HashSet<Canvas>(); // 루트끼리 겹쳐도(부모 · 자식) 한 번만
+            foreach (Transform r in roots)
+                foreach (Canvas c in r.GetComponentsInChildren<Canvas>(true))
                 {
-                    cameras.Add((c, c.worldCamera));
-                    c.worldCamera = cam; // 마우스 자리 → 레이 변환에 씀
+                    if (!seen.Add(c)) continue;
+                    if (c.renderMode == RenderMode.WorldSpace)
+                    {
+                        cameras.Add((c, c.worldCamera));
+                        c.worldCamera = cam; // 마우스 자리 → 레이 변환에 씀
+                    }
+                    if (c.GetComponent<GraphicRaycaster>() != null) continue;
+                    var g = c.gameObject.AddComponent<GraphicRaycaster>();
+                    g.blockingObjects = GraphicRaycaster.BlockingObjects.None; // 모니터 몸체 콜라이더에 막히지 않게
+                    added.Add(g);
                 }
-                if (c.GetComponent<GraphicRaycaster>() != null) continue;
-                var g = c.gameObject.AddComponent<GraphicRaycaster>();
-                g.blockingObjects = GraphicRaycaster.BlockingObjects.None; // 모니터 몸체 콜라이더에 막히지 않게
-                added.Add(g);
-            }
             Widen();
             current = null;
         }
 
+        /// <summary>t가 입력 범위(루트 중 하나의 아래) 안인가 — 범위 판정은 여기 한 곳</summary>
+        bool InRange(Transform t)
+        {
+            if (t == null) return false;
+            foreach (Transform r in roots) if (r != null && t.IsChildOf(r)) return true;
+            return false;
+        }
+
+        bool HasRange => roots.Count > 0;
+
         // 버튼 그림의 클릭 판정만 넓힘 (raycastPadding 음수 = 바깥으로). 모양은 그대로, 끝나면 되돌림
         void Widen()
         {
+            var seen = new HashSet<Graphic>(); // 두 번 넓히면 되돌릴 값이 넓힌 값이 됨
+            foreach (Transform root in roots)
             foreach (Selectable s in root.GetComponentsInChildren<Selectable>(true))
             {
                 Graphic g = s.targetGraphic;
-                if (g == null || !g.raycastTarget) continue;
+                if (g == null || !g.raycastTarget || !seen.Add(g)) continue;
                 Rect r = g.rectTransform.rect;
                 float pad = Mathf.Min(r.width, r.height) * PadRatio;
                 padded.Add((g, g.raycastPadding));
@@ -110,20 +128,20 @@ namespace CardShop.Interaction.Pc
             if (current != null && EventSystem.current != null && EventSystem.current.currentSelectedGameObject == current.gameObject)
                 EventSystem.current.SetSelectedGameObject(null);
             current = null;
-            root = null;
+            roots.Clear();
             if (frame != null) frame.gameObject.SetActive(false);
         }
 
         void Update()
         {
-            if (root == null) return;
+            if (!HasRange) return;
             bool stop = paused != null && paused();
             foreach (GraphicRaycaster g in added) if (g != null) g.enabled = !stop;
             if (stop) return;
 
             // 마우스로 누른 버튼을 고른 것으로
             GameObject sel = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
-            if (sel != null && sel.transform.IsChildOf(root) && sel.TryGetComponent(out Selectable s) && Usable(s)) current = s;
+            if (sel != null && InRange(sel.transform) && sel.TryGetComponent(out Selectable s) && Usable(s)) current = s;
             if (!Usable(current)) Choose(First());
 
             Keyboard k = Keyboard.current;
@@ -137,7 +155,7 @@ namespace CardShop.Interaction.Pc
 
         void LateUpdate()
         {
-            bool show = root != null && Usable(current) && !(paused != null && paused());
+            bool show = HasRange && Usable(current) && !(paused != null && paused());
             if (frame.gameObject.activeSelf != show) frame.gameObject.SetActive(show);
             if (!show) return;
             // 고른 버튼의 화면 사각형 (카메라가 다가가는 중에도 매 프레임)
@@ -161,7 +179,7 @@ namespace CardShop.Interaction.Pc
         // 화면에 보이고 누를 수 있는 버튼만 (숨은 쪽 · 화면 밖 ◀▶ 버튼은 빼고)
         bool Usable(Selectable s)
         {
-            if (s == null || !s.isActiveAndEnabled || !s.IsInteractable() || root == null || !s.transform.IsChildOf(root)) return false;
+            if (s == null || !s.isActiveAndEnabled || !s.IsInteractable() || !InRange(s.transform)) return false;
             Vector2 p = ScreenOf(s.transform, out bool front);
             return front && p.x >= 0f && p.x <= Screen.width && p.y >= 0f && p.y <= Screen.height;
         }
@@ -186,8 +204,9 @@ namespace CardShop.Interaction.Pc
         void Collect()
         {
             candidates.Clear();
-            foreach (Selectable s in root.GetComponentsInChildren<Selectable>(false))
-                if (Usable(s)) candidates.Add(s);
+            foreach (Transform r in roots)
+                foreach (Selectable s in r.GetComponentsInChildren<Selectable>(false))
+                    if (Usable(s) && !candidates.Contains(s)) candidates.Add(s);
         }
 
         // 화면에서 왼쪽 위에 가장 가까운 버튼 (읽는 순서의 처음)

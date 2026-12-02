@@ -22,11 +22,14 @@ namespace CardShop.Interaction.Pc
         BinTarget,      // 쓰레기를 들고 쓰레기통을 봄 → 왼쪽 클릭 버리기
         CarryTrash,     // 쓰레기를 들고 다른 곳을 봄 → 쓰레기통 안내
         MopSwing,       // 대걸레를 듦 → 왼쪽 클릭 휘두르기 (도둑은 휘두를 때만 맞음)
+        MopScrub,       // 대걸레를 들고 얼룩을 봄 → 왼쪽 클릭 꾹 문지르기 (BUG-037, 도둑은 안 맞음)
+        RackTarget,     // 떨어진 팩을 들고 꽂이 빈 칸을 봄 → 왼쪽 클릭 꽂기 (BUG-038)
     }
 
     public static class PcAim
     {
         const string KeyColor = "#FFD98A";
+        static readonly UnityEngine.RaycastHit[] hits = new UnityEngine.RaycastHit[16];
 
         /// <summary>키 이름을 안내 색으로 (예: [좌클릭])</summary>
         public static string Key(string name) => $"<color={KeyColor}>[{name}]</color>";
@@ -39,10 +42,12 @@ namespace CardShop.Interaction.Pc
                 var held = (UnityEngine.Component)ray.interactablesSelected[0];
                 var pack = held.GetComponent<TearGestureOpen>();
                 if (pack != null && pack.PcPresented) return pack.PcProgress > 0f ? PcAimKind.PackCutting : PcAimKind.PackReady;
-                if (held.GetComponent<CardShop.Customers.Broom>() != null) return PcAimKind.MopSwing;
+                if (held.GetComponent<CardShop.Customers.Broom>() != null)
+                    return PcMopPose.AimingStain(ray.transform, held.transform, hits) ? PcAimKind.MopScrub : PcAimKind.MopSwing;
                 if (PcTrashDrop.Aiming(ray, out _, out _)) return PcAimKind.BinTarget;
                 if (held.GetComponent<TrashSpot>() != null) return PcAimKind.CarryTrash;
                 if (PcBagDrop.Aiming(ray, out _, out _)) return PcAimKind.BagTarget;
+                if (PcRackDrop.Aiming(ray, out _, out _)) return PcAimKind.RackTarget;
                 return PcAimKind.None;
             }
             if (ray.interactablesHovered.Count == 0) return PcAimKind.None;
@@ -63,6 +68,8 @@ namespace CardShop.Interaction.Pc
             PcAimKind.BagTarget => $"{Key("좌클릭")} 봉투에 담기",
             PcAimKind.BinTarget => $"{Key("좌클릭")} 쓰레기통에 버리기",
             PcAimKind.MopSwing => $"{Key("좌클릭")} 휘두르기 · {Key("우클릭")} 내려놓기",
+            PcAimKind.MopScrub => $"{Key("좌클릭 꾹")} 문지르기 · {Key("우클릭")} 내려놓기",
+            PcAimKind.RackTarget => $"{Key("좌클릭")} 빈 칸에 꽂기",
             PcAimKind.CarryTrash => $"쓰레기통을 보고 {Key("좌클릭")} · {Key("우클릭")} 내려놓기",
             _ => null,
         };

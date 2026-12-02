@@ -23,6 +23,14 @@ namespace CardShop.Logic
             return moved / dt < MinScrubSpeed ? 0f : moved;
         }
 
+        /// <summary>point가 얼룩 위(수평 거리 ≤ 반경 + margin)인가 — PC 대걸레 "문지르기" 조준 판정 (BUG-037)</summary>
+        public static bool IsNear(Vector3 point, Vector3 stainCenter, float radius, float margin)
+        {
+            float r = radius + margin;
+            float dx = point.x - stainCenter.x, dz = point.z - stainCenter.z;
+            return dx * dx + dz * dz <= r * r;
+        }
+
         /// <summary>남은 양 (1 = 처음, 0 = 깨끗). required = 다 지우는 데 필요한 문지른 거리 (m)</summary>
         public static float Remaining(float remaining, float scrubbed, float required) =>
             required <= 0f ? 0f : Mathf.Clamp01(remaining - scrubbed / required);

@@ -153,11 +153,10 @@ namespace CardShop.EditorTools.Interior
                     Placer.NoShadows(lamp);
                 }
 
-            // 낮은 비용 제안: 포스터(S4) · 시계(S1) · OPEN 팻말(S2) · 입구 종(S8)
+            // 낮은 비용 제안: 포스터(S4) · OPEN 팻말(S2) · 입구 종(S8) (시계 S1은 BUG-035로 뺌: 전광판 시계와 어긋남)
             DecorFactory.Poster(decor, new Vector3(rightFace, 1.55f, -0.9f), -90f, 0, new Color(1f, 0.85f, 0.9f));
             DecorFactory.Poster(decor, new Vector3(rightFace, 1.55f, 1.3f), -90f, 1, new Color(0.85f, 0.92f, 1f));
             DecorFactory.Poster(decor, new Vector3(1.95f, 1.6f, L.FrontZ - L.WallHalf), 180f, 2, new Color(1f, 0.95f, 0.8f)); // 정면 기둥: 계산대에서 바로 보임
-            DecorFactory.Clock(decor, new Vector3(rightFace, 2.15f, 0.2f), -90f);
             DecorFactory.Sign(decor, new Vector3(L.DoorX, 2.72f, L.FrontZ - L.WallHalf - 0.03f), 180f);
 
             var bell = new GameObject("DoorBell", typeof(AudioSource));

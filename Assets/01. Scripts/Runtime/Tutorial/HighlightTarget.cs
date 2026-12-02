@@ -62,7 +62,8 @@ namespace CardShop.Tutorial
         /// <summary>자식 Renderer (꺼진 것 포함). 외곽선용</summary>
         public IReadOnlyList<Renderer> Renderers
         {
-            get { if (renderers == null || HasMissingRenderer()) RefreshRenderers(); return renderers; }
+            // 비었으면 다시 모음: 실행 중에 모양을 만드는 물건(전광판 등)은 이름표가 붙을 때 아직 Renderer가 없을 수 있음
+            get { if (renderers == null || renderers.Length == 0 || HasMissingRenderer()) RefreshRenderers(); return renderers; }
         }
 
         /// <summary>자식 Renderer 목록을 다시 모읍니다 (모양이 바뀌었을 때).</summary>
@@ -76,7 +77,7 @@ namespace CardShop.Tutorial
         {
             b = default;
             if (!IsAlive) return false;
-            if (renderers == null || HasMissingRenderer()) RefreshRenderers();
+            if (renderers == null || renderers.Length == 0 || HasMissingRenderer()) RefreshRenderers();
 
             bool found = false;
             for (int i = 0; i < renderers.Length; i++)

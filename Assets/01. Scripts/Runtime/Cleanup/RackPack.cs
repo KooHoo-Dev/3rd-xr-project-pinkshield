@@ -13,6 +13,8 @@ namespace CardShop.Cleanup
         PackRack rack;
 
         public HeldItem Held { get; private set; }
+        /// <summary>이 팩이 속한 꽂이 (PC 조준 꽂기가 빈 칸을 찾을 때 씀)</summary>
+        public PackRack Rack => rack;
         /// <summary>꽂힌 칸 번호. -1이면 흐트러져 있음</summary>
         public int Slot { get; internal set; } = -1;
         public bool InRack => Slot >= 0;

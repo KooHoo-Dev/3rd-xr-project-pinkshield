@@ -39,7 +39,7 @@ namespace CardShop.Interaction.Pc
         RectTransform backButton;
         System.Func<bool> backHandler;
         PcScreenInput screen;                 // 보는 동안 마우스(GraphicRaycaster) · 키보드(방향키 · Enter) 입력
-        Transform navRoot;                    // 그 입력이 다룰 범위 (모니터 = HomeComputer, 바인더 = 바인더 캔버스)
+        readonly List<Transform> navRoots = new List<Transform>(); // 그 입력이 다룰 범위 (모니터 = 화면 캔버스들, 바인더 = 바인더 캔버스)
 
         /// <summary>화면을 보는 중 (나가는 중이면 false)</summary>
         public bool Active => active;
@@ -87,7 +87,7 @@ namespace CardShop.Interaction.Pc
             if (!FindMonitor(ui, col) && !FindBinder(ui, col)) return false;
             active = true;
             SetOcclusion(true);
-            screen.Begin(navRoot);
+            screen.Begin(navRoots);
             Sfx.Play(SoundId.PauseOpen);
             return true;
         }
@@ -127,7 +127,9 @@ namespace CardShop.Interaction.Pc
                         || col.bounds.SqrDistance(center) < 0.1f * 0.1f));
             if (!hit) return false;
 
-            navRoot = pc.transform; // 작업 표시줄 탭 · 창 버튼 (화면 밖 ◀▶는 PcScreenInput이 뺌)
+            // BUG-036: 화면 캔버스는 HomeComputer 아래가 아니라 화면 부모 아래에 있음 → HomeComputer가 모아 준 목록 (화면 밖 ◀▶는 PcScreenInput이 뺌)
+            navRoots.Clear();
+            pc.CollectScreenRoots(navRoots);
             Quaternion rot = p.rotation * pc.ScreenRotation;
             float scale = p.lossyScale.x;
             Frame(p, center, rot * Vector3.back, rot * Vector3.up,
@@ -149,7 +151,8 @@ namespace CardShop.Interaction.Pc
             rt.GetWorldCorners(c); // 왼아래 · 왼위 · 오른위 · 오른아래
             Vector3 center = (c[0] + c[2]) * 0.5f;
             var size = new Vector2((c[3] - c[0]).magnitude, (c[1] - c[0]).magnitude);
-            navRoot = rt;
+            navRoots.Clear();
+            navRoots.Add(rt);
             Frame(rt, center, -rt.forward, rt.up, size);
             return true;
         }

@@ -12,7 +12,7 @@ namespace CardShop.EditorTools.Interior
     /// - 보기 전용 카드팩(DisplayPack): 진짜 Pack 프리팹은 렌더러 30개 + 물리 + 잡기라 장식용으로는 무거워 상자 3개로 단순화
     /// - 슬라임 피규어: 납작한 구 + 눈 + 받침 (색만 바꾼 프리팹 5종)
     /// - 아크릴 스탠드 · 포스터: 기존 카드 아트(04. Art/Cards/Char) 재사용
-    /// - 시계(ShopClock) · OPEN 팻말(ShopSign) · 달력(DayCalendar)
+    /// - OPEN 팻말(ShopSign) · 달력(DayCalendar) (벽시계는 12-02 BUG-035로 뺌 — 영업 시각은 전광판 시계 ShopTimerBoard)
     /// 모든 소품의 앞면은 로컬 +Z (LowPolyInterior 가구와 같은 규칙).
     /// </summary>
     public static class DecorFactory
@@ -128,41 +128,6 @@ namespace CardShop.EditorTools.Interior
             artGo.transform.SetParent(frame.transform, true);
             Placer.MakeStatic(frame);
             return frame;
-        }
-
-        /// <summary>벽시계 + 바늘 + ShopClock. wallPoint는 시계 뒷면이 닿는 벽 위 점.</summary>
-        public static GameObject Clock(Transform parent, Vector3 wallPoint, float yaw)
-        {
-            GameObject clock = Placer.Place(parent, ExternalArt.LowPoly("Room/Clock_01"), wallPoint, BackAlign(yaw), yaw, name: "WallClock");
-            if (clock == null) return null;
-            Bounds b = Placer.WorldBounds(clock);
-            Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
-            Vector3 fwd = rot * Vector3.forward;
-
-            var root = new GameObject("ShopClock");
-            root.transform.SetParent(parent, false);
-            root.transform.SetPositionAndRotation(b.center + fwd * (Depth(b, fwd) + 0.004f), rot);
-            Material black = Placer.Mat(MatDir, "ClockHand", new Color(0.08f, 0.08f, 0.1f));
-            Transform hour = Hand(root.transform, "HourHand", 0.09f, 0.012f, black, 0f);
-            Transform minute = Hand(root.transform, "MinuteHand", 0.15f, 0.008f, black, 0.002f);
-            clock.transform.SetParent(root.transform, true);
-
-            var comp = root.AddComponent<ShopClock>();
-            var so = new SerializedObject(comp);
-            so.FindProperty("hourHand").objectReferenceValue = hour;
-            so.FindProperty("minuteHand").objectReferenceValue = minute;
-            so.ApplyModifiedPropertiesWithoutUndo();
-            return root;
-        }
-
-        // 바늘: 피벗(시계 중심)에서 +Y로 뻗은 막대. 회전은 피벗 오브젝트가 함.
-        static Transform Hand(Transform parent, string name, float length, float width, Material mat, float zOffset)
-        {
-            var pivot = new GameObject(name).transform;
-            pivot.SetParent(parent, false);
-            pivot.localPosition = new Vector3(0f, 0f, zOffset);
-            Placer.Prim(pivot, PrimitiveType.Cube, "Bar", new Vector3(0f, length * 0.4f, 0f), new Vector3(width, length, 0.003f), mat);
-            return pivot;
         }
 
         /// <summary>OPEN / CLOSED 팻말 (ShopSign). center는 판 중심, 앞면이 forward.</summary>

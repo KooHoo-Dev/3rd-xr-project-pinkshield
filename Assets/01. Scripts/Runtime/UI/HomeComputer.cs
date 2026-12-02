@@ -138,6 +138,17 @@ namespace CardShop.UI
             return index;
         }
 
+        /// <summary>
+        /// 모니터 화면을 이루는 캔버스 루트들 (바탕화면 · 작업 표시줄 · 옆 버튼 = chrome, 그리고 쪽마다의 캔버스).
+        /// 캔버스는 이 오브젝트 아래가 아니라 화면 부모(<see cref="ScreenParent"/>) 아래에 있고, 판매 · 진열 판처럼 밖에서 옮겨 온 판도 있어
+        /// "HomeComputer의 자식"으로는 찾을 수 없음 (BUG-036) → PC 화면 보기는 이 목록을 입력 범위로 씀
+        /// </summary>
+        public void CollectScreenRoots(List<Transform> into)
+        {
+            if (chrome != null) into.Add(chrome.transform);
+            foreach (IComputerPage p in pages) p.CollectRoots(into);
+        }
+
         /// <summary>이 캔버스 위에서 레이로 잡고 끌면 쪽을 넘김</summary>
         public void AddSwipe(RectTransform canvas) => canvas.gameObject.AddComponent<ScreenSwipeArea>().Swiped += OnSwiped;
 

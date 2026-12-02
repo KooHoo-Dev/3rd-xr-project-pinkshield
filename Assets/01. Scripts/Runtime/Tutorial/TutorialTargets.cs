@@ -18,7 +18,7 @@ namespace CardShop.Tutorial
     {
         public static void MarkFixed()
         {
-            Mark<ShopClock>(TutorialDefaults.ShopClock);
+            Mark<ShopTimerBoard>(TutorialDefaults.ShopTimer); // 벽시계 대신 전광판 시계 (BUG-035)
             Mark<BarcodeScanner>(TutorialDefaults.Scanner);
             Mark<PaperBag>(TutorialDefaults.PaperBag);
             Mark<TrashBin>(TutorialDefaults.TrashBin);

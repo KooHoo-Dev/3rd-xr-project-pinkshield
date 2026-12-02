@@ -12,6 +12,9 @@ namespace CardShop.UI
         /// <param name="offset">제자리에서 옆으로 미끄러진 거리 (부모 로컬)</param>
         /// <param name="interactive">지금 쪽이고 집에 있을 때만 true — 레이를 받음</param>
         void Show(float amount, Vector3 offset, bool interactive);
+
+        /// <summary>이 쪽을 그리는 캔버스(루트)들을 into에 더함 — PC 화면 보기가 마우스 · 키보드로 누를 범위 (BUG-036)</summary>
+        void CollectRoots(List<Transform> into);
     }
 
     /// <summary>캔버스 쪽 (마켓 · 판매 · 진열): 캔버스 여러 장을 CanvasGroup 투명도로 함께 숨김.</summary>
@@ -43,6 +46,11 @@ namespace CardShop.UI
                 groups[i].alpha = amount;
                 groups[i].blocksRaycasts = groups[i].interactable = interactive;
             }
+        }
+
+        public void CollectRoots(List<Transform> into)
+        {
+            foreach (RectTransform rt in roots) if (rt != null) into.Add(rt);
         }
     }
 }

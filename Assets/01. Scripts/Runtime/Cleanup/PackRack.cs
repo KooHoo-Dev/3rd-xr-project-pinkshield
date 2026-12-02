@@ -89,10 +89,13 @@ namespace CardShop.Cleanup
             return true;
         }
 
-        int NearestEmptySlot(Vector3 position)
+        int NearestEmptySlot(Vector3 position) => NearestEmptySlot(position, snapDistance);
+
+        /// <summary>position에서 maxDistance 안의 가장 가까운 빈 칸 번호. 없으면 -1</summary>
+        public int NearestEmptySlot(Vector3 position, float maxDistance)
         {
             int best = -1;
-            float bestSqr = snapDistance * snapDistance;
+            float bestSqr = maxDistance * maxDistance;
             for (int i = 0; i < slots.Length; i++)
             {
                 if (Occupied(i)) continue;
@@ -138,6 +141,11 @@ namespace CardShop.Cleanup
                 slotHints[i].SetReady(i == readySlot);
             }
         }
+
+        // ---- 칸 조회 (PC 조준 꽂기 PcRackDrop, BUG-038)
+        public int SlotCount => slots != null ? slots.Length : 0;
+        public bool IsEmptySlot(int slot) => slot >= 0 && slot < SlotCount && !Occupied(slot);
+        public Vector3 SlotPosition(int slot) => slots[slot].position;
 
         bool Occupied(int slot)
         {

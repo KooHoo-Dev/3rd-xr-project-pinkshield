@@ -50,6 +50,32 @@ namespace CardShop.Cleanup
         /// <summary>일시정지 중이면 true (CleanupDirector가 넣음)</summary>
         public System.Func<bool> IsPaused { get; set; }
 
+        // ---- 지금 바닥에 있는 얼룩 목록 (PC 대걸레 "문지르기" 조준, BUG-037). 켜질 때 넣고 꺼질 때 뺌:
+        // 다 지우면 SetActive(false) → OnDisable, Discard는 Destroy → OnDisable이 먼저 불림. 같은 얼룩이 두 번 들어가지 않게 Contains로 막음
+        static readonly List<StainSpot> live = new List<StainSpot>();
+
+        void OnEnable() { if (!live.Contains(this)) live.Add(this); }
+        void OnDisable() => live.Remove(this);
+
+        /// <summary>point가 아직 남은 얼룩 위(반경 + margin 안)인가</summary>
+        public static bool AnyNear(Vector3 point, float margin)
+        {
+            for (int i = live.Count - 1; i >= 0; i--)
+            {
+                StainSpot s = live[i];
+                if (s == null) { live.RemoveAt(i); continue; } // 혹시 남은 파괴된 참조
+                if (!s.IsDone && StainRules.IsNear(point, s.transform.position, s.radius, margin)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>목록 개수 (테스트 · 진단)</summary>
+        public static int LiveCount => live.Count;
+
+        /// <summary>목록 비우기 (테스트 TearDown · 도메인 리로드를 끈 Play 시작)</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void ResetLive() => live.Clear();
+
         public static StainSpot Create(Transform parent, Vector3 floorPos, float diameter, Broom mop, IRandomSource random)
         {
             var go = new GameObject("FloorStain");
