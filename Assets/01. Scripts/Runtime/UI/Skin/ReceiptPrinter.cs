@@ -99,15 +99,19 @@ namespace CardShop.UI
             routine = null;
         }
 
-        // 오른쪽 아래 구석, [확인] 버튼(가로 25~75%) 오른쪽. 분홍 고리 + 글자, 살짝 기울임 (그림이 있으면 Print 때 ApplyArt가 바꿈)
+        // 오른쪽 아래, [확인] 버튼(가로 25~75%) 오른쪽. 분홍 고리 + 글자, 살짝 기울임 (그림이 있으면 Print 때 ApplyArt가 바꿈)
+        // BUG-056: 그림 아래 문구까지 종이 안에 들어오게 세로 11% → 20%로 올리고, 기울기 14° → 8° (문구가 톱니 끝선 밖에 떠 보였음)
+        const float StampHeight = 0.2f; // 판 세로 비율 (도장 가운데)
+        const float StampTilt = 8f;     // 기울기 (도)
+
         static RectTransform MakeStamp(Transform panel, TMP_FontAsset font, out TMP_Text label)
         {
-            Image ring = WorldUiKit.AddImage(panel, "Stamp", new Vector2(0.86f, 0.11f), new Vector2(0.86f, 0.11f), UiTheme.Stamp);
+            Image ring = WorldUiKit.AddImage(panel, "Stamp", new Vector2(0.86f, StampHeight), new Vector2(0.86f, StampHeight), UiTheme.Stamp);
             ring.raycastTarget = false;
             ring.sprite = UiSprites.Ring(10);
             var rt = (RectTransform)ring.transform;
             rt.sizeDelta = new Vector2(130f, 130f);
-            rt.localRotation = Quaternion.Euler(0f, 0f, 14f);
+            rt.localRotation = Quaternion.Euler(0f, 0f, StampTilt);
             label = WorldUiKit.AddText(ring.transform, "Word", "", new Vector2(0.1f, 0.1f), new Vector2(0.9f, 0.9f), 30f, UiTheme.Stamp, font);
             label.enableAutoSizing = true;
             label.fontSizeMin = 18f;

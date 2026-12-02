@@ -50,9 +50,22 @@ namespace CardShop.Presentation
         /// <param name="cardScale">카드 묶음 크기 배율. PC는 카드가 화면 비율로 커지므로 카드 아랫변 바로 아래에 둠</param>
         public Pose GaugePose(Pose stack, float cardScale)
         {
-            Vector3 offset = PlayerPlatform.IsPc ? new Vector3(0f, -(PcRevealLayout.CardHeight * cardScale * 0.5f + 0.012f), 0f) : settings.GaugeOffset;
+            gaugeScale = 1f;
+            Vector3 offset = settings.GaugeOffset;
+            if (PlayerPlatform.IsPc)
+            {
+                // BUG-058: VR 크기(지름 7cm + 아래 문구)는 카드 아래 빈자리보다 커서 카드에 가리고 문구가 화면 밖으로 나갔음
+                // → 화면 비율로 줄이고(GaugeScreen) 문구는 옆에, 카드 아랫변 바로 아래에
+                float view = PcRevealLayout.ViewHeightAtCard(cardScale);
+                float disc = PcRevealLayout.GaugeScreen * view;
+                gaugeScale = disc / SkipHoldGauge.DiameterM;
+                offset = new Vector3(0f, -(PcRevealLayout.CardHeight * cardScale * 0.5f + PcRevealLayout.GaugeGapScreen * view + disc * 0.5f), 0f);
+            }
             return new Pose(stack.position + stack.rotation * offset, stack.rotation);
         }
+
+        float gaugeScale = 1f; // 마지막 GaugePose의 게이지 배율 (PC만 1이 아님)
+        const float PcLabelFont = 0.14f; // PC 옆 문구 (배율 전, 배율 약 0.7 → 글자 em 약 1cm = 화면 높이의 약 2.4%)
 
         /// <summary>마지막 <see cref="WaitForAdvance"/>의 결과.</summary>
         public Result Last { get; private set; }
@@ -121,7 +134,7 @@ namespace CardShop.Presentation
                     if (timer.IsCharging(now))
                     {
                         float progress = timer.Progress(now);
-                        Gauge().Show(gaugePose, progress);
+                        Gauge().Show(gaugePose, progress, gaugeScale);
                         if (hand != null && now >= nextPulse)
                         {
                             // 누를수록 조금씩 세짐 (눌림이 전달되고 있다는 신호)
@@ -141,6 +154,12 @@ namespace CardShop.Presentation
             }
         }
 
-        SkipHoldGauge Gauge() => gauge != null ? gauge : gauge = createGauge();
+        SkipHoldGauge Gauge()
+        {
+            if (gauge != null) return gauge;
+            gauge = createGauge();
+            if (PlayerPlatform.IsPc) gauge.UseSideLabel(PcLabelFont);
+            return gauge;
+        }
     }
 }

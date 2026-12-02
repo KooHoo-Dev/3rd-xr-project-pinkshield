@@ -65,7 +65,7 @@ namespace CardShop.Presentation
             this.hurry = hurry;
             CardRarityStyles st = styles();
             TextMeshPro text = Board();
-            PlaceForPc(text.transform);
+            PlaceAboveHighlights(text.transform);
             text.gameObject.SetActive(true);
 
             var rows = new StringBuilder();
@@ -133,16 +133,12 @@ namespace CardShop.Presentation
             return sb.Append($" <color=#{gold}>{n} / {total} 팩</color>").ToString();
         }
 
-        // PC (팩 결과판 "화면 고정" 피드백): 카운터 위가 아니라 지금 보는 화면 가운데 조금 아래에서 위로 채워짐 (밑변 기준).
-        // 하이라이트 카드는 그대로 카운터 위 — 고개를 내리면 보임
-        static void PlaceForPc(Transform board)
-        {
-            Camera cam = Camera.main;
-            if (cam == null || !PlayerPlatform.IsPc) return;
-            Pose p = ScreenPose.InView(cam, BoardDistance, BoardRaise);
-            board.SetPositionAndRotation(p.position, p.rotation);
-        }
-        const float BoardDistance = 0.55f, BoardRaise = -0.2f;
+        // VR · PC 같이: 카운터 기준점 위, 하이라이트 카드 줄 바로 위 (밑변 기준).
+        // BUG-057: PC는 한때 "보던 화면 가운데"에 놓았는데, 개봉 때 보던 방향에 따라 자리가 달라져 VR식 고정 자리로 되돌림.
+        // 화면을 꽉 채우는 결과판은 UI 개편 때 (12-03 사용자)
+        void PlaceAboveHighlights(Transform board) =>
+            board.SetPositionAndRotation(anchor.position + anchor.up * BoardAbove, anchor.rotation);
+        const float BoardAbove = 0.09f;
 
         // 카운터 위 가로 한 줄의 index번째 자리
         Vector3 SlotPosition(int index, int count, float spacing) =>
@@ -154,7 +150,6 @@ namespace CardShop.Presentation
             if (board != null) return board;
             var go = new GameObject("BoxResultBoard", typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            go.transform.SetPositionAndRotation(anchor.position + anchor.up * 0.09f, anchor.rotation);
             board = go.AddComponent<TextMeshPro>();
             TMP_FontAsset f = font();
             if (f != null) board.font = f;

@@ -20,6 +20,10 @@ namespace CardShop.Core
         public const float RowScreenWidth = 0.85f;
         /// <summary>10팩 한 줄 거리 (m)</summary>
         public const float RowDistance = 0.5f;
+        /// <summary>건너뛰기 게이지 둥근 판 지름 / 화면 높이 (BUG-058: 카드 아래 빈자리 17.5%에 들어가게)</summary>
+        public const float GaugeScreen = 0.12f;
+        /// <summary>카드 아랫변 ↔ 게이지 둥근 판 윗변 / 화면 높이</summary>
+        public const float GaugeGapScreen = 0.015f;
         /// <summary>카드 실물 높이 (배율 1일 때, 63×88mm)</summary>
         public const float CardHeight = 0.088f;
 
@@ -33,6 +37,12 @@ namespace CardShop.Core
 
         /// <summary>넘기는 카드 배율 (화면 높이의 CardScreen)</summary>
         public static float CardScale(float fovDeg, float distance) => ScaleFor(fovDeg, distance, CardHeight, CardScreen);
+
+        /// <summary>
+        /// 넘기는 카드 배율로 거꾸로 구한, 카드 거리에서 화면 세로 전체가 덮는 높이 (m).
+        /// 카드가 화면 높이의 CardScreen이므로 FOV를 몰라도 됨
+        /// </summary>
+        public static float ViewHeightAtCard(float cardScale) => CardHeight * cardScale / CardScreen;
 
         /// <summary>10팩 한 줄에서 팩 중심 사이 간격 (m): 줄 전체가 화면 너비의 RowScreenWidth</summary>
         public static float RowStep(float fovDeg, float aspect, int count) =>
