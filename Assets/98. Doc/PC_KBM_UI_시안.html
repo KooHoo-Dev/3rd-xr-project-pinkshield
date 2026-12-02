@@ -1,0 +1,2920 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>슬라임 카드샵 PC 시안</title>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+  @import url('https://fonts.googleapis.com/css2?family=Jua&family=JetBrains+Mono:wght@600;800&display=swap');
+
+  :root {
+    --bg-deep: #1E172B;
+    --bg-panel: #2B213D;
+    --bg-panel-dark: #171222;
+    --border-dark: #130E1D;
+    --pink-neon: #FF5CA8;
+    --pink-btn: #EC4899;
+    --pink-btn-shadow: #9D174D;
+    --purple-btn: #7C5CFA;
+    --purple-btn-shadow: #4C1D95;
+    --cream-paper: #FAF5E8;
+    --cream-dark: #EBE2CE;
+    --clipboard-wood: #C69C6D;
+    --clipboard-border: #78532E;
+    --sticky-yellow: #FDE047;
+    --os-sky: #A7D8F5;
+    --os-bar: #2B1E42;
+    --gold-tag: #FACC15;
+    --text-dark: #231C30;
+    --text-light: #F8F5FF;
+    --text-muted: #A99BC2;
+
+    --rarity-normal: #94A3B8;
+    --rarity-rare: #38BDF8;
+    --rarity-super: #C084FC;
+    --rarity-epic: #FB7185;
+    --rarity-unique: #FACC15;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+  }
+
+  body {
+    margin: 0;
+    background: #120E1A;
+    color: var(--text-light);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .proto-bar {
+    width: 1280px;
+    max-width: 96vw;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #181224;
+    border: 2px solid #3A2D54;
+    border-bottom: none;
+    border-radius: 14px 14px 0 0;
+    padding: 8px 16px;
+    gap: 12px;
+  }
+
+  .proto-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Jua', sans-serif;
+    font-size: 16px;
+    color: var(--pink-neon);
+  }
+
+  .proto-badge {
+    font-family: 'Pretendard', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    background: #382952;
+    color: #E9D5FF;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  .proto-tabs {
+    display: flex;
+    gap: 6px;
+  }
+
+  .proto-tab {
+    background: #271E38;
+    color: var(--text-muted);
+    border: 2px solid #3B2E54;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .proto-tab:hover {
+    color: #fff;
+    border-color: var(--purple-btn);
+  }
+
+  .proto-tab.active {
+    background: var(--pink-btn);
+    color: #fff;
+    border-color: #FF8AC2;
+    box-shadow: 0 2px 0 var(--pink-btn-shadow);
+  }
+
+  .proto-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .keycap {
+    display: inline-block;
+    background: #2F2442;
+    border: 1px solid #524170;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: #fff;
+  }
+
+  .keycap-light {
+    display: inline-block;
+    background: #FFFFFF;
+    border: 1.5px solid #94A3B8;
+    border-bottom-width: 2.5px;
+    border-radius: 4px;
+    padding: 0 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dark);
+    font-weight: 800;
+  }
+
+  .viewport {
+    width: 1280px;
+    height: 720px;
+    max-width: 96vw;
+    max-height: calc(100vh - 104px);
+    background: var(--bg-deep);
+    border: 3px solid #3A2D54;
+    border-radius: 0;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+
+  .screen {
+    width: 100%;
+    height: 100%;
+    display: none;
+    position: relative;
+  }
+
+  .screen.active {
+    display: flex;
+  }
+
+  .c-btn {
+    font-family: 'Jua', sans-serif;
+    border: 3px solid var(--border-dark);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.08s ease, filter 0.12s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .c-btn:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+
+  .c-btn:active {
+    transform: translateY(2px);
+  }
+
+  .c-btn-pink {
+    background: var(--pink-btn);
+    color: #fff;
+    box-shadow: 0 4px 0 var(--pink-btn-shadow);
+  }
+
+  .c-btn-purple {
+    background: var(--purple-btn);
+    color: #fff;
+    box-shadow: 0 4px 0 var(--purple-btn-shadow);
+  }
+
+  .c-btn-cream {
+    background: var(--cream-paper);
+    color: var(--text-dark);
+    box-shadow: 0 3px 0 #BDB39D;
+  }
+
+  #screen-title {
+    background: radial-gradient(circle at 35% 30%, #34254D 0%, #1C1529 65%, #120D1B 100%);
+    align-items: center;
+    justify-content: space-between;
+    padding: 48px 72px;
+  }
+
+  .street-glow {
+    position: absolute;
+    top: -80px;
+    left: 22%;
+    width: 520px;
+    height: 520px;
+    background: radial-gradient(circle, rgba(255, 92, 168, 0.16) 0%, rgba(255, 92, 168, 0) 70%);
+    pointer-events: none;
+  }
+
+  .shop-front {
+    width: 620px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 2;
+  }
+
+  .neon-sign-box {
+    width: 100%;
+    background: #140F1F;
+    border: 5px solid #3E2F5B;
+    border-radius: 20px;
+    padding: 28px 36px;
+    text-align: center;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(255, 92, 168, 0.2);
+    margin-bottom: 28px;
+  }
+
+  .neon-title {
+    font-family: 'Jua', sans-serif;
+    font-size: 62px;
+    letter-spacing: 1px;
+    color: #FFD6EA;
+    text-shadow:
+      0 0 8px #FF5CA8,
+      0 0 20px #FF5CA8,
+      0 0 42px #EC4899;
+    margin: 0;
+    animation: neonFlicker 4.5s infinite;
+  }
+
+  @keyframes neonFlicker {
+    0%, 94%, 96%, 100% { opacity: 1; }
+    95% { opacity: 0.78; }
+  }
+
+  .neon-sub {
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #C4B5FD;
+    letter-spacing: 3px;
+  }
+
+  .shop-door-frame {
+    width: 340px;
+    height: 310px;
+    background: linear-gradient(180deg, #2A203D 0%, #201830 100%);
+    border: 6px solid #443563;
+    border-bottom: none;
+    border-radius: 16px 16px 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 28px;
+    position: relative;
+    box-shadow: inset 0 8px 24px rgba(0,0,0,0.45);
+  }
+
+  .open-sign {
+    background: var(--cream-paper);
+    color: var(--text-dark);
+    border: 3px solid var(--border-dark);
+    border-radius: 10px;
+    padding: 8px 22px;
+    font-family: 'Jua', sans-serif;
+    font-size: 24px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    transform: rotate(-3deg);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+
+  .open-sign:hover {
+    transform: rotate(0deg) scale(1.04);
+  }
+
+  .open-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 8px #10B981;
+  }
+
+  .door-slimes {
+    margin-top: auto;
+    display: flex;
+    gap: 18px;
+    padding-bottom: 18px;
+  }
+
+  .mini-slime {
+    width: 64px;
+    height: 52px;
+    border-radius: 50% 50% 42% 42%;
+    border: 3px solid var(--border-dark);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    animation: slimeBounce 2.2s ease-in-out infinite;
+  }
+
+  .mini-slime:nth-child(2) { animation-delay: 0.35s; }
+  .mini-slime:nth-child(3) { animation-delay: 0.7s; }
+
+  .mini-slime::before, .mini-slime::after {
+    content: '';
+    width: 7px;
+    height: 9px;
+    background: #1A1326;
+    border-radius: 50%;
+    margin-top: 6px;
+  }
+
+  @keyframes slimeBounce {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    50% { transform: translateY(-6px) scale(0.96, 1.05); }
+  }
+
+  .a-frame-board {
+    width: 410px;
+    background: #7A5430;
+    border: 4px solid var(--border-dark);
+    border-radius: 22px;
+    padding: 16px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    position: relative;
+    z-index: 2;
+  }
+
+  .a-frame-board::before, .a-frame-board::after {
+    content: '';
+    position: absolute;
+    bottom: -26px;
+    width: 24px;
+    height: 26px;
+    background: #5C3D20;
+    border: 4px solid var(--border-dark);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+  }
+  .a-frame-board::before { left: 36px; }
+  .a-frame-board::after { right: 36px; }
+
+  .chalkboard-inner {
+    background: #23332C;
+    border: 3px solid #4A3219;
+    border-radius: 14px;
+    padding: 26px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+
+  .chalk-sub {
+    font-family: 'Jua', sans-serif;
+    color: #FDE68A;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+  }
+
+  .chalk-heading {
+    font-family: 'Jua', sans-serif;
+    color: #FFFFFF;
+    font-size: 28px;
+    margin-bottom: 6px;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.4);
+  }
+
+  .chalk-save-badge {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px dashed rgba(253, 230, 138, 0.45);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #E2E8F0;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .title-main-btn {
+    width: 100%;
+    height: 58px;
+    font-size: 24px;
+  }
+
+  .title-sub-btn {
+    width: 100%;
+    height: 46px;
+    font-size: 18px;
+  }
+
+  .title-mini-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .title-mini-btn {
+    height: 38px;
+    font-size: 14px;
+    border-radius: 9px;
+  }
+
+  #screen-hud {
+    background: linear-gradient(180deg, #2D2342 0%, #211932 55%, #191326 100%);
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 22px 26px;
+  }
+
+  .shop-backdrop {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .counter-desk {
+    position: absolute;
+    bottom: 0;
+    left: 10%;
+    right: 10%;
+    height: 170px;
+    background: linear-gradient(180deg, #5C3E26 0%, #3E2918 100%);
+    border-top: 6px solid #7C5536;
+    border-radius: 24px 24px 0 0;
+    opacity: 0.55;
+  }
+
+  .hud-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    z-index: 3;
+  }
+
+  .wrist-wallet-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .slime-pay-card {
+    width: 230px;
+    background: linear-gradient(135deg, #FF6EB4 0%, #EC4899 100%);
+    border: 3px solid var(--border-dark);
+    border-radius: 16px;
+    padding: 14px 18px;
+    box-shadow: 0 8px 0 #9D174D, 0 12px 24px rgba(0, 0, 0, 0.45);
+    transform: rotate(-1.5deg);
+    position: relative;
+  }
+
+  .pay-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.9);
+    letter-spacing: 0.5px;
+  }
+
+  .pay-day-pill {
+    background: rgba(24, 16, 36, 0.35);
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 12px;
+  }
+
+  .pay-balance {
+    font-family: 'Jua', sans-serif;
+    font-size: 38px;
+    color: #FFFFFF;
+    margin: 6px 0 2px;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  }
+
+  .pay-sub {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.85);
+    font-weight: 600;
+  }
+
+  .money-delta-pop {
+    font-family: 'Jua', sans-serif;
+    font-size: 24px;
+    color: #4ADE80;
+    text-shadow: 0 2px 0 #130E1D;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: all 0.25s ease;
+  }
+
+  .money-delta-pop.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .timer-board-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .shop-timer-board {
+    background: #231934;
+    border: 4px solid #7C5536;
+    border-radius: 16px;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  .flip-clock {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: 28px;
+    color: #FACC15;
+  }
+
+  .flip-digit {
+    background: #33264D;
+    border: 2px solid #161024;
+    border-radius: 8px;
+    padding: 4px 10px;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.4);
+  }
+
+  .timer-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 145px;
+  }
+
+  .timer-close-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #E2E8F0;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .timer-bar-bg {
+    width: 100%;
+    height: 10px;
+    background: #3B2D54;
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid #161024;
+  }
+
+  .timer-bar-fill {
+    width: 72%;
+    height: 100%;
+    background: var(--pink-btn);
+    border-radius: 99px;
+    transition: width 0.3s ease, background 0.3s ease;
+  }
+
+  .sticky-clean-note {
+    background: var(--sticky-yellow);
+    color: var(--text-dark);
+    font-family: 'Jua', sans-serif;
+    font-size: 15px;
+    padding: 6px 14px;
+    border: 2px solid var(--border-dark);
+    border-radius: 4px;
+    transform: rotate(-2deg);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+
+  .hud-center-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    z-index: 3;
+    margin-top: -10px;
+  }
+
+  .customer-avatar-card {
+    width: 130px;
+    height: 150px;
+    background: #2C2142;
+    border: 3px solid var(--border-dark);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  .customer-face {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #FDE68A;
+    border: 3px solid var(--border-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+  }
+
+  .speech-bubble-box {
+    width: 390px;
+    background: #FFFFFF;
+    color: var(--text-dark);
+    border: 4px solid var(--border-dark);
+    border-radius: 20px;
+    padding: 20px 22px 16px;
+    position: relative;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  .speaker-tag {
+    position: absolute;
+    top: -15px;
+    left: 18px;
+    background: var(--pink-btn);
+    color: #fff;
+    border: 3px solid var(--border-dark);
+    border-radius: 99px;
+    padding: 2px 14px;
+    font-family: 'Jua', sans-serif;
+    font-size: 14px;
+  }
+
+  .speech-text {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.45;
+    margin: 4px 0 10px;
+  }
+
+  .speech-dots {
+    display: flex;
+    gap: 5px;
+  }
+
+  .speech-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #CBD5E1;
+  }
+  .speech-dots span:first-child { background: #334155; }
+
+  .order-slip {
+    width: 225px;
+    background: var(--cream-paper);
+    color: var(--text-dark);
+    border: 3px solid var(--border-dark);
+    border-radius: 6px;
+    padding: 14px 16px;
+    transform: rotate(2deg);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    position: relative;
+  }
+
+  .order-slip::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 54px;
+    height: 14px;
+    background: rgba(253, 224, 71, 0.85);
+    border: 1px solid rgba(0,0,0,0.2);
+  }
+
+  .order-slip-title {
+    font-family: 'Jua', sans-serif;
+    font-size: 15px;
+    border-bottom: 2px dashed #CBD5E1;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .order-item-line {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 6px 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .order-item-line.done {
+    text-decoration: line-through;
+    color: #94A3B8;
+  }
+
+  .patience-label {
+    font-size: 11px;
+    color: #64748B;
+    margin-top: 10px;
+    margin-bottom: 4px;
+  }
+
+  .patience-bar {
+    width: 100%;
+    height: 7px;
+    background: #E2E8F0;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .patience-fill {
+    width: 68%;
+    height: 100%;
+    background: #22C55E;
+  }
+
+  .hud-bottom-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    z-index: 3;
+  }
+
+  .pc-action-dock {
+    background: rgba(23, 18, 34, 0.92);
+    border: 2px solid #453663;
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .dock-btn {
+    background: #2E2344;
+    color: #F8F5FF;
+    border: 2px solid #4F3E73;
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dock-btn:hover {
+    border-color: var(--pink-neon);
+    background: #3B2D57;
+  }
+
+  .toast-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 340px;
+  }
+
+  .world-toast {
+    background: var(--cream-paper);
+    color: var(--text-dark);
+    border: 3px solid var(--border-dark);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    font-weight: 800;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+    animation: toastPop 0.2s ease-out;
+  }
+
+  @keyframes toastPop {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .toast-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .toast-warn .toast-icon { background: #DC2626; }
+  .toast-ok .toast-icon { background: #16A34A; }
+
+  #screen-computer {
+    background: #171222;
+    padding: 20px 28px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .monitor-bezel {
+    width: 100%;
+    height: 100%;
+    background: #D8D1C5;
+    border: 5px solid var(--border-dark);
+    border-radius: 22px;
+    padding: 16px 16px 22px;
+    box-shadow: inset 0 -6px 0 #B5ADA0, 0 18px 40px rgba(0,0,0,0.6);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .os-desktop {
+    flex: 1;
+    background: var(--os-sky);
+    border: 4px solid var(--border-dark);
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .os-workspace {
+    flex: 1;
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 16px;
+    position: relative;
+  }
+
+  .os-window {
+    background: #FFFFFF;
+    border: 3px solid var(--border-dark);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 10px 24px rgba(24, 16, 40, 0.28);
+  }
+
+  .os-titlebar {
+    background: #4C3575;
+    color: #FFFFFF;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'Jua', sans-serif;
+    font-size: 16px;
+    border-bottom: 3px solid var(--border-dark);
+  }
+
+  .os-titlebar.secondary {
+    background: #372854;
+  }
+
+  .os-win-controls {
+    display: flex;
+    gap: 5px;
+  }
+
+  .os-win-btn {
+    width: 20px;
+    height: 20px;
+    background: #6D51A1;
+    border: 2px solid var(--border-dark);
+    border-radius: 4px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .os-win-body {
+    padding: 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color: var(--text-dark);
+    overflow-y: auto;
+  }
+
+  .market-filter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .os-chip {
+    background: #F1F5F9;
+    border: 2px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #334155;
+    cursor: pointer;
+  }
+
+  .os-chip.active {
+    background: #EDE9FE;
+    border-color: var(--purple-btn);
+    color: #5B21B6;
+  }
+
+  .market-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .pack-item-card {
+    background: #FAF8FF;
+    border: 2.5px solid var(--border-dark);
+    border-radius: 12px;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+  }
+
+  .pack-art {
+    width: 54px;
+    height: 70px;
+    border-radius: 8px;
+    border: 2.5px solid var(--border-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.2);
+  }
+
+  .pack-name {
+    font-weight: 800;
+    font-size: 14px;
+  }
+
+  .pack-desc {
+    font-size: 11px;
+    color: #64748B;
+  }
+
+  .pack-buy-row {
+    display: flex;
+    gap: 5px;
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  .pack-buy-row button {
+    flex: 1;
+    height: 32px;
+    font-size: 13px;
+    border-radius: 8px;
+    border-width: 2px;
+  }
+
+  .os-right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .cart-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 115px;
+    max-height: 145px;
+    overflow-y: auto;
+  }
+
+  .cart-row {
+    background: #F8FAFC;
+    border: 2px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .qty-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .qty-ctrl button {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--border-dark);
+    background: #fff;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .cart-summary {
+    border-top: 2px dashed #CBD5E1;
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .status-ribbon-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .ribbon-tag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #F1F5F9;
+    color: #64748B;
+    border: 1.5px solid #CBD5E1;
+  }
+
+  .ribbon-tag.current {
+    background: #FEF08A;
+    color: #854D0E;
+    border-color: #CA8A04;
+  }
+
+  .community-post {
+    background: #F8FAFC;
+    border-left: 4px solid var(--pink-btn);
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+
+  .os-taskbar {
+    height: 44px;
+    background: var(--os-bar);
+    border-top: 3px solid var(--border-dark);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .os-task-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .slime-os-start {
+    background: var(--pink-btn);
+    color: #fff;
+    font-family: 'Jua', sans-serif;
+    font-size: 14px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    border: 2px solid #130E1D;
+  }
+
+  .os-task-item {
+    background: #47336B;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 7px;
+    border: 1.5px solid #6D51A1;
+  }
+
+  .os-task-right {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 800;
+    color: #FDE047;
+  }
+
+  #screen-binder {
+    background: var(--bg-deep);
+    padding: 22px 30px;
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  .sales-clipboard {
+    width: 375px;
+    background: var(--clipboard-wood);
+    border: 4px solid var(--border-dark);
+    border-radius: 20px;
+    padding: 22px 16px 16px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+  }
+
+  .clipboard-clip {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 116px;
+    height: 26px;
+    background: #94A3B8;
+    border: 3px solid var(--border-dark);
+    border-radius: 8px;
+    box-shadow: 0 3px 0 #475569;
+  }
+
+  .clipboard-paper {
+    flex: 1;
+    background: var(--cream-paper);
+    color: var(--text-dark);
+    border: 3px solid var(--border-dark);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .paper-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 2px solid #DCD3BE;
+    padding-bottom: 8px;
+  }
+
+  .paper-header h3 {
+    margin: 0;
+    font-family: 'Jua', sans-serif;
+    font-size: 22px;
+  }
+
+  .kbm-tip-strip {
+    background: #F1EBDD;
+    border: 1.5px solid #D6CCB6;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .shelf-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .shelf-slot-row {
+    background: #FFFFFF;
+    border: 2px solid #D6CCB6;
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: grab;
+    transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease;
+  }
+
+  .shelf-slot-row:active {
+    cursor: grabbing;
+  }
+
+  .shelf-slot-row.drag-over {
+    border-color: var(--purple-btn);
+    background: #F3E8FF;
+    transform: scale(1.01);
+  }
+
+  .shelf-slot-row.empty {
+    background: rgba(255, 255, 255, 0.45);
+    border-style: dashed;
+    color: #8C8270;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    height: 54px;
+    cursor: pointer;
+  }
+
+  .shelf-slot-row.empty.drag-over {
+    border-color: var(--pink-btn);
+    background: #FDF2F8;
+    color: var(--pink-btn);
+  }
+
+  .mini-card-thumb {
+    width: 34px;
+    height: 44px;
+    border-radius: 6px;
+    border: 2px solid var(--border-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .price-tag-sticker {
+    background: var(--gold-tag);
+    color: var(--text-dark);
+    font-family: 'Jua', sans-serif;
+    font-size: 16px;
+    padding: 4px 12px 4px 16px;
+    clip-path: polygon(14% 0%, 100% 0%, 100% 100%, 14% 100%, 0% 50%);
+    border-right: 2px solid #CA8A04;
+  }
+
+  .popular-badge {
+    color: var(--pink-btn);
+    font-weight: 800;
+    font-size: 11px;
+  }
+
+  .binder-wrapper {
+    flex: 1;
+    display: flex;
+    position: relative;
+    padding-right: 54px;
+  }
+
+  .binder-cover {
+    flex: 1;
+    background: #1E3A8A;
+    border: 4px solid var(--border-dark);
+    border-radius: 18px;
+    padding: 14px 14px 14px 36px;
+    display: flex;
+    position: relative;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+  }
+
+  .binder-rings {
+    position: absolute;
+    left: 11px;
+    top: 60px;
+    bottom: 60px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .binder-ring {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #CBD5E1;
+    border: 3px solid var(--border-dark);
+    box-shadow: inset 0 2px 3px rgba(0,0,0,0.4);
+  }
+
+  .binder-page {
+    flex: 1;
+    background: #F4F6FB;
+    color: var(--text-dark);
+    border: 3px solid var(--border-dark);
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .binder-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .binder-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .binder-title-group h2 {
+    margin: 0;
+    font-family: 'Jua', sans-serif;
+    font-size: 24px;
+  }
+
+  .binder-controls {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .binder-select, .binder-search {
+    background: #FFFFFF;
+    border: 2px solid #94A3B8;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-dark);
+  }
+
+  .binder-search {
+    width: 130px;
+  }
+
+  .binder-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .card-sleeve {
+    background: rgba(255, 255, 255, 0.75);
+    border: 2.5px solid #CBD5E1;
+    border-radius: 12px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: grab;
+    position: relative;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  .card-sleeve:active {
+    cursor: grabbing;
+  }
+
+  .card-sleeve:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 16px rgba(30, 58, 138, 0.18);
+  }
+
+  .card-sleeve.selected {
+    outline: 3px solid var(--pink-btn);
+  }
+
+  .card-sleeve.unowned {
+    background: #E2E8F0;
+    border: 2.5px dashed #94A3B8;
+    align-items: center;
+    justify-content: center;
+    color: #64748B;
+    font-family: 'Jua', sans-serif;
+    font-size: 32px;
+    cursor: default;
+  }
+
+  .card-sleeve.unowned:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .sleeve-art-box {
+    flex: 1;
+    background: #2C2142;
+    border: 2px solid var(--border-dark);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 6px;
+  }
+
+  .sleeve-emoji {
+    font-size: 36px;
+  }
+
+  .sleeve-count {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    background: rgba(19, 14, 29, 0.85);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 6px;
+  }
+
+  .sleeve-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .binder-index-tabs {
+    position: absolute;
+    right: 0;
+    top: 44px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .index-tab {
+    width: 58px;
+    height: 44px;
+    border: 3px solid var(--border-dark);
+    border-left: none;
+    border-radius: 0 12px 12px 0;
+    font-family: 'Jua', sans-serif;
+    font-size: 14px;
+    color: var(--text-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: width 0.12s ease;
+  }
+
+  .index-tab.active {
+    width: 66px;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  .pause-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(14, 10, 22, 0.76);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+  }
+
+  .pause-overlay.show {
+    display: flex;
+  }
+
+  .pause-clipboard {
+    width: 390px;
+    background: var(--clipboard-wood);
+    border: 4px solid var(--border-dark);
+    border-radius: 20px;
+    padding: 22px 16px 16px;
+    position: relative;
+  }
+
+  /* ───── KBM 절충안 추가분 ───── */
+
+  /* 화면 아래 상황별 조작 줄 */
+  .proto-foot {
+    width: 1280px;
+    max-width: 96vw;
+    background: #181224;
+    border: 2px solid #3A2D54;
+    border-top: none;
+    border-radius: 0 0 14px 14px;
+    padding: 7px 16px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 36px;
+  }
+  .proto-foot .foot-label {
+    color: var(--pink-neon);
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .proto-foot .foot-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+
+  .proto-side {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  /* 단축키를 누르면 해당 버튼이 같이 눌린 것처럼 반짝 */
+  .key-flash {
+    outline: 3px solid #FDE047 !important;
+    outline-offset: 2px;
+    transform: translateY(2px) !important;
+    filter: brightness(1.15);
+  }
+
+  /* 카드를 '들고 있는' 동안 마우스 옆을 따라다니는 카드 */
+  .held-ghost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 44px;
+    height: 58px;
+    border-radius: 7px;
+    border: 3px solid var(--border-dark);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    pointer-events: none;
+    z-index: 100;
+    transform: translate(14px, 10px) rotate(-6deg);
+    box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
+  }
+  .held-ghost.show { display: flex; }
+
+  .card-sleeve.holding {
+    outline: 3px dashed var(--purple-btn);
+    outline-offset: 2px;
+    transform: translateY(-6px) rotate(-1.5deg);
+  }
+  .card-sleeve.cursor {
+    box-shadow: 0 0 0 3px #FDE047;
+  }
+  .card-sleeve.soldout {
+    opacity: 0.45;
+  }
+  .card-sleeve.soldout .sleeve-count {
+    background: #DC2626;
+  }
+
+  /* 들고 있을 때 놓을 수 있는 칸을 보여 줌 */
+  .shelf-slots.awaiting .shelf-slot-row {
+    border-color: var(--purple-btn);
+    border-style: dashed;
+    cursor: copy;
+  }
+  .shelf-slots.awaiting .shelf-slot-row:hover {
+    background: #F3E8FF;
+    transform: scale(1.01);
+  }
+  .shelf-slot-row.lifted {
+    outline: 3px dashed var(--pink-btn);
+    opacity: 0.7;
+  }
+
+  .pulse { animation: popIn 0.35s ease-out; }
+  @keyframes popIn {
+    0% { transform: scale(0.94); background: #FEF9C3; }
+    60% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+
+  .shake { animation: shake 0.32s ease-in-out; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+
+  .wallet-chip {
+    background: var(--pink-btn);
+    color: #fff;
+    font-family: 'Jua', sans-serif;
+    font-size: 14px;
+    padding: 2px 10px;
+    border-radius: 99px;
+    border: 2px solid var(--border-dark);
+    transition: transform 0.15s ease;
+  }
+  .wallet-chip.bump { transform: scale(1.18); }
+
+  .bulk-confirm {
+    background: #FDE047 !important;
+    box-shadow: 0 3px 0 #CA8A04 !important;
+  }
+
+  /* HUD 밖 화면에서 쓰는 알림 */
+  .global-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    z-index: 40;
+    pointer-events: none;
+  }
+  .global-toast .world-toast {
+    min-width: 260px;
+    justify-content: center;
+  }
+
+  /* 조작 안내 창 */
+  .guide-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(14, 10, 22, 0.8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  .guide-overlay.show { display: flex; }
+  .guide-board {
+    width: 900px;
+    max-height: 640px;
+    overflow-y: auto;
+    background: var(--cream-paper);
+    color: var(--text-dark);
+    border: 4px solid var(--border-dark);
+    border-radius: 18px;
+    padding: 20px 24px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  }
+  .guide-board h3 {
+    margin: 0 0 4px;
+    font-family: 'Jua', sans-serif;
+    font-size: 24px;
+  }
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px 20px;
+    margin-top: 12px;
+  }
+  .guide-sec h4 {
+    margin: 0 0 6px;
+    font-family: 'Jua', sans-serif;
+    font-size: 16px;
+    color: #7C3AED;
+  }
+  .guide-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 3px 0;
+    border-bottom: 1px dashed #DCD3BE;
+  }
+  .guide-row span:last-child { color: #475569; text-align: right; }
+  .guide-note {
+    margin-top: 12px;
+    background: #F1EBDD;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    font-weight: 600;
+    color: #475569;
+  }
+</style>
+</head>
+<body>
+
+  <div class="proto-bar">
+    <div class="proto-brand">
+      <span>SLIME CARDSHOP</span>
+      <span class="proto-badge">C안 + KBM 절충안 (PC 16:9)</span>
+    </div>
+    <div class="proto-tabs">
+      <button class="proto-tab active" data-screen="title" onclick="switchScreen('title')">1 타이틀</button>
+      <button class="proto-tab" data-screen="hud" onclick="switchScreen('hud')">2 영업 HUD</button>
+      <button class="proto-tab" data-screen="computer" onclick="switchScreen('computer')">3 집 컴퓨터</button>
+      <button class="proto-tab" data-screen="binder" onclick="switchScreen('binder')">4 바인더</button>
+    </div>
+    <div class="proto-side">
+      <button class="proto-tab" id="dragToggle" onclick="toggleDrag()" title="B안(추천): 드래그는 보조 지름길로만 남김 / 끄면 A안(드래그 완전 제거)">드래그 보조: 켬</button>
+      <button class="proto-tab" data-key="h" onclick="toggleGuide()"><span class="keycap">H</span> 조작 안내</button>
+    </div>
+  </div>
+
+  <div class="viewport">
+
+    <section id="screen-title" class="screen active">
+      <div class="street-glow"></div>
+
+      <div class="shop-front">
+        <div class="neon-sign-box">
+          <h1 class="neon-title">Slime CardShop</h1>
+          <div class="neon-sub">슬라임 카드샵 · 야간 알바 에디션</div>
+        </div>
+
+        <div class="shop-door-frame">
+          <div class="open-sign" onclick="toggleOpenSign(this)">
+            <span class="open-dot"></span>
+            <span id="openSignText">OPEN</span>
+          </div>
+          <div class="door-slimes">
+            <div class="mini-slime" style="background:#FF6B6B;"></div>
+            <div class="mini-slime" style="background:#60A5FA;"></div>
+            <div class="mini-slime" style="background:#4ADE80;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="a-frame-board">
+        <div class="chalkboard-inner">
+          <div class="chalk-sub">오늘의 알바 모집!</div>
+          <div class="chalk-heading">슬라임 카드샵 시뮬레이터</div>
+
+          <div class="chalk-save-badge">
+            <span>진행 기록: <strong style="color:#FDE047;">3일차 / 7일</strong></span>
+            <span>보유 자산: <strong style="color:#4ADE80;" id="titleMoney">$215</strong></span>
+          </div>
+
+          <button class="c-btn c-btn-pink title-main-btn" data-key="Enter" onclick="switchScreen('hud')">
+            출근하기 <span class="keycap">Enter</span>
+          </button>
+          <button class="c-btn c-btn-purple title-sub-btn" data-key="c" onclick="switchScreen('computer')">
+            집 컴퓨터 켜기 (SlimeOS) <span class="keycap">C</span>
+          </button>
+
+          <div class="title-mini-row">
+            <button class="c-btn c-btn-cream title-mini-btn" onclick="toggleOption(this, '음악')">음악 켬</button>
+            <button class="c-btn c-btn-cream title-mini-btn" onclick="toggleOption(this, '효과음')">효과음 켬</button>
+            <button class="c-btn c-btn-cream title-mini-btn" onclick="toggleOption(this, '안내')">안내 켬</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-hud" class="screen">
+      <div class="shop-backdrop">
+        <div class="counter-desk"></div>
+      </div>
+
+      <div class="hud-top-row">
+        <div class="wrist-wallet-wrap">
+          <div class="slime-pay-card">
+            <div class="pay-card-top">
+              <span>SLIME PAY</span>
+              <span class="pay-day-pill">3일차</span>
+            </div>
+            <div class="pay-balance" id="hudMoney">$215</div>
+            <div class="pay-sub">알바생 지갑 · 상시 표시</div>
+          </div>
+          <div class="money-delta-pop" id="moneyDelta">+$12</div>
+        </div>
+
+        <div class="timer-board-wrap">
+          <div class="shop-timer-board">
+            <div class="flip-clock">
+              <span class="flip-digit" id="clockHour">17</span>
+              <span>:</span>
+              <span class="flip-digit" id="clockMin">42</span>
+            </div>
+            <div class="timer-meta">
+              <div class="timer-close-label">
+                <span>마감 18:00</span>
+                <span style="color:#FF5CA8;">영업 중</span>
+              </div>
+              <div class="timer-bar-bg">
+                <div class="timer-bar-fill" id="timerBarFill"></div>
+              </div>
+            </div>
+          </div>
+          <div class="sticky-clean-note" id="cleanSticky" onclick="cleanOneSpot()">
+            치울 곳 2군데! (클릭 · R)
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center-stage">
+        <div class="customer-avatar-card">
+          <div class="customer-face">🧢</div>
+          <div style="font-family:'Jua',sans-serif; font-size:15px;">단골 손님 #12</div>
+        </div>
+
+        <div class="speech-bubble-box">
+          <span class="speaker-tag">손님</span>
+          <div class="speech-text" id="customerSpeech">
+            불꽃 슬라임 팩 두 개랑 봉투 하나 주세요!
+          </div>
+          <div class="speech-dots">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <div class="order-slip">
+          <div class="order-slip-title">
+            <span>주문 #12</span>
+            <span style="color:#64748B;">클릭 체크</span>
+          </div>
+          <div class="order-item-line" onclick="this.classList.toggle('done')">
+            <span>☐ 불꽃 팩 x2</span>
+          </div>
+          <div class="order-item-line done" onclick="this.classList.toggle('done')">
+            <span>☑ 봉투 x1</span>
+          </div>
+          <div class="patience-label">기다림 게이지</div>
+          <div class="patience-bar">
+            <div class="patience-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-bottom-row">
+        <div class="pc-action-dock">
+          <button class="dock-btn" data-key="e" onclick="completeCheckout()">
+            <span class="keycap">E</span>
+            <span>🧾 계산 완료 (+$12)</span>
+          </button>
+          <button class="dock-btn" data-key="r" onclick="cleanOneSpot()">
+            <span class="keycap">R</span>
+            <span>🧹 청소</span>
+          </button>
+          <button class="dock-btn" onclick="triggerThiefToast()">
+            <span>🚨 도둑 경고</span>
+          </button>
+          <button class="dock-btn" data-key="Tab" onclick="switchScreen('binder')">
+            <span class="keycap">Tab</span>
+            <span>바인더·진열</span>
+          </button>
+          <button class="dock-btn" data-key="c" onclick="switchScreen('computer')">
+            <span class="keycap">C</span>
+            <span>집 컴퓨터</span>
+          </button>
+          <button class="dock-btn" data-key="Escape" onclick="togglePause(true)">
+            <span class="keycap">ESC</span>
+            <span>휴식</span>
+          </button>
+        </div>
+
+        <div class="toast-stack" id="toastStack">
+          <div class="world-toast toast-warn">
+            <div class="toast-icon">!</div>
+            <span>먼저 바코드를 찍어 주세요</span>
+          </div>
+          <div class="world-toast toast-ok">
+            <div class="toast-icon">✓</div>
+            <span>계산 완료 · 빠른 계산 보너스 +$2</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-computer" class="screen">
+      <div class="monitor-bezel">
+        <div class="os-desktop">
+          <div class="os-workspace">
+
+            <div class="os-window">
+              <div class="os-titlebar">
+                <span>슬라임마켓 — 오늘의 팩 &amp; 상점 용품</span>
+                <div class="os-win-controls">
+                  <span class="os-win-btn">_</span>
+                  <span class="os-win-btn">□</span>
+                  <span class="os-win-btn">×</span>
+                </div>
+              </div>
+              <div class="os-win-body">
+                <div class="market-filter-row">
+                  <div style="display:flex; gap:6px;">
+                    <span class="os-chip active" onclick="filterMarket('all', this)">전체 상품</span>
+                    <span class="os-chip" onclick="filterMarket('pack', this)">부스터 팩</span>
+                    <span class="os-chip" onclick="filterMarket('supply', this)">상점 용품</span>
+                  </div>
+                  <span style="font-size:12px; font-weight:700; color:#64748B;">클릭 담기 · <span class="keycap-light">Shift</span>+클릭 +5</span>
+                </div>
+
+                <div class="market-grid" id="marketGrid"></div>
+              </div>
+            </div>
+
+            <div class="os-right-col">
+              <div class="os-window" style="flex:1.25;">
+                <div class="os-titlebar">
+                  <span>발주 장바구니 · 배송 관리</span>
+                  <div class="os-win-controls">
+                    <span class="os-win-btn">_</span>
+                    <span class="os-win-btn">×</span>
+                  </div>
+                </div>
+                <div class="os-win-body">
+                  <div class="cart-list" id="cartList"></div>
+
+                  <div style="font-size:11px; font-weight:700; color:#94A3B8; margin-top:-4px;">
+                    줄 위에서 휠 ±1 · 우클릭 −1
+                  </div>
+                  <div class="cart-summary" id="cartSummary">
+                    <div style="display:flex; justify-content:space-between;">
+                      <span>총 발주 금액</span>
+                      <span id="cartTotal" style="color:#EC4899;">$0</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; color:#64748B;">
+                      <span>주문 후 예상 잔액</span>
+                      <span id="cartAfterBalance">$215</span>
+                    </div>
+                    <button class="c-btn c-btn-pink" style="width:100%; height:40px; font-size:16px; margin-top:4px;" data-key="Enter" onclick="submitOrder()">
+                      일괄 발주하기 <span class="keycap">Enter</span>
+                    </button>
+                    <div class="status-ribbon-row">
+                      <span class="ribbon-tag current" id="ribOrdered">주문함</span>
+                      <span class="ribbon-tag" id="ribArrived">도착</span>
+                      <span class="ribbon-tag" id="ribOpened">개봉함</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="os-window" style="flex:0.85;">
+                <div class="os-titlebar secondary">
+                  <span>카드 커뮤니티 · 오늘의 시세 예보</span>
+                  <div class="os-win-controls">
+                    <span class="os-win-btn">_</span>
+                    <span class="os-win-btn">×</span>
+                  </div>
+                </div>
+                <div class="os-win-body" style="gap:8px;">
+                  <div class="community-post">
+                    <strong>[예보]</strong> 내일 <strong>불꽃 슬라임</strong> 인기 급상승! 판매가 x1.5 적용 예정
+                  </div>
+                  <div class="community-post" style="border-left-color:#7C5CFA;">
+                    <strong>[자랑]</strong> 레전더리 킹슬라임 뽑았다 ㄷㄷ 진열대 올리니까 손님 줄 섬
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="os-taskbar">
+            <div class="os-task-left">
+              <span class="slime-os-start">SlimeOS</span>
+              <span class="os-task-item">슬라임마켓</span>
+              <span class="os-task-item">발주 장바구니</span>
+              <span class="os-task-item">카드 커뮤니티</span>
+            </div>
+            <div class="os-task-right">
+              보유 자금 <span id="osMoney">$215</span> · 21:30
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-binder" class="screen">
+
+      <div class="sales-clipboard">
+        <div class="clipboard-clip"></div>
+        <div class="clipboard-paper">
+          <div class="paper-header">
+            <h3>진열대 등록</h3>
+            <span style="display:flex; gap:8px; align-items:center;">
+              <span class="wallet-chip" id="binderMoney">$215</span>
+              <span style="font-weight:800; color:#64748B;" id="shelfCountLabel">2 / 4칸</span>
+            </span>
+          </div>
+
+          <div class="kbm-tip-strip" id="binderTip">
+            <span>카드 클릭 = 집기 → 칸 클릭 = 놓기</span>
+            <span>우클릭 · <span class="keycap-light">ESC</span> 내려놓기</span>
+          </div>
+
+          <div class="shelf-slots" id="shelfSlots"></div>
+
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:auto;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button class="c-btn c-btn-purple" style="height:42px; font-size:14.5px;" data-key="f" onclick="addSelectedToShelf()">
+                빈칸에 진열 <span class="keycap">F</span>
+              </button>
+              <button class="c-btn c-btn-cream" style="height:42px; font-size:14.5px;" data-key="x" onclick="quickSellSelected()">
+                바로 팔기 <span class="keycap-light">X</span>
+              </button>
+            </div>
+            <button class="c-btn c-btn-cream" id="bulkSellBtn" style="width:100%; height:38px; font-size:13.5px;" data-key="X" onclick="sellAllLowRarity()">
+              레어 이하 여유분 모두 팔기 <span class="keycap-light">Shift+X</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="binder-wrapper">
+        <div class="binder-cover">
+          <div class="binder-rings">
+            <div class="binder-ring"></div>
+            <div class="binder-ring"></div>
+            <div class="binder-ring"></div>
+          </div>
+
+          <div class="binder-page">
+            <div class="binder-header">
+              <div class="binder-title-group">
+                <h2 id="binderAttrTitle">전체 슬라임 도감</h2>
+                <span style="font-size:13px; font-weight:700; color:#64748B;" id="binderProgress">12 / 16 모음 · 진열 가능</span>
+              </div>
+
+              <div class="binder-controls">
+                <input type="text" class="binder-search" id="binderSearch" placeholder="/ 눌러 검색" oninput="renderBinder()">
+                <select class="binder-select" id="rarityFilter" onchange="renderBinder()">
+                  <option value="all">모든 등급</option>
+                  <option value="normal">◆ 일반</option>
+                  <option value="rare">◆◆ 레어</option>
+                  <option value="super">◆◆◆ 수퍼레어</option>
+                  <option value="epic">★★★★ 에픽</option>
+                  <option value="unique">★ 유니크</option>
+                </select>
+                <select class="binder-select" id="sortSelect" onchange="renderBinder()">
+                  <option value="id">도감 번호순</option>
+                  <option value="rarity">등급 높은순</option>
+                  <option value="price">판매가 높은순</option>
+                  <option value="count">보유 수량순</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="binder-grid" id="binderGrid"></div>
+          </div>
+        </div>
+
+        <div class="binder-index-tabs">
+          <button class="index-tab active" data-attr="all" style="background:#E2E8F0;" onclick="setBinderAttr('all', this)">전체</button>
+          <button class="index-tab" data-attr="fire" style="background:#FB923C;" onclick="setBinderAttr('fire', this)">불꽃</button>
+          <button class="index-tab" data-attr="water" style="background:#7DD3FC;" onclick="setBinderAttr('water', this)">물</button>
+          <button class="index-tab" data-attr="grass" style="background:#86EFAC;" onclick="setBinderAttr('grass', this)">풀</button>
+          <button class="index-tab" data-attr="elec" style="background:#FDE047;" onclick="setBinderAttr('elec', this)">전기</button>
+          <div style="font-size:11px; font-weight:800; color:var(--text-muted); text-align:center; margin-top:2px;">
+            <span class="keycap">[</span> <span class="keycap">]</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <div class="pause-overlay" id="pauseOverlay" onclick="if(event.target===this) togglePause(false)">
+      <div class="pause-clipboard">
+        <div class="clipboard-clip"></div>
+        <div class="clipboard-paper" style="gap:12px;">
+          <div class="paper-header">
+            <h3>잠깐 쉬는 중</h3>
+            <span style="font-family:'Jua',sans-serif; color:#64748B;">3일차 17:42</span>
+          </div>
+          <button class="c-btn c-btn-pink" style="width:100%; height:48px; font-size:20px;" onclick="togglePause(false)">
+            이어서 하기
+          </button>
+          <button class="c-btn c-btn-purple" style="width:100%; height:42px; font-size:16px;" onclick="togglePause(false); switchScreen('title');">
+            가게 입간판(타이틀)으로
+          </button>
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+            <button class="c-btn c-btn-cream" style="height:36px; font-size:13px;" onclick="toggleOption(this,'음악')">음악 켬</button>
+            <button class="c-btn c-btn-cream" style="height:36px; font-size:13px;" onclick="toggleOption(this,'효과음')">효과음 켬</button>
+            <button class="c-btn c-btn-cream" style="height:36px; font-size:13px;" onclick="togglePause(false); toggleGuide(true);">조작 안내</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="global-toast" id="globalToast"></div>
+
+    <div class="guide-overlay" id="guideOverlay" onclick="if(event.target===this) toggleGuide(false)">
+      <div class="guide-board">
+        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+          <h3>키보드 · 마우스 조작 안내</h3>
+          <span style="font-size:12px; font-weight:700; color:#64748B;"><span class="keycap-light">H</span> 또는 <span class="keycap-light">ESC</span>로 닫기</span>
+        </div>
+        <div style="font-size:13px; font-weight:700; color:#64748B;">
+          원칙: <strong style="color:#231C30;">집기 · 쓰기 · 놓기는 좌클릭 또는 E 하나로.</strong> 취소 · 내려놓기는 우클릭 또는 ESC. 길게 끌지 않아도 모든 일이 됩니다.
+        </div>
+        <div class="guide-grid">
+          <div class="guide-sec">
+            <h4>어디서나</h4>
+            <div class="guide-row"><span><span class="keycap-light">좌클릭</span> / <span class="keycap-light">E</span></span><span>집기 · 쓰기 · 놓기</span></div>
+            <div class="guide-row"><span><span class="keycap-light">우클릭</span> / <span class="keycap-light">ESC</span></span><span>내려놓기 · 취소 (든 게 없으면 휴식)</span></div>
+            <div class="guide-row"><span><span class="keycap-light">Tab</span></span><span>바인더 열기 / 닫기</span></div>
+            <div class="guide-row"><span><span class="keycap-light">C</span></span><span>집 컴퓨터 열기 / 닫기</span></div>
+            <div class="guide-row"><span><span class="keycap-light">1</span>~<span class="keycap-light">4</span></span><span>화면 이동 (시안용)</span></div>
+            <div class="guide-row"><span>글자 입력 중</span><span>단축키 꺼짐 · Enter/ESC로 빠져나옴</span></div>
+          </div>
+          <div class="guide-sec">
+            <h4>영업 중</h4>
+            <div class="guide-row"><span><span class="keycap-light">E</span></span><span>계산 완료</span></div>
+            <div class="guide-row"><span><span class="keycap-light">R</span> / 메모 클릭</span><span>청소 한 곳</span></div>
+            <div class="guide-row"><span>주문서 줄 클릭</span><span>챙긴 물건 체크</span></div>
+          </div>
+          <div class="guide-sec">
+            <h4>바인더 · 진열</h4>
+            <div class="guide-row"><span>카드 클릭</span><span>집기 (마우스 옆에 카드가 따라옴)</span></div>
+            <div class="guide-row"><span>진열 칸 클릭</span><span>든 카드 놓기 · 찬 칸이면 바꿔 끼우기</span></div>
+            <div class="guide-row"><span>든 게 없이 찬 칸 클릭</span><span>그 칸 들기 → 다른 칸 클릭 = 자리 바꾸기</span></div>
+            <div class="guide-row"><span>칸 우클릭</span><span>진열 해제</span></div>
+            <div class="guide-row"><span><span class="keycap-light">F</span></span><span>고른 카드를 첫 빈칸에</span></div>
+            <div class="guide-row"><span><span class="keycap-light">X</span></span><span>고른 카드 1장 바로 팔기</span></div>
+            <div class="guide-row"><span><span class="keycap-light">Shift+X</span></span><span>여유분 일괄 판매 (두 번 눌러 확정)</span></div>
+            <div class="guide-row"><span><span class="keycap-light">←↑↓→</span></span><span>카드 고르기</span></div>
+            <div class="guide-row"><span><span class="keycap-light">[</span> <span class="keycap-light">]</span></span><span>속성 탭 넘기기</span></div>
+            <div class="guide-row"><span><span class="keycap-light">/</span></span><span>검색 칸으로</span></div>
+          </div>
+          <div class="guide-sec">
+            <h4>집 컴퓨터</h4>
+            <div class="guide-row"><span>담기 클릭</span><span>1개 담기</span></div>
+            <div class="guide-row"><span><span class="keycap-light">Shift</span>+클릭 / +5</span><span>5개 담기</span></div>
+            <div class="guide-row"><span>장바구니 줄 위 휠</span><span>수량 ±1</span></div>
+            <div class="guide-row"><span>장바구니 줄 우클릭</span><span>수량 −1</span></div>
+            <div class="guide-row"><span><span class="keycap-light">Enter</span></span><span>일괄 발주</span></div>
+          </div>
+        </div>
+        <div class="guide-note">
+          <strong>드래그는?</strong> 위쪽 <strong>「드래그 보조」</strong> 버튼으로 비교해 볼 수 있습니다.
+          켬(B안, 추천) = 클릭으로 다 되고, 익숙한 사람은 카드를 칸으로 끌어 놓아도 됨.
+          끔(A안) = 드래그 완전 제거. 게임 안 3D에서는 팩 뜯기 · 소품 정리처럼 짧고 재미있는 동작에만 드래그를 남기는 쪽을 추천합니다.
+        </div>
+      </div>
+    </div>
+
+    <div class="held-ghost" id="heldGhost"></div>
+
+  </div>
+
+  <div class="proto-foot">
+    <span class="foot-label" id="footLabel">타이틀</span>
+    <span class="foot-keys" id="footKeys"></span>
+  </div>
+
+
+<script>
+  // ───────── 상태 ─────────
+  let money = 215;
+  let cleanSpots = 2;
+  let allowDrag = true;          // B안(추천): 드래그는 보조 지름길로만 남김. 끄면 A안(드래그 완전 제거)
+  let currentScreen = 'title';
+  let lastPlayScreen = 'hud';    // Tab/C로 닫을 때 돌아갈 화면
+
+  // 손에 든 것 — 좌클릭/E로 집고, 칸 클릭/E로 놓고, 우클릭/ESC로 내려놓음
+  // { source: 'binder', cardId } | { source: 'shelf', slotIndex } | null
+  let held = null;
+  let hoveredSlot = null;
+  let bulkConfirmTimer = null;
+  let lastCartAddId = null;
+
+  const marketProducts = [
+    { id: 'p_fire', name: '불꽃 팩', category: 'pack', price: 10, desc: '불꽃 속성 확률 UP', color: '#FB923C', icon: '🔥' },
+    { id: 'p_water', name: '물방울 팩', category: 'pack', price: 10, desc: '물 속성 확률 UP', color: '#7DD3FC', icon: '💧' },
+    { id: 'p_grass', name: '새싹 팩', category: 'pack', price: 10, desc: '풀 속성 확률 UP', color: '#86EFAC', icon: '🌿' },
+    { id: 'p_elec', name: '번개 스페셜 팩', category: 'pack', price: 18, desc: '레어 이상 1장 보장', color: '#FDE047', icon: '⚡' },
+    { id: 's_bag', name: '카드 쇼핑봉투 x10', category: 'supply', price: 5, desc: '계산대 포장용 소모품', color: '#E2E8F0', icon: '🛍️' },
+    { id: 's_sleeve', name: '고급 탑로더 x5', category: 'supply', price: 12, desc: '진열 카드 판매가 +10%', color: '#DDD6FE', icon: '🛡️' },
+  ];
+
+  let cart = [
+    { id: 'p_fire', name: '불꽃 팩', price: 10, qty: 2 },
+    { id: 's_bag', name: '카드 쇼핑봉투 x10', price: 5, qty: 1 },
+  ];
+
+  const rarityOrder = { normal: 1, rare: 2, super: 3, epic: 4, unique: 5 };
+  const rarityMeta = {
+    normal: { label: '◆ 일반', color: '#94A3B8' },
+    rare: { label: '◆◆ 레어', color: '#38BDF8' },
+    super: { label: '◆◆◆ 수퍼레어', color: '#C084FC' },
+    epic: { label: '★★★★ 에픽', color: '#FB7185' },
+    unique: { label: '★ 유니크', color: '#FACC15' },
+  };
+
+  // owned = 도감에 모은 적 있음, count = 지금 가진 장수 (0이면 품절로 흐리게)
+  const cards = [
+    { id: 1, name: '꼬마 불꽃 슬라임', attr: 'fire', rarity: 'normal', price: 6, count: 4, owned: true, popular: true, emoji: '🔥', bg: '#7C2D12' },
+    { id: 2, name: '화염 뿔 슬라임', attr: 'fire', rarity: 'rare', price: 14, count: 2, owned: true, popular: true, emoji: '🌋', bg: '#991B1B' },
+    { id: 3, name: '마그마 군주 슬라임', attr: 'fire', rarity: 'unique', price: 55, count: 1, owned: true, popular: true, emoji: '👑', bg: '#7F1D1D' },
+    { id: 4, name: '불씨 요정 슬라임', attr: 'fire', rarity: 'epic', price: 32, count: 0, owned: false, popular: false, emoji: '🔥', bg: '#451A03' },
+
+    { id: 5, name: '물방울 슬라임', attr: 'water', rarity: 'super', price: 24, count: 2, owned: true, popular: false, emoji: '💧', bg: '#1E3A8A' },
+    { id: 6, name: '거품 모자 슬라임', attr: 'water', rarity: 'normal', price: 5, count: 5, owned: true, popular: false, emoji: '🫧', bg: '#0C4A6E' },
+    { id: 7, name: '심해 산호 슬라임', attr: 'water', rarity: 'epic', price: 34, count: 1, owned: true, popular: false, emoji: '🐚', bg: '#172554' },
+    { id: 8, name: '해일 수호자 슬라임', attr: 'water', rarity: 'unique', price: 58, count: 0, owned: false, popular: false, emoji: '🌊', bg: '#1E1B4B' },
+
+    { id: 9, name: '새싹 슬라임', attr: 'grass', rarity: 'rare', price: 9, count: 3, owned: true, popular: true, emoji: '🌱', bg: '#14532D' },
+    { id: 10, name: '이끼 곰팡 슬라임', attr: 'grass', rarity: 'normal', price: 5, count: 3, owned: true, popular: false, emoji: '🍄', bg: '#1E3A2F' },
+    { id: 11, name: '숲속 꽃왕관 슬라임', attr: 'grass', rarity: 'super', price: 22, count: 1, owned: true, popular: false, emoji: '🌻', bg: '#064E3B' },
+    { id: 12, name: '세계수 정령 슬라임', attr: 'grass', rarity: 'epic', price: 36, count: 0, owned: false, popular: false, emoji: '🌳', bg: '#022C22' },
+
+    { id: 13, name: '찌릿 건전지 슬라임', attr: 'elec', rarity: 'normal', price: 7, count: 2, owned: true, popular: false, emoji: '🔋', bg: '#713F12' },
+    { id: 14, name: '스파크 구름 슬라임', attr: 'elec', rarity: 'rare', price: 15, count: 2, owned: true, popular: false, emoji: '⚡', bg: '#854D0E' },
+    { id: 15, name: '플라즈마 기사 슬라임', attr: 'elec', rarity: 'epic', price: 38, count: 1, owned: true, popular: false, emoji: '⚔️', bg: '#422006' },
+    { id: 16, name: '천둥 제왕 슬라임', attr: 'elec', rarity: 'unique', price: 62, count: 0, owned: false, popular: false, emoji: '🌩️', bg: '#3F2E00' },
+  ];
+
+  const SHELF_SIZE = 4;
+  let shelf = [5, 9, null, null];   // 칸 번호 그대로 (빈칸 = null)
+  let selectedCardId = 5;
+  let currentBinderAttr = 'all';
+  let binderPage = [];              // 지금 바인더에 보이는 카드 (방향키 이동용)
+  let dragPayload = null;
+
+  const ATTR_ORDER = ['all', 'fire', 'water', 'grass', 'elec'];
+  const ATTR_NAMES = { all: '전체 슬라임 도감', fire: '불꽃 슬라임', water: '물 슬라임', grass: '풀 슬라임', elec: '전기 슬라임' };
+
+  const k = (s) => `<span class="keycap">${s}</span>`;
+  const FOOT = {
+    title:    { label: '타이틀', keys: [`${k('Enter')} 출근`, `${k('C')} 집 컴퓨터`, `${k('H')} 조작 안내`] },
+    hud:      { label: '영업 중', keys: [`${k('E')} 계산`, `${k('R')} 청소`, `${k('Tab')} 바인더`, `${k('C')} 집 컴퓨터`, `${k('ESC')} 휴식`] },
+    computer: { label: '집 컴퓨터', keys: [`클릭 담기`, `${k('Shift')}+클릭 +5`, `휠 · 우클릭 수량`, `${k('Enter')} 발주`, `${k('C')} 닫기`] },
+    binder:   { label: '바인더', keys: [`클릭 집기 → 칸 클릭 놓기`, `${k('E')} 집기/놓기`, `${k('F')} 빈칸에`, `${k('X')} 팔기`, `${k('←↑↓→')} 고르기`, `${k('[')}${k(']')} 속성`, `${k('/')} 검색`, `${k('Tab')} 닫기`] },
+  };
+
+  // ───────── 공통 피드백 ─────────
+  function cardById(id) { return cards.find(c => c.id === id); }
+  function onShelfCount(id) { return shelf.filter(s => s === id).length; }
+  function shelfFilled() { return shelf.filter(s => s !== null).length; }
+
+  function flashKey(name) {
+    document.querySelectorAll(`[data-key="${name}"]`).forEach(el => {
+      if (el.offsetParent === null) return; // 안 보이는 버튼은 건너뜀
+      el.classList.add('key-flash');
+      setTimeout(() => el.classList.remove('key-flash'), 160);
+    });
+  }
+
+  function retrigger(el, cls) {
+    if (!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  function makeToast(type, message) {
+    const toast = document.createElement('div');
+    toast.className = `world-toast ${type === 'warn' ? 'toast-warn' : 'toast-ok'}`;
+    toast.innerHTML = `<div class="toast-icon">${type === 'warn' ? '!' : '✓'}</div><span>${message}</span>`;
+    return toast;
+  }
+
+  // 영업 HUD에서는 원래 토스트 줄에, 다른 화면에서는 아래 가운데에 잠깐 띄움
+  function notify(type, message) {
+    if (currentScreen === 'hud') { addWorldToast(type, message); return; }
+    const layer = document.getElementById('globalToast');
+    const toast = makeToast(type, message);
+    layer.appendChild(toast);
+    while (layer.children.length > 2) layer.removeChild(layer.firstChild);
+    setTimeout(() => toast.remove(), 1800);
+  }
+
+  function addWorldToast(type, message) {
+    const stack = document.getElementById('toastStack');
+    stack.appendChild(makeToast(type, message));
+    while (stack.children.length > 3) stack.removeChild(stack.firstChild);
+  }
+
+  function syncMoneyUI(delta = 0) {
+    ['titleMoney', 'hudMoney', 'osMoney', 'binderMoney'].forEach(id => {
+      document.getElementById(id).textContent = `$${money}`;
+    });
+    if (delta !== 0) {
+      const pop = document.getElementById('moneyDelta');
+      pop.textContent = delta > 0 ? `+$${delta}` : `-$${Math.abs(delta)}`;
+      pop.style.color = delta > 0 ? '#4ADE80' : '#FB7185';
+      pop.classList.add('show');
+      setTimeout(() => pop.classList.remove('show'), 1400);
+
+      const chip = document.getElementById('binderMoney');
+      chip.classList.add('bump');
+      setTimeout(() => chip.classList.remove('bump'), 180);
+    }
+    renderCart();
+  }
+
+  // ───────── 화면 · 메뉴 ─────────
+  function switchScreen(name) {
+    if (name !== 'binder') dropHeld(true);
+    if (name === 'hud' || name === 'title') lastPlayScreen = name;
+    currentScreen = name;
+
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.proto-tab[data-screen]').forEach(el => el.classList.remove('active'));
+    document.getElementById(`screen-${name}`).classList.add('active');
+    const tab = document.querySelector(`.proto-tab[data-screen="${name}"]`);
+    if (tab) tab.classList.add('active');
+
+    document.getElementById('footLabel').textContent = FOOT[name].label;
+    document.getElementById('footKeys').innerHTML = FOOT[name].keys.map(s => `<span>${s}</span>`).join('');
+  }
+
+  // Tab · C는 여닫기: 이미 그 화면이면 하던 곳으로 돌아감
+  function toggleScreen(name) {
+    switchScreen(currentScreen === name ? lastPlayScreen : name);
+  }
+
+  function toggleOpenSign(el) {
+    const txt = document.getElementById('openSignText');
+    const dot = el.querySelector('.open-dot');
+    const open = txt.textContent !== 'OPEN';
+    txt.textContent = open ? 'OPEN' : 'CLOSED';
+    dot.style.background = open ? '#10B981' : '#EF4444';
+    dot.style.boxShadow = `0 0 8px ${open ? '#10B981' : '#EF4444'}`;
+  }
+
+  function toggleOption(btn, label) {
+    const isOn = btn.textContent.includes('켬');
+    btn.textContent = `${label} ${isOn ? '끔' : '켬'}`;
+  }
+
+  function togglePause(show) {
+    document.getElementById('pauseOverlay').classList.toggle('show', show);
+  }
+
+  function toggleGuide(show) {
+    const el = document.getElementById('guideOverlay');
+    el.classList.toggle('show', show === undefined ? !el.classList.contains('show') : show);
+  }
+
+  function toggleDrag() {
+    allowDrag = !allowDrag;
+    document.getElementById('dragToggle').textContent = `드래그 보조: ${allowDrag ? '켬' : '끔'}`;
+    notify('ok', allowDrag ? 'B안: 클릭이 기본, 드래그도 됨' : 'A안: 드래그 없이 클릭 · 단축키만');
+    renderShelf();
+    renderBinder();
+  }
+
+  // ───────── 영업 HUD ─────────
+  function completeCheckout() {
+    money += 12;
+    syncMoneyUI(12);
+    document.getElementById('customerSpeech').textContent = '감사합니다! 다음 손님 대기 중...';
+    addWorldToast('ok', '계산 완료 · +$12');
+  }
+
+  function triggerThiefToast() {
+    addWorldToast('warn', '경고! 진열대 근처에 수상한 손님이 있어요!');
+  }
+
+  function cleanOneSpot() {
+    const sticky = document.getElementById('cleanSticky');
+    if (cleanSpots <= 0) { addWorldToast('ok', '이미 깨끗해요'); return; }
+    cleanSpots--;
+    retrigger(sticky, 'pulse');
+    if (cleanSpots === 0) {
+      sticky.textContent = '매장 청결 완벽! ✨';
+      sticky.style.background = '#86EFAC';
+      addWorldToast('ok', '바닥 청소 완료 · 마감 보너스 확보!');
+    } else {
+      sticky.textContent = `치울 곳 ${cleanSpots}군데! (클릭 · R)`;
+    }
+  }
+
+  // ───────── 집 컴퓨터 ─────────
+  function renderMarket(filter = 'all') {
+    const grid = document.getElementById('marketGrid');
+    const list = filter === 'all' ? marketProducts : marketProducts.filter(p => p.category === filter);
+    grid.innerHTML = list.map(item => `
+      <div class="pack-item-card">
+        <div class="pack-art" style="background:${item.color};">${item.icon}</div>
+        <div class="pack-name">${item.name}</div>
+        <div class="pack-desc">${item.desc}</div>
+        <div class="pack-buy-row">
+          <button class="c-btn c-btn-pink" onclick="addToCart('${item.id}', event.shiftKey ? 5 : 1)" title="Shift+클릭 = 5개">$${item.price} 담기</button>
+          <button class="c-btn c-btn-purple" style="max-width:44px;" onclick="addToCart('${item.id}', 5)">+5</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function filterMarket(cat, el) {
+    document.querySelectorAll('.os-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    renderMarket(cat);
+  }
+
+  function addToCart(id, amount) {
+    const prod = marketProducts.find(p => p.id === id);
+    const existing = cart.find(c => c.id === id);
+    if (existing) existing.qty += amount;
+    else cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: amount });
+    lastCartAddId = id;
+    renderCart();
+    notify('ok', `${prod.name} +${amount} 담음`);
+  }
+
+  function changeCartQty(id, delta) {
+    const idx = cart.findIndex(c => c.id === id);
+    if (idx === -1) return;
+    cart[idx].qty += delta;
+    lastCartAddId = id;
+    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+    renderCart();
+  }
+
+  function renderCart() {
+    const listEl = document.getElementById('cartList');
+    if (cart.length === 0) {
+      listEl.innerHTML = `<div style="text-align:center; color:#94A3B8; padding:24px 0; font-size:13px;">장바구니가 비어 있습니다.</div>`;
+    } else {
+      listEl.innerHTML = cart.map(item => `
+        <div class="cart-row ${item.id === lastCartAddId ? 'pulse' : ''}"
+             oncontextmenu="event.preventDefault(); changeCartQty('${item.id}', -1)"
+             onwheel="event.preventDefault(); changeCartQty('${item.id}', event.deltaY < 0 ? 1 : -1)">
+          <span>${item.name} <small style="color:#64748B;">($${item.price})</small></span>
+          <div class="qty-ctrl">
+            <button onclick="changeCartQty('${item.id}', -1)">-</button>
+            <span>${item.qty}</span>
+            <button onclick="changeCartQty('${item.id}', 1)">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    lastCartAddId = null;
+
+    const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const after = money - total;
+    document.getElementById('cartTotal').textContent = `$${total}`;
+    const afterEl = document.getElementById('cartAfterBalance');
+    afterEl.textContent = after >= 0 ? `$${after}` : `잔액 부족 (-$${Math.abs(after)})`;
+    afterEl.style.color = after >= 0 ? '#16A34A' : '#DC2626';
+  }
+
+  function submitOrder() {
+    const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+    if (total === 0) { notify('warn', '장바구니가 비어 있어요'); return; }
+    if (money < total) {
+      retrigger(document.getElementById('cartSummary'), 'shake');
+      notify('warn', `잔액이 $${total - money} 모자라요`);
+      return;
+    }
+    money -= total;
+    cart = [];
+    syncMoneyUI(-total);
+    notify('ok', `발주 완료 · -$${total}`);
+
+    const steps = ['ribOrdered', 'ribArrived', 'ribOpened'];
+    const setStep = (i) => steps.forEach((id, j) => document.getElementById(id).classList.toggle('current', i === j));
+    setStep(0);
+    setTimeout(() => setStep(1), 900);
+    setTimeout(() => setStep(2), 1800);
+  }
+
+  // ───────── 바인더 · 진열대: 집기 → 놓기 ─────────
+  function sellableCount(c) { return c.count - onShelfCount(c.id); }
+
+  function holdBinderCard(id) {
+    const c = cardById(id);
+    if (!c || !c.owned) return;
+    selectedCardId = id;
+    if (held && held.source === 'binder' && held.cardId === id) { dropHeld(); return; } // 같은 카드 다시 클릭 = 내려놓기
+    if (sellableCount(c) <= 0) {
+      notify('warn', c.count === 0 ? '품절된 카드예요' : '남은 장이 모두 진열 중이에요');
+      held = null;
+      refreshHeld();
+      return;
+    }
+    held = { source: 'binder', cardId: id };
+    refreshHeld();
+  }
+
+  function dropHeld(silent) {
+    if (!held) return false;
+    held = null;
+    refreshHeld();
+    if (!silent) notify('ok', '내려놓았어요');
+    return true;
+  }
+
+  function refreshHeld() {
+    const ghost = document.getElementById('heldGhost');
+    const slots = document.getElementById('shelfSlots');
+    let c = null;
+    if (held) c = held.source === 'binder' ? cardById(held.cardId) : cardById(shelf[held.slotIndex]);
+    if (c) {
+      ghost.style.background = c.bg;
+      ghost.style.borderColor = rarityMeta[c.rarity].color;
+      ghost.textContent = c.emoji;
+    }
+    ghost.classList.toggle('show', !!c);
+    slots.classList.toggle('awaiting', !!held);
+    document.getElementById('binderTip').firstElementChild.textContent =
+      !held ? '카드 클릭 = 집기 → 칸 클릭 = 놓기'
+      : held.source === 'binder' ? `「${c.name}」 드는 중 · 놓을 칸 클릭`
+      : `${held.slotIndex + 1}번 칸 드는 중 · 바꿀 칸 클릭`;
+    renderShelf();
+    renderBinder();
+  }
+
+  // 칸 클릭(또는 칸 위에서 E)
+  function onSlotClick(i) {
+    if (held && held.source === 'binder') {
+      placeCardAtSlot(held.cardId, i);
+      return;
+    }
+    if (held && held.source === 'shelf') {
+      const from = held.slotIndex;
+      held = null;
+      if (from !== i) {
+        [shelf[from], shelf[i]] = [shelf[i], shelf[from]];
+        notify('ok', `${from + 1}번 ↔ ${i + 1}번 칸 바꿈`);
+      }
+      refreshHeld();
+      pulseSlot(i);
+      return;
+    }
+    if (shelf[i] !== null) {            // 든 게 없으면 찬 칸을 들기
+      held = { source: 'shelf', slotIndex: i };
+      refreshHeld();
+    } else if (selectedCardId) {        // 빈칸 클릭 = 고른 카드 놓기
+      placeCardAtSlot(selectedCardId, i);
+    }
+  }
+
+  function placeCardAtSlot(cardId, i) {
+    const c = cardById(cardId);
+    if (!c || !c.owned) return;
+    if (shelf[i] === cardId) { held = null; refreshHeld(); return; } // 같은 칸에 같은 카드: 그대로
+    if (sellableCount(c) <= 0) {
+      notify('warn', c.count === 0 ? '품절된 카드예요' : '남은 장이 모두 진열 중이에요');
+      held = null;
+      refreshHeld();
+      return;
+    }
+    const old = shelf[i];
+    shelf[i] = cardId;
+    held = null;
+    refreshHeld();
+    pulseSlot(i);
+    notify('ok', old ? `${i + 1}번 칸 교체 · ${c.name}` : `${i + 1}번 칸에 진열 · ${c.name}`);
+  }
+
+  function pulseSlot(i) {
+    retrigger(document.querySelector(`.shelf-slot-row[data-slot="${i}"]`), 'pulse');
+  }
+
+  function removeFromShelf(i) {
+    if (shelf[i] === null) return;
+    const c = cardById(shelf[i]);
+    shelf[i] = null;
+    if (held && held.source === 'shelf') held = null;
+    refreshHeld();
+    notify('ok', `진열 해제 · ${c.name}`);
+  }
+
+  // F: 고른 카드를 첫 빈칸에
+  function addSelectedToShelf() {
+    const c = cardById(selectedCardId);
+    if (!c || !c.owned) { notify('warn', '먼저 카드를 골라 주세요'); return; }
+    const empty = shelf.indexOf(null);
+    if (empty === -1) {
+      retrigger(document.getElementById('shelfCountLabel'), 'shake');
+      notify('warn', '진열대 4칸이 모두 찼어요 · 칸을 우클릭해 비우세요');
+      return;
+    }
+    placeCardAtSlot(c.id, empty);
+  }
+
+  function sellPrice(c) { return Math.max(1, Math.round(c.price * 0.6)); }
+
+  // X: 고른 카드 1장 바로 팔기 (진열 중인 장은 지킴)
+  function quickSellSelected() {
+    const c = cardById(selectedCardId);
+    if (!c || !c.owned) { notify('warn', '먼저 카드를 골라 주세요'); return; }
+    if (sellableCount(c) <= 0) {
+      notify('warn', c.count === 0 ? '품절된 카드예요' : '진열 중인 장은 못 팔아요 · 먼저 진열 해제');
+      return;
+    }
+    const gain = sellPrice(c);
+    c.count--;
+    money += gain;
+    if (held && held.source === 'binder' && held.cardId === c.id && sellableCount(c) <= 0) held = null;
+    syncMoneyUI(gain);
+    refreshHeld();
+    retrigger(document.querySelector(`.card-sleeve[data-id="${c.id}"]`), 'pulse');
+    notify('ok', `${c.name} 1장 판매 · +$${gain}`);
+  }
+
+  // Shift+X / 버튼: 한 번 누르면 미리보기, 3초 안에 한 번 더 누르면 판매
+  function bulkSellPlan() {
+    let qty = 0, gain = 0;
+    const plan = [];
+    cards.forEach(c => {
+      if (!(c.rarity === 'normal' || c.rarity === 'rare')) return;
+      const keep = Math.max(1, onShelfCount(c.id)); // 1장 + 진열 중인 장은 남김
+      const sell = c.count - keep;
+      if (sell > 0) { plan.push([c, sell]); qty += sell; gain += sell * sellPrice(c); }
+    });
+    return { plan, qty, gain };
+  }
+
+  function sellAllLowRarity() {
+    const btn = document.getElementById('bulkSellBtn');
+    const { plan, qty, gain } = bulkSellPlan();
+    if (qty === 0) { notify('warn', '팔 여유분이 없어요'); return; }
+
+    if (!bulkConfirmTimer) {
+      btn.classList.add('bulk-confirm');
+      btn.innerHTML = `${qty}장 · +$${gain} 팔까요? 한 번 더 <span class="keycap-light">Shift+X</span>`;
+      bulkConfirmTimer = setTimeout(resetBulkBtn, 3000);
+      return;
+    }
+    resetBulkBtn();
+    plan.forEach(([c, sell]) => { c.count -= sell; });
+    money += gain;
+    syncMoneyUI(gain);
+    refreshHeld();
+    notify('ok', `여유분 ${qty}장 판매 · +$${gain}`);
+  }
+
+  function resetBulkBtn() {
+    clearTimeout(bulkConfirmTimer);
+    bulkConfirmTimer = null;
+    const btn = document.getElementById('bulkSellBtn');
+    btn.classList.remove('bulk-confirm');
+    btn.innerHTML = `레어 이하 여유분 모두 팔기 <span class="keycap-light">Shift+X</span>`;
+  }
+
+  function renderShelf() {
+    const container = document.getElementById('shelfSlots');
+    document.getElementById('shelfCountLabel').textContent = `${shelfFilled()} / ${SHELF_SIZE}칸`;
+
+    container.innerHTML = shelf.map((cardId, i) => {
+      const common = `data-slot="${i}"
+        onclick="onSlotClick(${i})"
+        oncontextmenu="event.preventDefault(); event.stopPropagation(); ${cardId ? `removeFromShelf(${i})` : 'dropHeld()'}"
+        onmouseenter="hoveredSlot=${i}" onmouseleave="hoveredSlot=null"
+        ondragover="onSlotDragOver(event)" ondragleave="onSlotDragLeave(event)" ondrop="onSlotDrop(event, ${i})"`;
+      if (!cardId) {
+        return `<div class="shelf-slot-row empty" ${common}>+ ${i + 1}번 빈칸 (클릭 · F)</div>`;
+      }
+      const c = cardById(cardId);
+      const r = rarityMeta[c.rarity];
+      const lifted = held && held.source === 'shelf' && held.slotIndex === i;
+      return `
+        <div class="shelf-slot-row ${lifted ? 'lifted' : ''}" ${common}
+             draggable="${allowDrag}" ondragstart="onShelfDragStart(event, ${i})">
+          <div style="display:flex; align-items:center; gap:9px;">
+            <div class="mini-card-thumb" style="background:${c.bg}; border-color:${r.color};">${c.emoji}</div>
+            <div>
+              <div style="font-weight:800; font-size:14px;">${c.name}</div>
+              <div style="font-size:11px; color:#64748B;">
+                ${r.label} ${c.popular ? '<span class="popular-badge">· 오늘 인기 x1.5</span>' : ''}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <div class="price-tag-sticker">$${c.popular ? Math.round(c.price * 1.5) : c.price}</div>
+            <button onclick="event.stopPropagation(); removeFromShelf(${i})" style="border:none; background:none; color:#94A3B8; font-weight:800; cursor:pointer;" title="진열 해제 (칸 우클릭)">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // ── 드래그(보조 지름길). 끄면 A안 비교 ──
+  function onBinderCardDragStart(event, cardId) {
+    if (!allowDrag) { event.preventDefault(); return; }
+    held = null;
+    dragPayload = { source: 'binder', cardId };
+    selectedCardId = cardId;
+    event.dataTransfer.effectAllowed = 'copyMove';
+    document.getElementById('shelfSlots').classList.add('awaiting');
+  }
+
+  function onShelfDragStart(event, slotIndex) {
+    if (!allowDrag) { event.preventDefault(); return; }
+    held = null;
+    dragPayload = { source: 'shelf', slotIndex };
+    event.dataTransfer.effectAllowed = 'move';
+  }
+
+  function onSlotDragOver(event) {
+    if (!dragPayload) return;
+    event.preventDefault();
+    event.currentTarget.classList.add('drag-over');
+  }
+
+  function onSlotDragLeave(event) {
+    event.currentTarget.classList.remove('drag-over');
+  }
+
+  function onSlotDrop(event, i) {
+    event.preventDefault();
+    event.currentTarget.classList.remove('drag-over');
+    if (!dragPayload) return;
+    if (dragPayload.source === 'binder') {
+      placeCardAtSlot(dragPayload.cardId, i);
+    } else {
+      held = { source: 'shelf', slotIndex: dragPayload.slotIndex };
+      onSlotClick(i);
+    }
+    dragPayload = null;
+  }
+
+  document.addEventListener('dragend', () => {
+    dragPayload = null;
+    document.getElementById('shelfSlots').classList.toggle('awaiting', !!held);
+  });
+
+  function setBinderAttr(attr, tabEl) {
+    currentBinderAttr = attr;
+    document.querySelectorAll('.index-tab').forEach(t => t.classList.remove('active'));
+    (tabEl || document.querySelector(`.index-tab[data-attr="${attr}"]`)).classList.add('active');
+    document.getElementById('binderAttrTitle').textContent = ATTR_NAMES[attr];
+    renderBinder();
+  }
+
+  function cycleBinderAttr(dir) {
+    const i = ATTR_ORDER.indexOf(currentBinderAttr);
+    setBinderAttr(ATTR_ORDER[(i + dir + ATTR_ORDER.length) % ATTR_ORDER.length]);
+  }
+
+  function renderBinder() {
+    const keyword = document.getElementById('binderSearch').value.trim();
+    const rarity = document.getElementById('rarityFilter').value;
+    const sortBy = document.getElementById('sortSelect').value;
+
+    const filtered = cards.filter(c => {
+      if (currentBinderAttr !== 'all' && c.attr !== currentBinderAttr) return false;
+      if (rarity !== 'all' && c.rarity !== rarity) return false;
+      if (keyword && !c.name.includes(keyword)) return false;
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      if (sortBy === 'rarity') return rarityOrder[b.rarity] - rarityOrder[a.rarity];
+      if (sortBy === 'price') return b.price - a.price;
+      if (sortBy === 'count') return b.count - a.count;
+      return a.id - b.id;
+    });
+
+    const ownedTotal = cards.filter(c => c.owned).length;
+    document.getElementById('binderProgress').textContent = `${ownedTotal} / ${cards.length} 모음 · 진열 가능`;
+
+    binderPage = filtered.slice(0, 8);
+    document.getElementById('binderGrid').innerHTML = binderPage.map(c => {
+      if (!c.owned) return `<div class="card-sleeve unowned">?</div>`;
+      const r = rarityMeta[c.rarity];
+      const isHolding = held && held.source === 'binder' && held.cardId === c.id;
+      const shelved = onShelfCount(c.id);
+      const cls = [
+        c.id === selectedCardId ? 'selected' : '',
+        isHolding ? 'holding' : '',
+        c.count === 0 ? 'soldout' : '',
+      ].join(' ');
+      return `
+        <div class="card-sleeve ${cls}" data-id="${c.id}"
+             style="border-color:${r.color};"
+             draggable="${allowDrag && c.count > 0}"
+             ondragstart="onBinderCardDragStart(event, ${c.id})"
+             onclick="holdBinderCard(${c.id})">
+          <div class="sleeve-art-box" style="background:${c.bg};">
+            <span class="sleeve-count">x${c.count}${shelved ? ` · 진열 ${shelved}` : ''}</span>
+            <span class="sleeve-emoji">${c.emoji}</span>
+          </div>
+          <div class="sleeve-meta">
+            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:110px;">${c.name}</span>
+            <span style="color:#D97706;">$${c.price}</span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // 방향키: 4칸 줄 기준으로 이동, 모으지 못한(?) 칸은 건너뜀
+  function moveBinderCursor(dx, dy) {
+    if (binderPage.length === 0) return;
+    let i = binderPage.findIndex(c => c.id === selectedCardId);
+    if (i === -1) i = 0;
+    const step = dx + dy * 4;
+    let j = i;
+    do { j += step; } while (j >= 0 && j < binderPage.length && !binderPage[j].owned);
+    if (j < 0 || j >= binderPage.length) return;
+    selectedCardId = binderPage[j].id;
+    if (held && held.source === 'binder') held = { source: 'binder', cardId: selectedCardId };
+    refreshHeld();
+  }
+
+  // E: 집기 · 놓기 (마우스가 칸 위면 그 칸, 아니면 첫 빈칸)
+  function interactE() {
+    if (currentScreen === 'hud') { completeCheckout(); return; }
+    if (currentScreen !== 'binder') return;
+    if (held) {
+      if (hoveredSlot !== null) onSlotClick(hoveredSlot);
+      else if (held.source === 'binder') addSelectedToShelf();
+      else notify('warn', '바꿀 칸 위에 마우스를 올리고 E');
+      return;
+    }
+    if (hoveredSlot !== null) { onSlotClick(hoveredSlot); return; }
+    if (selectedCardId) holdBinderCard(selectedCardId);
+  }
+
+  // ───────── 마우스 · 키보드 ─────────
+  document.addEventListener('mousemove', (e) => {
+    const g = document.getElementById('heldGhost');
+    g.style.left = `${e.clientX}px`;
+    g.style.top = `${e.clientY}px`;
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const t = e.target;
+    const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    if (typing) {
+      // 글자 입력 중에는 단축키를 모두 끄고, Enter/ESC로만 빠져나옴
+      if (e.key === 'Escape' || (e.key === 'Enter' && t.tagName === 'INPUT')) { e.preventDefault(); t.blur(); }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const paused = document.getElementById('pauseOverlay').classList.contains('show');
+    const guideOpen = document.getElementById('guideOverlay').classList.contains('show');
+
+    if (key === 'Escape') {
+      e.preventDefault();
+      flashKey('Escape');
+      if (guideOpen) toggleGuide(false);
+      else if (bulkConfirmTimer) resetBulkBtn();
+      else if (!dropHeld()) togglePause(!paused);   // 든 게 있으면 먼저 내려놓음
+      return;
+    }
+    if (key === 'h' || key === '?') { flashKey('h'); toggleGuide(); return; }
+    if (paused || guideOpen) return;           // 메뉴가 떠 있으면 게임 단축키 막음
+    if (key === 'Tab' || key === ' ') e.preventDefault(); // 브라우저 포커스 이동 · 버튼 눌림 막기
+    if (e.repeat && ['1', '2', '3', '4', 'Tab', 'c', 'Enter', 'f', 'x', 'e'].includes(key)) return; // 꾹 눌러 연타 방지
+    if (key === 'Enter') e.preventDefault();   // 포커스된 버튼이 한 번 더 눌리지 않게
+
+    const screens = { '1': 'title', '2': 'hud', '3': 'computer', '4': 'binder' };
+    if (screens[key]) { switchScreen(screens[key]); return; }
+    if (key === 'Tab') { flashKey('Tab'); toggleScreen('binder'); return; }
+    if (key === 'c') { flashKey('c'); toggleScreen('computer'); return; }
+    if (key === 'e') { flashKey('e'); interactE(); return; }
+
+    if (currentScreen === 'title' && key === 'Enter') { flashKey('Enter'); switchScreen('hud'); return; }
+    if (currentScreen === 'hud' && key === 'r') { flashKey('r'); cleanOneSpot(); return; }
+    if (currentScreen === 'computer' && key === 'Enter') { flashKey('Enter'); submitOrder(); return; }
+
+    if (currentScreen === 'binder') {
+      if (key === 'f') { flashKey('f'); addSelectedToShelf(); }
+      else if (key === 'x' && e.shiftKey) { flashKey('X'); sellAllLowRarity(); }
+      else if (key === 'x') { flashKey('x'); quickSellSelected(); }
+      else if (key === '/') { e.preventDefault(); document.getElementById('binderSearch').focus(); }
+      else if (key === '[') cycleBinderAttr(-1);
+      else if (key === ']') cycleBinderAttr(1);
+      else if (key === 'ArrowLeft') { e.preventDefault(); moveBinderCursor(-1, 0); }
+      else if (key === 'ArrowRight') { e.preventDefault(); moveBinderCursor(1, 0); }
+      else if (key === 'ArrowUp') { e.preventDefault(); moveBinderCursor(0, -1); }
+      else if (key === 'ArrowDown') { e.preventDefault(); moveBinderCursor(0, 1); }
+    }
+  });
+
+  // 바인더 화면 빈 곳 우클릭 = 내려놓기 (브라우저 메뉴 대신)
+  document.getElementById('screen-binder').addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    dropHeld();
+  });
+
+  renderMarket('all');
+  syncMoneyUI();
+  refreshHeld();
+  switchScreen('title');
+</script>
+
+</body>
+</html>
