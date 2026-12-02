@@ -157,7 +157,7 @@ namespace CardShop.UI
             else
             {
                 sellAllArmedUntil = -1f;
-                int sold = Context.Sales.SellAllUpTo(s, SellAllMax, out int total);
+                int sold = Context.ShopEconomy.SellAllUpTo(Context.Sales, SellAllMax, out int total);
                 message = sold > 0 ? $"{what} {sold}장 판매  {MoneyText.Signed(total)}" : $"{what} 카드가 없어요";
                 if (sold > 0) Sfx.Play(SoundId.MoneyIn, transform.position);
             }

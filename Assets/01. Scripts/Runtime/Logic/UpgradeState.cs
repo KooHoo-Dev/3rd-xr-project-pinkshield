@@ -71,6 +71,30 @@ namespace CardShop.Logic
             return true;
         }
 
+        /// <summary>단계가 1보다 높거나 택배 상태가 있는 분야 (저장본 만들기용)</summary>
+        internal IEnumerable<UpgradeKind> TouchedKinds()
+        {
+            var kinds = new HashSet<UpgradeKind>(levels.Keys);
+            kinds.UnionWith(status.Keys);
+            return kinds;
+        }
+
+        /// <summary>저장본에서 되살리기 (ShopEconomy.Restore). "개봉함" 표시는 저장하지 않습니다.</summary>
+        internal void Restore(IEnumerable<(UpgradeKind kind, int level, UpgradeStatus status)> entries, int spent)
+        {
+            if (spent < 0) throw new ArgumentOutOfRangeException(nameof(spent));
+            levels.Clear();
+            status.Clear();
+            openedTonight.Clear();
+            foreach ((UpgradeKind kind, int level, UpgradeStatus st) in entries)
+            {
+                if (level > 1) levels[kind] = level;
+                if (st != UpgradeStatus.None) status[kind] = st;
+            }
+            Spent = spent;
+            Changed?.Invoke();
+        }
+
         /// <summary>
         /// 다음 날 아침: 어제 안 연 상자는 저절로 열고, (예전 형식의) 주문 중인 것은 도착. 저절로 열린 분야를 돌려줍니다.
         /// GameSession.AdvanceDay가 부릅니다.

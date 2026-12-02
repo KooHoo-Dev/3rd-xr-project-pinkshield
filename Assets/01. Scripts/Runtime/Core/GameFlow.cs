@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using CardShop.Core.Phases;
+using Core.Pure.States;
 using UnityEngine;
 
 namespace CardShop.Core
@@ -66,31 +67,29 @@ namespace CardShop.Core
         bool IntroDone { get; }
     }
 
-    public interface IGamePhase
+    /// <summary>페이즈 하나. Enter · Tick · Exit는 프레임워크 상태 계약(ITickableState) 그대로입니다.</summary>
+    public interface IGamePhase : ITickableState
     {
         GamePhaseId Id { get; }
-        void Enter();
-        void Tick(float deltaTime);
-        void Exit();
         /// <summary>UI 버튼(시작, 확인, 퇴근 등)이 "다음으로"를 요청할 때.</summary>
         void OnAdvanceRequested();
     }
 
     /// <summary>
     /// 페이즈 상태기계 (설계서 6장). 페이즈 하나 = 클래스 하나라 흐름 수정이 국소적입니다.
+    /// 전환은 PhaseRouter(프레임워크 StateMachine)가 하고, 페이즈 변경 알림(GameEvents · 이벤트 버스)은 새 페이즈 Enter 직전에 갑니다.
     /// 일시정지는 Time.timeScale을 쓰지 않습니다(XRI Grab·Socket이 멈춤). IsPaused 플래그로 타이머·손님만 멈춥니다.
     /// </summary>
     [RequireComponent(typeof(GameContext))]
     public sealed class GameFlow : MonoBehaviour
     {
         GameContext context;
-        readonly Dictionary<GamePhaseId, IGamePhase> phases = new Dictionary<GamePhaseId, IGamePhase>();
-        IGamePhase current;
+        PhaseRouter router; // 프레임워크 StateMachine + 알림 순서 (Awake에서 만듦)
         bool isPaused;
         bool isTransitioning;
 
-        public GamePhaseId CurrentPhase => current?.Id ?? GamePhaseId.None;
-        public IGamePhase Current => current;
+        public GamePhaseId CurrentPhase => router?.CurrentId ?? GamePhaseId.None;
+        public IGamePhase Current => router?.Current;
 
         /// <summary>장면 전환 연출. 없으면 GoToFaded는 그냥 GoTo처럼 동작합니다.</summary>
         public IPhaseTransition Transition { get; set; }
@@ -127,12 +126,14 @@ namespace CardShop.Core
                 if (isPaused == value) return;
                 isPaused = value;
                 context.Events.RaisePausedChanged(value);
+                context.Bus.Publish(new PausedChangedEvent(value));
             }
         }
 
         void Awake()
         {
             context = GetComponent<GameContext>();
+            router = new PhaseRouter(Announce);
             Register(new TitlePhase(this, context));
             Register(new IntroPhase(this, context));
             Register(new BusinessPhase(this, context));
@@ -147,7 +148,7 @@ namespace CardShop.Core
 
         void Update()
         {
-            if (!IsPaused) current?.Tick(Time.deltaTime); // 일시정지 중에는 어느 페이즈의 시간도 흐르지 않음
+            if (!IsPaused) router.Tick(Time.deltaTime); // 일시정지 중에는 어느 페이즈의 시간도 흐르지 않음
         }
 
         // 헤드셋을 벗거나(Pause) Quest 시스템 메뉴가 열리면(포커스 상실) 영업 타이머를 멈춥니다.
@@ -183,19 +184,21 @@ namespace CardShop.Core
             GoToFaded(GamePhaseId.Title, context.StartNewSession);
         }
 
-        void Register(IGamePhase phase) => phases[phase.Id] = phase;
+        void Register(IGamePhase phase) => router.Register(phase);
 
-        public T GetPhase<T>(GamePhaseId id) where T : class, IGamePhase => phases[id] as T;
+        public T GetPhase<T>(GamePhaseId id) where T : class, IGamePhase => router.Get<T>(id);
 
-        public void GoTo(GamePhaseId next)
+        /// <summary>
+        /// 페이즈 바꾸기. 일시정지는 페이즈가 바뀌어도 그대로 둠: 메뉴가 떠 있는 채로 버튼을 눌러 페이즈가 바뀌어도 메뉴가 갑자기 사라지지 않게.
+        /// 새 판(RestartGame)에서만 풉니다.
+        /// </summary>
+        public void GoTo(GamePhaseId next) => router.GoTo(next);
+
+        // 새 페이즈 Enter 직전 (PhaseRouter): 기존 구독자(GameEvents)와 이벤트 버스에 같은 순서로
+        void Announce(GamePhaseId from, GamePhaseId to)
         {
-            GamePhaseId prev = CurrentPhase;
-            // 일시정지는 페이즈가 바뀌어도 그대로 둠: 메뉴가 떠 있는 채로 버튼을 눌러 페이즈가 바뀌어도 메뉴가 갑자기 사라지지 않게.
-            // 새 판(RestartGame)에서만 풉니다.
-            current?.Exit();
-            current = phases[next];
-            context.Events.RaisePhaseChanged(prev, next);
-            current.Enter();
+            context.Events.RaisePhaseChanged(from, to);
+            context.Bus.Publish(new PhaseChangedEvent(from, to));
         }
 
         /// <summary>화면 전환 연출(페이드 아웃 → 전환·이동 → 페이드 인)과 함께 페이즈를 바꿉니다.</summary>
@@ -218,7 +221,7 @@ namespace CardShop.Core
         public void RequestAdvance()
         {
             if (isTransitioning) return;
-            current?.OnAdvanceRequested();
+            Current?.OnAdvanceRequested();
         }
 
         /// <summary>침대 버튼(Poke). 집에서만 동작합니다.</summary>

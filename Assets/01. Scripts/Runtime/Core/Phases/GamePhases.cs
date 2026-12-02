@@ -76,22 +76,21 @@ namespace CardShop.Core.Phases
         public BusinessPhase(GameFlow f, GameContext c) : base(f, c) { }
         public override GamePhaseId Id => GamePhaseId.Business;
 
-        public float TimeLeft { get; private set; }
+        /// <summary>오늘 영업 시계 (순수 C#). 가게 벽시계가 읽어 그립니다.</summary>
+        public BusinessClock Clock { get; } = new BusinessClock();
+        public float TimeLeft => Clock.TimeLeft;
         /// <summary>타이머는 끝났고 남은 손님을 기다리는 중</summary>
-        public bool IsClosing { get; private set; }
+        public bool IsClosing => Clock.IsClosing;
         /// <summary>손님이 모두 나가고 마감 정리 시간이 흐르는 중</summary>
-        public bool IsCleaningUp => IsClosing && sinceLastCustomer >= 0f;
+        public bool IsCleaningUp => Clock.IsCleaningUp;
         /// <summary>마감 정리 남은 시간(초). 정리 중이 아니면 0.</summary>
-        public float CleanupTimeLeft => IsCleaningUp ? Mathf.Max(0f, Context.Campaign.closingCleanupSeconds - sinceLastCustomer) : 0f;
+        public float CleanupTimeLeft => Clock.CleanupTimeLeft;
 
-        float sinceLastCustomer = -1f; // 음수 = 아직 손님이 남음
         bool skipCleanup, fastForwarding;
 
         public override void Enter()
         {
-            TimeLeft = Context.Campaign.GetDay(Context.Session.Day).businessSeconds;
-            IsClosing = false;
-            sinceLastCustomer = -1f;
+            Clock.Begin(Context.Campaign.GetDay(Context.Session.Day).businessSeconds, Context.Campaign.closingCleanupSeconds);
             skipCleanup = false;
             fastForwarding = false;
             Log($"영업 시작 ({TimeLeft:0}초)");
@@ -101,21 +100,18 @@ namespace CardShop.Core.Phases
         {
             if (Flow.IsTimeStopped) return; // 일시정지 · 튜토리얼 정지
             int pending = Flow.Cleanup?.PendingCount ?? 0;
-            if (!IsClosing)
+            if (!Clock.IsClosing)
             {
                 CampaignConfig.DayEntry day = Context.Campaign.GetDay(Context.Session.Day);
                 // 손님 일정이 남았는지는 HasCustomers(등장 시계의 HasPending)가 이미 봄 → 비율 문턱은 0 (11-20 I3: 다 받고도 70%까지 기다리던 것)
-                float speed = BusinessClockRules.Speed(day.fastForwardWhenIdle, 1f - TimeLeft / day.businessSeconds,
+                float speed = BusinessClockRules.Speed(day.fastForwardWhenIdle, Clock.Progress,
                     0f, HasCustomers(), pending, Context.Campaign.idleFastForward);
                 if (speed > 1f && !fastForwarding)
                 {
                     fastForwarding = true;
                     Context.Events.RaiseNotice("오늘은 한가하네요! 빨리 마감할게요.");
                 }
-                TimeLeft -= deltaTime * speed;
-                if (TimeLeft > 0f) return;
-                TimeLeft = 0f;
-                IsClosing = true;
+                if (!Clock.AdvanceOpen(deltaTime, speed)) return; // 마감 시각이 된 프레임에만 아래로 (하루 한 번)
                 Flow.Customers?.StopSpawning();
                 Flow.Thief?.StopSpawning();
                 Context.Events.RaiseHappened(GameMoment.BusinessClosing);
@@ -124,18 +120,14 @@ namespace CardShop.Core.Phases
 
             // 도둑을 쫓는 중이면 손님처럼 끝날 때까지 기다림 (카드도둑_설계 3장)
             if (HasCustomers()) return;
-            if (sinceLastCustomer < 0f)
+            bool finished = Clock.AdvanceAfterCustomers(deltaTime, pending, skipCleanup, out bool cleanupJustStarted);
+            if (cleanupJustStarted && pending > 0 && !skipCleanup)
             {
-                sinceLastCustomer = 0f;
-                if (pending > 0 && !skipCleanup)
-                {
-                    Context.Events.RaiseNotice($"손님이 다 갔어요. 마감 정리 {Context.Campaign.closingCleanupSeconds:0}초! (남은 청소 {pending}곳)");
-                    Context.Events.RaiseHappened(GameMoment.ClosingCleanupStarted);
-                }
+                Context.Events.RaiseNotice($"손님이 다 갔어요. 마감 정리 {Clock.CleanupSeconds:0}초! (남은 청소 {pending}곳)");
+                Context.Events.RaiseHappened(GameMoment.ClosingCleanupStarted);
             }
-            else sinceLastCustomer += deltaTime;
 
-            if (skipCleanup || CleanupRules.ClosingDone(false, pending, sinceLastCustomer, Context.Campaign.closingCleanupSeconds))
+            if (finished) // 하루 한 번만 참 (정산이 두 번 일어나지 않음)
             {
                 // 정산으로 갈 때만 감점을 적음 (처음부터 다시 · 타이틀로 나갈 때는 Exit에서 걷어 내기만)
                 int missed = Flow.Cleanup?.EndDay() ?? 0;
@@ -156,7 +148,7 @@ namespace CardShop.Core.Phases
         /// <summary>디버그: 영업 즉시 종료 (남은 손님 · 도둑도 내보내고 마감 정리도 건너뜀 → 남은 청소는 감점)</summary>
         public override void OnAdvanceRequested()
         {
-            TimeLeft = 0f;
+            Clock.CloseNow();
             skipCleanup = true;
             Flow.Customers?.DismissAll();
             Flow.Thief?.DismissAll();
@@ -176,7 +168,7 @@ namespace CardShop.Core.Phases
             var ledger = Context.Session.Ledger;
             ledger.basePay = Context.Economy.dailyBasePay;
             LastTotal = Context.EconomyRules.SettlementTotal(ledger);
-            Context.Session.Wallet.Add(LastTotal);
+            if (!Context.ShopEconomy.PaySettlement(LastTotal)) Log("오늘 정산은 이미 지급됨 (다시 지급하지 않음)");
             Log($"정산 +{LastTotal} (청소 {ledger.cleanupsDone}곳 · 못 치움 {ledger.cleanupsMissed}곳 · 빠른 계산 {ledger.checkoutsFast}건 · 떠난 손님 {ledger.customersLost}명 · 잡은 도둑 {ledger.thievesCaught}명{(ledger.freePackStolen ? " · 무료 팩 도난" : "")}) → 보유 {Context.Session.Wallet.Money}");
         }
 

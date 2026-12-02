@@ -184,7 +184,7 @@ namespace CardShop.UI
             else if (now >= armedUntil - ConfirmSeconds + MinConfirmGap)
             {
                 armed = -1;
-                if (rules.TryBuy(s, kind, out int price) == BuyResult.Ok)
+                if (Context.ShopEconomy.BuyUpgrade(rules, kind, out int price) == BuyResult.Ok)
                 {
                     message = $"{name} 주문 완료 {MoneyText.Signed(-price)} · 곧 택배가 와요 (효과는 내일부터)"; // 그날 밤 택배 (DEC-040 U5)
                     Sfx.Play(SoundId.PosPay, transform.position);

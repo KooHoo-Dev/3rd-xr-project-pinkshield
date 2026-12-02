@@ -1,6 +1,7 @@
 using System;
 using CardShop.Cards;
 using CardShop.Logic;
+using Core.Pure.Events;
 using UnityEngine;
 
 namespace CardShop.Core
@@ -34,6 +35,10 @@ namespace CardShop.Core
         public ScoreConfig Score => score;
 
         public GameEvents Events { get; } = new GameEvents();
+        /// <summary>프레임워크 이벤트 버스 (돈 · 경제 명령 결과 · 페이즈 · 일시정지). GameEvents처럼 static이 아니라 판마다 새로 구독할 일이 없습니다.</summary>
+        public EventBus Bus { get; } = new EventBus();
+        /// <summary>돈 · 재고 · 업그레이드를 바꾸는 가게 명령 (정산 · 업그레이드 주문 · 장바구니 · 여유분 정리 · 모두 팔기)</summary>
+        public ShopEconomy ShopEconomy { get; private set; }
         public GameSession Session { get; private set; }
         public IRandomSource Random { get; set; }
         public EconomyRules EconomyRules { get; private set; }
@@ -69,6 +74,7 @@ namespace CardShop.Core
             Sales = new SalesRules(economy, rarityTable, EconomyRules, cardDatabase, Random, Upgrades);
             OnlineStall = new OnlineStallRules(economy, rarityTable, EconomyRules, cardDatabase, Random);
             ScoreRules = new ScoreRules(score, rarityTable, cardDatabase);
+            ShopEconomy = new ShopEconomy(Bus);
             StartNewSession();
         }
 
@@ -82,6 +88,7 @@ namespace CardShop.Core
         {
             Session = new GameSession(economy.startingMoney);
             Market = new MarketSchedule(campaign.DayCount, economy, Random);
+            ShopEconomy.Bind(Session); // 이전 세션의 지갑 구독은 여기서 끊김
             Events.RaiseSessionStarted(Session);
         }
     }

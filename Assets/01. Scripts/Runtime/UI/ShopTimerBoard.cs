@@ -14,10 +14,11 @@ namespace CardShop.UI
     /// (11-20 샘플 3번 적용: 처음 만든 밝은 종이 숫자판 → 샘플의 검은 LCD)
     /// 영업 2분 남짓 = 09:00 → 16:00, 마감 청소는 16:00부터 1초 = 1분. 30초 아래 · 청소 중에는 숫자가 빨갛게 깜빡입니다.
     /// 영업 중에만 보이고, 씬을 다시 빌드하지 않아도 되게 씬이 열리면 스스로 만들어집니다 (모양은 실행 중에 코드로 입힘).
+    /// 시각 · 문구 · 경고 · 막대 비율은 순수 계산(BusinessClock → ShopClockFace)이 정하고 여기서는 그리기만 합니다.
+    /// 보이기 · 숨기기는 이벤트 버스의 PhaseChangedEvent를 한 번 구독해 정합니다 (OnDestroy에서 해제).
     /// </summary>
-    public sealed class ShopTimerBoard : PhaseListener
+    public sealed class ShopTimerBoard : MonoBehaviour
     {
-        const float WarnSeconds = 30f;    // 이 아래면 빨갛게 깜빡임
         const float FrameInset = 0.035f;  // 나무 틀 두께 (m)
         const float BarWidth = 0.9f;
         const float BarHeight = 0.035f;
@@ -39,6 +40,9 @@ namespace CardShop.UI
         GameObject root;
         string shown;
         string shownMemo;
+        GameContext context;
+        GameFlow flow;
+        System.IDisposable phaseSubscription;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -47,9 +51,10 @@ namespace CardShop.UI
             new GameObject("ShopTimerBoard").AddComponent<ShopTimerBoard>();
         }
 
-        protected override void Start()
+        void Start()
         {
-            base.Start();
+            context = GameContext.Instance;
+            flow = context != null ? context.GetComponent<GameFlow>() : null;
             Pose pose = PlacementAnchor.Find(AnchorKey, DefaultPose);
             root = new GameObject("Board");
             root.transform.SetParent(transform, false);
@@ -70,8 +75,18 @@ namespace CardShop.UI
             memoText.transform.localRotation = Quaternion.Euler(0f, 0f, -3f);
             memoPlate = TextPlate.Attach(memoText, NoteTape.Sticky, new Vector2(0.025f, 0.015f), 0.006f, default, 0.004f, false, 6);
             memoText.gameObject.SetActive(false);
-            Refresh();
+            ShowFor(flow != null ? flow.CurrentPhase : GamePhaseId.None);
+            if (context != null && phaseSubscription == null)
+                phaseSubscription = context.Bus.Subscribe<PhaseChangedEvent>(OnPhaseChanged);
         }
+
+        void OnDestroy()
+        {
+            phaseSubscription?.Dispose();
+            phaseSubscription = null;
+        }
+
+        void OnPhaseChanged(PhaseChangedEvent e) => ShowFor(e.To);
 
         SpriteRenderer AddSprite(string name, Color color, Vector2 size, float cornerM, int order, float z)
         {
@@ -102,38 +117,30 @@ namespace CardShop.UI
             return t;
         }
 
-        protected override void Refresh()
+        void ShowFor(GamePhaseId phase)
         {
-            if (root != null) root.SetActive(CurrentPhase == GamePhaseId.Business);
+            if (root != null) root.SetActive(phase == GamePhaseId.Business);
         }
 
         void Update()
         {
-            if (text == null || !(Flow != null && Flow.Current is BusinessPhase business)) return;
-            int pending = Flow.Cleanup?.PendingCount ?? 0;
-            float total = Context != null && Context.Session != null ? Context.Campaign.GetDay(Context.Session.Day).businessSeconds : 0f;
-            float cleanup = Context != null ? Context.Campaign.closingCleanupSeconds : 30f;
-            float hour = business.IsCleaningUp ? BusinessClockRules.HourAfterClose(cleanup - business.CleanupTimeLeft)
-                : total > 0f ? BusinessClockRules.HourAt(1f - business.TimeLeft / total) : BusinessClockRules.OpenHour;
-            string sub = business.IsCleaningUp ? $"청소 마감 {BusinessClockRules.Format(BusinessClockRules.HourAfterClose(cleanup))}"
-                : business.IsClosing ? "마감! 남은 손님 계산하기"
-                : $"마감 {BusinessClockRules.Format(BusinessClockRules.CloseHour)}";
-            bool warn = !business.IsClosing && business.TimeLeft <= WarnSeconds || business.IsCleaningUp;
-            text.color = warn && Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f ? WarnRed : UiTheme.Gold; // LCD 금색 숫자, 경고는 빨강 깜빡
-            string message = "<mspace=0.6em><b>" + BusinessClockRules.Format(hour) + "</b></mspace>\n<size=32%><color=#CCC2EB>" + sub + "</color></size>";
+            if (text == null || flow == null || !(flow.Current is BusinessPhase business)) return;
+            int pending = flow.Cleanup?.PendingCount ?? 0;
+            ShopClockFace face = ShopClockFace.Read(business.Clock);
+            text.color = face.Warn && Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f ? WarnRed : UiTheme.Gold; // LCD 금색 숫자, 경고는 빨강 깜빡
+            string message = "<mspace=0.6em><b>" + face.TimeText + "</b></mspace>\n<size=32%><color=#CCC2EB>" + face.Caption + "</color></size>";
             if (message != shown)
             {
                 shown = message;
                 text.text = message;
             }
-            UpdateBar(business, total, warn);
+            UpdateBar(face.BarRatio, face.Warn);
             UpdateMemo(business.IsCleaningUp, pending);
         }
 
         // 마감까지 남은 비율만큼 왼쪽에 붙어 줄어드는 막대 (마감 · 청소 중에는 비어 있음)
-        void UpdateBar(BusinessPhase business, float total, bool warn)
+        void UpdateBar(float ratio, bool warn)
         {
-            float ratio = business.IsClosing || business.IsCleaningUp || total <= 0f ? 0f : Mathf.Clamp01(business.TimeLeft / total);
             float width = BarWidth * ratio;
             float min = barFill.sprite.border.x * 2f / barFill.sprite.pixelsPerUnit; // 9-slice는 모서리 두 개보다 작으면 깨짐
             barFill.enabled = width >= min;

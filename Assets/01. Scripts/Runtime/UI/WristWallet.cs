@@ -17,6 +17,7 @@ namespace CardShop.UI
     /// 씬을 다시 빌드하지 않아도 되게, 씬이 열리면 XR Origin의 "Left Controller"에 스스로 붙습니다.
     /// 타이틀 · 최종 결과 화면에서는 숨깁니다.
     /// PC판(PC_포팅_설계 3-3): 손목이 없으므로 카메라에 붙어 화면 왼쪽 아래에 있고, Tab을 누르는 동안 보입니다.
+    /// 돈은 매 프레임 지갑을 읽지 않고 이벤트 버스의 MoneyChanged를 구독해 받습니다 (GameContext를 찾을 때 한 번 구독 · OnDestroy에서 해제).
     /// 돈이 바뀌면 왼손이 짧게 떨리고, 숫자가 굴러 오르며(<see cref="CountUpRules"/>) +$40 같은 변화가 튀어 올라 "손목을 봐"라는 신호가 됩니다.
     /// </summary>
     public sealed class WristWallet : MonoBehaviour
@@ -40,7 +41,7 @@ namespace CardShop.UI
         int rollFrom, rollTo;             // 굴러 오르는 구간
         float rollStart = -999f;
         int shownMoney = int.MinValue;    // 카드에 보이는 숫자 (굴러 오르는 중이면 중간 값)
-        GameSession shownSession;
+        System.IDisposable moneySubscription;
         float popAt = -1f;
         XRBaseInputInteractor hand;
         bool wasVisible;
@@ -92,8 +93,9 @@ namespace CardShop.UI
             if (card == null) return;
             if (cam == null) cam = Camera.main;
             if (context == null) context = GameContext.Instance;
+            if (moneySubscription == null && context != null) Subscribe();
 
-            Watch();
+            ShowRolling();
             float pop = popAt < 0f ? 1f : Mathf.Clamp01((Time.unscaledTime - popAt) / PopSeconds);
             panel.localScale = Vector3.one * Mathf.Lerp(1.15f, 1f, pop); // 돈이 바뀌면 툭 커졌다 돌아옴
 
@@ -104,32 +106,42 @@ namespace CardShop.UI
             card.SetAlpha(alpha);
         }
 
-        // 돈이 바뀌었나: 같은 게임 안의 변화면 숫자를 굴리고 + 진동 + 변화량 표시 (새 게임 시작은 알리지 않고 바로 맞춤)
-        void Watch()
+        void Subscribe()
         {
-            GameSession session = context != null ? context.Session : null;
-            int money = session != null ? session.Wallet.Money : 0;
+            moneySubscription = context.Bus.Subscribe<MoneyChanged>(OnMoneyChanged);
+            int now = context.Session != null ? context.Session.Wallet.Money : 0;
+            OnMoneyChanged(new MoneyChanged(now, now, true)); // 구독 전에 바뀐 돈은 바로 맞춤
+        }
 
-            if (money != targetMoney || session != shownSession)
+        void OnDestroy()
+        {
+            moneySubscription?.Dispose();
+            moneySubscription = null;
+        }
+
+        // 같은 게임 안의 변화면 숫자를 굴리고 + 진동 + 변화량 표시 (새 게임 시작은 알리지 않고 바로 맞춤)
+        void OnMoneyChanged(MoneyChanged e)
+        {
+            if (!e.SessionReset && targetMoney != int.MinValue && card != null)
             {
-                if (session != null && session == shownSession && targetMoney != int.MinValue)
-                {
-                    rollFrom = shownMoney; // 굴러 오르는 중에 또 바뀌어도 지금 보이는 값에서 이어감
-                    rollTo = money;
-                    rollStart = Time.unscaledTime;
-                    popAt = Time.unscaledTime;
-                    card.ShowDelta(money - targetMoney);
-                    if (hand != null) hand.SendHapticImpulse(0.7f, 0.18f); // 11-20 F7: 0.35 · 0.08초는 못 느낌
-                }
-                else
-                {
-                    rollFrom = rollTo = money;
-                    rollStart = -999f;
-                }
-                targetMoney = money;
-                shownSession = session;
+                rollFrom = shownMoney; // 굴러 오르는 중에 또 바뀌어도 지금 보이는 값에서 이어감
+                rollTo = e.After;
+                rollStart = Time.unscaledTime;
+                popAt = Time.unscaledTime;
+                card.ShowDelta(e.After - targetMoney);
+                if (hand != null) hand.SendHapticImpulse(0.7f, 0.18f); // 11-20 F7: 0.35 · 0.08초는 못 느낌
             }
+            else
+            {
+                rollFrom = rollTo = e.After;
+                rollStart = -999f;
+            }
+            targetMoney = e.After;
+        }
 
+        void ShowRolling()
+        {
+            if (targetMoney == int.MinValue) return; // 아직 GameContext를 못 찾음
             int value = CountUpRules.Value(rollFrom, rollTo, CountUpRules.Progress(Time.unscaledTime - rollStart));
             if (value != shownMoney)
             {

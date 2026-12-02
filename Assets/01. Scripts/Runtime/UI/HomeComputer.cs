@@ -195,16 +195,24 @@ namespace CardShop.UI
             ApplyPage(true);
         }
 
-        int clockMoney = int.MinValue;
+        System.IDisposable moneySubscription;
+
+        // 작업 표시줄 「$돈 · N일차 밤」: 마켓에서 사면 돈이 바뀌므로 이벤트 버스의 MoneyChanged를 받아 다시 씀 (예전: 매 프레임 지갑 비교)
+        // 구독은 GameContext를 찾을 때 한 번(Bind(세션)), 끊는 것은 Bind(null) — 새 게임마다 Bind가 불려도 겹쳐 구독하지 않음
+        protected override void Bind(GameSession session)
+        {
+            if (session == null) { moneySubscription?.Dispose(); moneySubscription = null; return; }
+            if (moneySubscription == null && Context != null) moneySubscription = Context.Bus.Subscribe<MoneyChanged>(OnMoneyChanged);
+        }
+
+        void OnMoneyChanged(MoneyChanged e)
+        {
+            if (taskbar != null && IsHome && Context != null && Context.Session != null)
+                taskbar.SetClock($"{MoneyText.Format(e.After)} · {Context.Session.Day}일차 밤");
+        }
 
         void Update()
         {
-            // 작업 표시줄 「$돈 · N일차 밤」: 마켓에서 사면 돈이 바뀌므로 바뀔 때만 다시 씀
-            if (taskbar != null && IsHome && Context != null && Context.Session != null && Context.Session.Wallet.Money != clockMoney)
-            {
-                clockMoney = Context.Session.Wallet.Money;
-                taskbar.SetClock($"{MoneyText.Format(clockMoney)} · {Context.Session.Day}일차 밤");
-            }
             if (slideT >= 1f) return;
             slideT = Mathf.Min(1f, slideT + Time.unscaledDeltaTime / SlideSeconds);
             ApplyPage(false);

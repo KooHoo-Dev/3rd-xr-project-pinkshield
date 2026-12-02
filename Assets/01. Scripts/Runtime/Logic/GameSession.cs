@@ -46,6 +46,8 @@ namespace CardShop.Logic
 
         public Wallet(int money) => Money = money;
 
+        /// <summary>돈이 바뀔 때 (이전, 이후). ShopEconomy가 이벤트 버스(MoneyChanged)로 옮겨, HUD가 매 프레임 지갑을 읽지 않게 합니다.</summary>
+        public event Action<int, int> Changed;
 
         public void Add(int amount)
         {
@@ -61,7 +63,20 @@ namespace CardShop.Logic
             return true;
         }
 
-        void Set(int value) => Money = value;
+        /// <summary>저장본에서 되살리기 (ShopEconomy.Restore)</summary>
+        internal void Restore(int money)
+        {
+            if (money < 0) throw new ArgumentOutOfRangeException(nameof(money));
+            Set(money);
+        }
+
+        void Set(int value)
+        {
+            if (value == Money) return;
+            int before = Money;
+            Money = value;
+            Changed?.Invoke(before, value);
+        }
     }
 
     /// <summary>
@@ -102,6 +117,24 @@ namespace CardShop.Logic
         public int TotalCards
         {
             get { int sum = 0; foreach (int n in owned.Values) sum += n; return sum; }
+        }
+
+        /// <summary>한 번이라도 얻은 카드 (저장본 만들기용)</summary>
+        internal IEnumerable<string> Discovered => discovered;
+
+        /// <summary>저장본에서 되살리기 (ShopEconomy.Restore). 가진 카드는 도감에도 넣습니다.</summary>
+        internal void Restore(IEnumerable<KeyValuePair<string, int>> cards, IEnumerable<string> seen)
+        {
+            owned.Clear();
+            discovered.Clear();
+            foreach (string id in seen) discovered.Add(id);
+            foreach (KeyValuePair<string, int> e in cards)
+            {
+                if (e.Value <= 0) continue;
+                owned[e.Key] = e.Value;
+                discovered.Add(e.Key);
+            }
+            Changed?.Invoke(null);
         }
     }
 

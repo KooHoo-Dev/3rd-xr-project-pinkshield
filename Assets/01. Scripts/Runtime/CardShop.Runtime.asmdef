@@ -2,6 +2,7 @@
     "name": "CardShop.Runtime",
     "rootNamespace": "CardShop",
     "references": [
+        "Core.Pure",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
         "Unity.InputSystem",
