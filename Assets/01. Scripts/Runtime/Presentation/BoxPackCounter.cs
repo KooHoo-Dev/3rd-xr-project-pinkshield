@@ -1,5 +1,6 @@
 using CardShop.UI;
 using TMPro;
+using CardShop.Core;
 using UnityEngine;
 
 namespace CardShop.Presentation
@@ -34,9 +35,11 @@ namespace CardShop.Presentation
 
         /// <param name="pack">지금 넘기는 카드의 팩 번호 (1부터)</param>
         /// <param name="stack">카드 묶음 자세 (앞 = 머리에서 멀어지는 쪽)</param>
-        public void Show(int pack, int total, Pose stack)
+        /// <param name="cardScale">카드 묶음 크기 배율. PC는 카드가 화면 비율로 커지므로 카드 윗변 바로 위에 둠</param>
+        public void Show(int pack, int total, Pose stack, float cardScale)
         {
-            transform.SetPositionAndRotation(stack.position + stack.rotation * Vector3.up * Above, stack.rotation);
+            float above = PlayerPlatform.IsPc ? PcRevealLayout.CardHeight * cardScale * 0.5f + 0.012f : Above;
+            transform.SetPositionAndRotation(stack.position + stack.rotation * Vector3.up * above, stack.rotation);
             gameObject.SetActive(true);
             if (pack == shown) return;
             shown = pack;

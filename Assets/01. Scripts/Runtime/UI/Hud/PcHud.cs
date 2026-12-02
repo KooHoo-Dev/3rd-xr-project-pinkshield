@@ -54,6 +54,7 @@ namespace CardShop.UI.Hud
             Objective = PcObjective.Create(hud.transform);
             Subtitle = PcSubtitle.Create(subtitle.transform);
             Notices = PcNoticeBar.Create(notice.transform);
+            Notices.Subtitle = Subtitle;
         }
 
         void Start()

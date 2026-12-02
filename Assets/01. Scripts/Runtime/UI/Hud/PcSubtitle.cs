@@ -21,6 +21,13 @@ namespace CardShop.UI.Hud
         HudBox line;
         HudBox talk;
         float talkLeft;                  // 혼잣말 남은 시간 (초, 일시정지 동안 멈춤)
+        string pendingTalk;              // 대사가 막 나와 기다리는 혼잣말 (하나만, 새 것이 오면 바꿈)
+        readonly CardShop.Logic.RepeatMemory talkMemory = new CardShop.Logic.RepeatMemory();
+
+        /// <summary>대사 줄이 떠 있는가 · 지금 대사가 나온 때 · 대사 · 혼잣말이 마지막으로 새로 나온 때 (PcNoticeBar가 "한 번에 한 마디"에 씀)</summary>
+        public bool LineVisible => line.Visible;
+        public float LineShownAt { get; private set; } = -99f;
+        public float LastTextAt { get; private set; } = -99f;
 
         /// <summary>일시정지 동안 혼잣말 시간을 멈춤 (PcHud가 넣음)</summary>
         public bool Paused { get; set; }
@@ -36,8 +43,11 @@ namespace CardShop.UI.Hud
         }
 
         /// <param name="boss">사장님이면 true, 혼잣말이면 false</param>
-        public void ShowLine(bool boss, string text, bool pop = true) =>
+        public void ShowLine(bool boss, string text, bool pop = true)
+        {
             line.Show(ForDarkPanel(text), Label(boss), TagColor(boss), LineColor(boss), pop);
+            if (pop) LineShownAt = LastTextAt = Time.unscaledTime;
+        }
 
         public void SetLineText(string text) { if (line.Visible) line.SetText(ForDarkPanel(text)); }
 
@@ -45,15 +55,33 @@ namespace CardShop.UI.Hud
 
         public void NudgeLine() => line.Nudge();
 
+        /// <summary>
+        /// 혼잣말 (12-02 피드백 C): 같은 말은 20초 동안 한 번만(가게 끝에 닿을 때마다 같은 말 방지),
+        /// 대사가 막 나왔으면 읽을 시간이 지난 뒤에.
+        /// </summary>
         public void ShowSelfTalk(string text)
         {
-            talk.Show(ForDarkPanel(text), Label(false), TagColor(false), LineColor(false));
-            talkLeft = WorldToast.SecondsFor(text);
+            if (!talkMemory.TryUse(text, Time.unscaledTime)) return;
+            pendingTalk = text;
         }
+
+        void ShowPendingTalk()
+        {
+            float now = Time.unscaledTime;
+            if (pendingTalk == null || Paused || !CardShop.Logic.MessageGate.CanShow(false, now, LastTextAt, line.Visible, LineShownAt, false)) return;
+            talk.Show(ForDarkPanel(pendingTalk), Label(false), TagColor(false), LineColor(false));
+            talkLeft = WorldToast.SecondsFor(pendingTalk);
+            pendingTalk = null;
+            LastTextAt = now;
+        }
+
+        /// <summary>알림 쪽지가 새로 나왔을 때 (다음 혼잣말이 바로 겹쳐 나오지 않게)</summary>
+        public void MarkText() => LastTextAt = Time.unscaledTime;
 
         void LateUpdate()
         {
             if (line.Visible) line.Tick(1f);
+            ShowPendingTalk();
             if (!talk.Visible) return;
             if (!Paused) talkLeft -= Time.unscaledDeltaTime;
             if (talkLeft <= 0f) { talk.Hide(); return; }

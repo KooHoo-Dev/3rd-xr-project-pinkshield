@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using CardShop.Cards;
 using TMPro;
+using CardShop.Core;
 using UnityEngine;
 
 namespace CardShop.Presentation
@@ -106,15 +107,20 @@ namespace CardShop.Presentation
         {
             var homes = new Pose[n];
             var torn = new bool[n];
+            // PC (BUG-045 · 039, 피드백 A): 머리 수평 정면이 아니라 카메라 정면 · 화면 너비의 RowScreenWidth. 계산대를 내려다봐도 화면 안
+            Camera cam = PlayerPlatform.IsPc ? Camera.main : null;
+            float step = cam != null ? PcRevealLayout.RowStep(cam.fieldOfView, cam.aspect, n) : (W + rowGap) * rowPackScale;
             for (int i = 0; i < n; i++)
             {
-                homes[i] = RowPose(i, n, head, forward, rowDistance, (W + rowGap) * rowPackScale, rowDrop);
+                homes[i] = cam != null
+                    ? PcRevealLayout.RowPose(cam.transform.position, cam.transform.rotation, i, n, step)
+                    : RowPose(i, n, head, forward, rowDistance, step, rowDrop);
                 ResetPack(packs[i]);
             }
 
             float interval = TearInterval(n);
             float tearStart = TearStart;
-            float ps = rowPackScale;
+            float ps = step / (W + rowGap);
             SpriteRenderer cut = EnsureSlash();
             float gatherStart = GatherStart(n);
             float end = gatherStart + gatherSeconds;

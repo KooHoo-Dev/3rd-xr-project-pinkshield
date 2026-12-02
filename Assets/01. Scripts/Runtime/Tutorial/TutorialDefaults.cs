@@ -72,7 +72,7 @@ namespace CardShop.Tutorial
             Then(Say("intro-done", GamePhaseId.Intro, "뽑은 카드는 퇴근할 때 바인더로 가.\n자, 이제 문 연다!", 4.5f, day: 1), "intro-flip"),
 
             // ---------------------------------------------------------------- 영업 1일차
-            Say("biz-open", GamePhaseId.Business, "전광판 시계가 16:00이 되면 문 닫는 거야.\n손님 오면 계산부터!", 4.5f, day: 1, targets: ShopTimer),
+            Say("biz-open", GamePhaseId.Business, "시계가 16:00이 되면 문 닫는 거야.\n손님 오면 계산부터!", 4.5f, day: 1, targets: ShopTimer),
             // 정지 1: 첫 계산 (찍기 → 봉투 → 결제)
             new TutorialStep
             {

@@ -12,6 +12,9 @@ namespace CardShop.Presentation
     public static class Sfx
     {
         const float MinGap = 0.03f;
+        const float FlipGap = 0.08f;          // 카드 넘기기: 빨리 넘겨도 이 간격 안의 소리는 하나로 (BUG-044)
+        const float OverlapDuck = 0.3f;       // 카드 넘기기: 새 소리가 나면 아직 울리는 앞 소리는 이 배로 줄임 (겹쳐 울림 방지, 뚝 끊기는 소리는 없게)
+        static readonly AudioSource[] lastSource = new AudioSource[128];
         static SoundBank bank;
         static bool loaded;
         static readonly float[] lastPlayed = new float[128]; // SoundId 값으로 바로 찾음 (가장 큰 값보다 크게)
@@ -78,7 +81,8 @@ namespace CardShop.Presentation
             SoundBank.Entry e = Bank != null ? Bank.Get(id) : null;
             if (e == null || e.clips == null || e.clips.Length == 0) return null;
             int slot = (int)id % lastPlayed.Length;
-            if (Time.unscaledTime - lastPlayed[slot] < MinGap) return null;
+            bool single = id == SoundId.CardFlip; // 빨리 넘기기 소리 겹침 (BUG-044)
+            if (Time.unscaledTime - lastPlayed[slot] < (single ? FlipGap : MinGap)) return null;
             lastPlayed[slot] = Time.unscaledTime;
 
             int index = pick >= 0 ? pick % e.clips.Length : PickNoRepeat(e.clips.Length, lastClip[slot]);
@@ -97,6 +101,11 @@ namespace CardShop.Presentation
             src.rolloffMode = AudioRolloffMode.Linear;
             src.maxDistance = 25f;
             src.Play();
+            if (single)
+            {
+                if (lastSource[slot] != null && lastSource[slot].isPlaying) lastSource[slot].volume *= OverlapDuck;
+                lastSource[slot] = src;
+            }
             Object.Destroy(go, clip.length / Mathf.Max(0.1f, src.pitch) + 0.1f);
             return clip;
         }

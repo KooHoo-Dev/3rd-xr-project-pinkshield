@@ -208,11 +208,15 @@ namespace CardShop.Interaction.Pc
                 if (Mathf.Abs(wheel) > 0.01f) holdDistance = Mathf.Clamp(holdDistance + Mathf.Sign(wheel) * WheelStep, MinHold, MaxHold);
             }
             inspect = Mathf.MoveTowards(inspect, IsRotating ? 1f : 0f, Time.unscaledDeltaTime * InspectBlendSpeed);
-            Vector2 side = Vector2.Lerp(holding && PcTrashDrop.Carrying ? TrashSide : HoldSide, new Vector2(0f, -HoldDrop), inspect);
+            bool corner = holding && (PcTrashDrop.Carrying || HoldingScanner()); // 스캐너도 구석에 (12-02 피드백 B: 화면을 가림)
+            Vector2 side = Vector2.Lerp(corner ? TrashSide : HoldSide, new Vector2(0f, -HoldDrop), inspect);
             holdPoint.localPosition = new Vector3(side.x, side.y, holdDistance);
             AimMop(holding);
             AimScanner(holding);
         }
+
+        bool HoldingScanner() =>
+            ray.interactablesSelected.Count > 0 && ray.interactablesSelected[0].transform.GetComponent<BarcodeScanner>() != null;
 
         // 오른쪽 아래에 든 스캐너의 레이저가 조준점이 닿은 곳으로 가게 손 방향을 그 프레임에 바로 계산 (BUG-040, PcScannerAim).
         // 카메라 방향에서 새로 시작하므로 지난 프레임 값에 쌓이거나 출렁이지 않음

@@ -112,6 +112,8 @@ namespace CardShop.Presentation
             visual.gameObject.SetActive(false);
         }
 
+        readonly RepeatMemory repeats = new RepeatMemory();
+
         void OnNotice(string message)
         {
             if (visual == null) return;
@@ -121,6 +123,7 @@ namespace CardShop.Presentation
             if (message == lastMessage && now - lastMessageAt < RepeatGuardSeconds) return; // 같은 문구 연타 무시
             lastMessage = message;
             lastMessageAt = now;
+            if (!MessageGate.IsUrgent(message, kind) && !repeats.TryUse(message, now)) return; // 같은 경고는 20초에 한 번 (12-02 피드백 C, PC와 같은 규칙)
 
             // 안내는 한 번에 하나: 튜토리얼 자막이 떠 있으면 미뤄 둠 (튜토리얼이 같은 일을 이미 설명하는 중)
             if (CardShop.Tutorial.TutorialCaption.IsShowing)

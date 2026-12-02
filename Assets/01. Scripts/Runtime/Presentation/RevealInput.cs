@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using CardShop.Core;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
@@ -46,7 +47,12 @@ namespace CardShop.Presentation
         public float HoldSeconds => settings.HoldSeconds;
 
         /// <summary>카드 묶음 자리에 맞춘 게이지 자리.</summary>
-        public Pose GaugePose(Pose stack) => new Pose(stack.position + stack.rotation * settings.GaugeOffset, stack.rotation);
+        /// <param name="cardScale">카드 묶음 크기 배율. PC는 카드가 화면 비율로 커지므로 카드 아랫변 바로 아래에 둠</param>
+        public Pose GaugePose(Pose stack, float cardScale)
+        {
+            Vector3 offset = PlayerPlatform.IsPc ? new Vector3(0f, -(PcRevealLayout.CardHeight * cardScale * 0.5f + 0.012f), 0f) : settings.GaugeOffset;
+            return new Pose(stack.position + stack.rotation * offset, stack.rotation);
+        }
 
         /// <summary>마지막 <see cref="WaitForAdvance"/>의 결과.</summary>
         public Result Last { get; private set; }

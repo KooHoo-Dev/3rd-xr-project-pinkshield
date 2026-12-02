@@ -212,14 +212,14 @@ namespace CardShop.Presentation
             context?.Events.RaiseNotice(PcWording.Apply(isBox
                 ? $"오른손 트리거로 한 장씩 넘기세요 ({queue.Count}칸) · {hold:0.#}초 꾹: 건너뛰기"
                 : $"오른손 트리거로 한 장씩 넘기세요 · {hold:0.#}초 꾹: 건너뛰기"));
-            Pose gaugePose = TriggerInput.GaugePose(stack);
+            Pose gaugePose = TriggerInput.GaugePose(stack, CardStack.Scale);
             bool skipped = false;
             int qi = 0;
             while (qi < queue.Count)
             {
                 RevealItem item = queue[qi];
                 PackResult p = packs[item.Pack];
-                if (isBox) Box.ShowCounter(item.Pack + 1, packs.Count, stack);
+                if (isBox) Box.ShowCounter(item.Pack + 1, packs.Count, stack, CardStack.Scale);
                 if (CardStack.IsEmpty) CardStack.Fill(packs, queue, qi, popIn: skipped);
 
                 bool godPack = RevealQueue.IsGodPack(p);

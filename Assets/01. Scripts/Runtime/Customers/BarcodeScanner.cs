@@ -1,5 +1,6 @@
 using System.Collections;
 using CardShop.Cards;
+using CardShop.Core;
 using CardShop.Presentation;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -11,7 +12,8 @@ namespace CardShop.Customers
     /// <summary>
     /// 손에 드는 바코드 스캐너 (플레이 피드백: 계산 업무 디테일). 잡은 채 트리거를 당기면 앞쪽으로 레이저를 쏘아
     /// 닿은 ScannableItem을 찍습니다. 찍히면 삑 소리 + 진동.
-    /// 놓으면 그 자리에 떠 있다가 잠시 뒤 카운터의 제자리로 돌아갑니다(바닥에 떨어져 못 줍는 일 방지, 물리 없음).
+    /// 놓으면 바로 카운터의 제자리로 날아가 꽂힙니다(BUG-047: 2초 떠 있던 것이 거슬림. 바닥에 떨어져 못 줍는 일 방지, 물리 없음).
+    /// 판정은 굵게(BUG-043): 레이저 둘레 radius 안에 닿으면 찍힘. PC는 조준점(화면 가운데)이 가리킨 물건도 찍힘.
     /// </summary>
     [RequireComponent(typeof(XRGrabInteractable))]
     public sealed class BarcodeScanner : MonoBehaviour
@@ -20,7 +22,12 @@ namespace CardShop.Customers
         [SerializeField] Transform tip;
         [SerializeField] float range = 0.45f;
         [SerializeField] LineRenderer laser;
-        [SerializeField] float returnDelay = 2f;
+        [Tooltip("레이저 판정 굵기 (반지름 m). 점이 물건 가장자리를 살짝 비껴가도 찍히게")]
+        [SerializeField] float radius = 0.04f;
+        [Tooltip("놓은 뒤 제자리로 날아가는 시간 (초)")]
+        [SerializeField] float returnSeconds = 0.15f;
+        [Tooltip("PC: 조준점이 가리킨 물건을 찍는 최대 거리 (m)")]
+        [SerializeField] float pcAimReach = 2.5f;
         [SerializeField] float beepVolume = 0.6f;
 
         /// <summary>레이저가 나가는 곳 (PC 손이 레이저를 조준점 쪽으로 맞출 때 씀)</summary>
@@ -68,7 +75,14 @@ namespace CardShop.Customers
 
         IEnumerator ReturnHome()
         {
-            yield return new WaitForSeconds(returnDelay);
+            Vector3 fromPos = transform.position;
+            Quaternion fromRot = transform.rotation;
+            for (float t = 0f; t < returnSeconds; t += Time.deltaTime)
+            {
+                float e = Mathf.SmoothStep(0f, 1f, t / returnSeconds);
+                transform.SetPositionAndRotation(Vector3.Lerp(fromPos, homePos, e), Quaternion.Slerp(fromRot, homeRot, e));
+                yield return null;
+            }
             transform.SetPositionAndRotation(homePos, homeRot);
             returnRoutine = null;
         }
@@ -86,17 +100,28 @@ namespace CardShop.Customers
         void OnTrigger(ActivateEventArgs args)
         {
             if (tip == null) return;
-            RaycastHit[] hits = Physics.RaycastAll(tip.position, tip.forward, range, ~0, QueryTriggerInteraction.Collide);
+            if (!TryScanAlong(Physics.SphereCastAll(tip.position, radius, tip.forward, range, ~0, QueryTriggerInteraction.Collide)))
+            {
+                Camera cam = PlayerPlatform.IsPc ? Camera.main : null;
+                if (cam == null || !TryScanAlong(Physics.RaycastAll(cam.transform.position, cam.transform.forward, pcAimReach, ~0, QueryTriggerInteraction.Collide)))
+                    return;
+            }
+
+            if (Sfx.Has(SoundId.ScanBeep)) Sfx.Play(SoundId.ScanBeep, tip.position);
+            else AudioSource.PlayClipAtPoint(Beep(), tip.position, beepVolume); // SoundBank 칸이 비면 코드로 만든 삑
+            if (args.interactorObject is XRBaseInputInteractor hand) hand.SendHapticImpulse(0.5f, 0.08f);
+        }
+
+        // 가까운 것부터: 아직 안 찍은 물건 하나를 찍으면 true (스캐너 자신 · 손님 몸 같은 것은 건너뜀)
+        static bool TryScanAlong(RaycastHit[] hits)
+        {
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             foreach (RaycastHit hit in hits)
             {
                 var item = hit.collider.GetComponentInParent<ScannableItem>();
-                if (item == null || !item.TryScan()) continue;
-
-                if (Sfx.Has(SoundId.ScanBeep)) Sfx.Play(SoundId.ScanBeep, tip.position);
-                else AudioSource.PlayClipAtPoint(Beep(), tip.position, beepVolume); // SoundBank 칸이 비면 코드로 만든 삑
-                if (args.interactorObject is XRBaseInputInteractor hand) hand.SendHapticImpulse(0.5f, 0.08f);
-                return;
+                if (item != null && item.TryScan()) return true;
             }
+            return false;
         }
 
         // 계산대 "삑" (외부 음원 없이 만든 1.8kHz 짧은 사인파)

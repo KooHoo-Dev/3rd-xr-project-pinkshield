@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CardShop.Cards;
+using CardShop.Core;
 using CardShop.Logic;
 using UnityEngine;
 
@@ -72,7 +73,7 @@ namespace CardShop.Presentation
         public void Begin(Pose pose, float? packScale)
         {
             Pose = pose;
-            Scale = packScale.HasValue ? packScale.Value * settings.PackFitRatio : settings.Scale;
+            Scale = packScale.HasValue ? packScale.Value * settings.PackFitRatio : BoxScale();
         }
 
         /// <summary>
@@ -103,12 +104,33 @@ namespace CardShop.Presentation
         /// <summary>단일 팩: 뜯긴 팩에서 묶음이 위로 솟으며 커짐. 이후 채우는 카드도 이 크기 · 자리. 걸리는 시간(초)을 돌려줍니다.</summary>
         public float Rise()
         {
-            Vector3 up = Pose.rotation * Vector3.up * settings.Rise;
-            Scale *= settings.RevealGrow;
+            Pose to = RisePose(out float scale);
+            Vector3 move = to.position - Pose.position;
+            Scale = scale;
             foreach (CardRevealView v in views)
-                v.FlyTo(v.transform.position + up, Pose.rotation, settings.RiseSeconds, Scale, arcHeight: 0f, grabbableOnArrive: false);
-            Pose = new Pose(Pose.position + up, Pose.rotation);
+                v.FlyTo(v.transform.position + move, to.rotation, settings.RiseSeconds, Scale, arcHeight: 0f, grabbableOnArrive: false);
+            Pose = to;
             return settings.RiseSeconds;
+        }
+
+        // VR: 위로 settings.Rise만큼 솟으며 RevealGrow배. PC (BUG-042 · 031, 피드백 A): 위가 아니라 화면 정가운데로 모이며 화면 높이의 CardScreen 크기
+        Pose RisePose(out float scale)
+        {
+            Camera cam = Camera.main;
+            if (cam != null && PlayerPlatform.IsPc)
+            {
+                scale = PcRevealLayout.CardScale(cam.fieldOfView, PcRevealLayout.Distance);
+                return ScreenPose.InView(cam, PcRevealLayout.Distance, 0f);
+            }
+            scale = Scale * settings.RevealGrow;
+            return new Pose(Pose.position + Pose.rotation * Vector3.up * settings.Rise, Pose.rotation);
+        }
+
+        // 상자 카드 크기: VR은 settings.Scale, PC는 화면 높이의 CardScreen (12-02 피드백 A)
+        float BoxScale()
+        {
+            Camera cam = Camera.main;
+            return cam != null && PlayerPlatform.IsPc ? PcRevealLayout.CardScale(cam.fieldOfView, PcRevealLayout.Distance) : settings.Scale;
         }
 
         /// <summary>맨 앞 카드를 묶음에서 뺌 (더미로 보내는 것은 부르는 쪽).</summary>

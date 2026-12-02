@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using CardShop.Cards;
+using CardShop.Core;
 using CardShop.Logic;
 using CardShop.UI;
 using TMPro;
@@ -64,6 +65,7 @@ namespace CardShop.Presentation
             this.hurry = hurry;
             CardRarityStyles st = styles();
             TextMeshPro text = Board();
+            PlaceForPc(text.transform);
             text.gameObject.SetActive(true);
 
             var rows = new StringBuilder();
@@ -130,6 +132,17 @@ namespace CardShop.Presentation
             string gold = ColorUtility.ToHtmlStringRGB(UiTheme.Gold);
             return sb.Append($" <color=#{gold}>{n} / {total} 팩</color>").ToString();
         }
+
+        // PC (팩 결과판 "화면 고정" 피드백): 카운터 위가 아니라 지금 보는 화면 가운데 조금 아래에서 위로 채워짐 (밑변 기준).
+        // 하이라이트 카드는 그대로 카운터 위 — 고개를 내리면 보임
+        static void PlaceForPc(Transform board)
+        {
+            Camera cam = Camera.main;
+            if (cam == null || !PlayerPlatform.IsPc) return;
+            Pose p = ScreenPose.InView(cam, BoardDistance, BoardRaise);
+            board.SetPositionAndRotation(p.position, p.rotation);
+        }
+        const float BoardDistance = 0.55f, BoardRaise = -0.2f;
 
         // 카운터 위 가로 한 줄의 index번째 자리
         Vector3 SlotPosition(int index, int count, float spacing) =>

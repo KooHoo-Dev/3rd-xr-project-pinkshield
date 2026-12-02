@@ -21,13 +21,13 @@ namespace CardShop.Logic
             "손님이 기다리다 그냥 나갔어요",
             "퇴근은", "잠은",               // 지금 안 되는 행동
         };
-        static readonly string[] GoodPrefixes = { "손님이 판매 등록한", "무료 팩을 되찾았어요", "[치트]" };
+        static readonly string[] GoodPrefixes = { "손님이 판매 등록한", "무료 팩을 되찾았어요", "도둑을 잡았", "[치트]" }; // "도둑을 잡았어요"는 좋은 소식 (12-02 피드백 C: 빨간 경고로 떴음)
 
         public static NoticeKind Classify(string message)
         {
             if (string.IsNullOrWhiteSpace(message)) return NoticeKind.Hidden;
+            foreach (string p in GoodPrefixes) if (message.StartsWith(p)) return NoticeKind.Good; // 먼저: "도둑을 잡았"이 "도둑" 경고에 걸리지 않게
             foreach (string p in WarningPrefixes) if (message.StartsWith(p)) return NoticeKind.Warning;
-            foreach (string p in GoodPrefixes) if (message.StartsWith(p)) return NoticeKind.Good;
             return NoticeKind.Hidden;
         }
     }

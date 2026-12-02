@@ -52,7 +52,7 @@ namespace CardShop.Presentation
         {
             Camera cam = Camera.main;
             // PC (BUG-028): 지금 보는 방향 정면 · 살짝 위. 수평 정면에 두면 계산대 버튼을 내려다보는 PC 시점에서는 화면 밖이었음
-            if (cam != null && PlayerPlatform.IsPc) return ScreenPose.InView(cam, settings.StackDistance, ScreenPose.PcRaise);
+            if (cam != null && PlayerPlatform.IsPc) return ScreenPose.InView(cam, PcRevealLayout.Distance, 0f); // 12-02 피드백 A: 화면 정가운데 · 화면 비율 크기 (RevealStack)
             if (cam != null) return HeadPose.InFront(cam.transform, settings.StackDistance, settings.StackDrop);
             Vector3 flat = Vector3.ProjectOnPlane(anchor.forward, Vector3.up);
             if (flat.sqrMagnitude < 0.0001f) flat = Vector3.forward;
@@ -71,8 +71,8 @@ namespace CardShop.Presentation
             return e.Play(packs.Count, headPos, stack.rotation * Vector3.forward, stack, settings.TearSound);
         }
 
-        public void ShowCounter(int pack, int total, Pose stack) =>
-            (counter != null ? counter : counter = BoxPackCounter.Create(parent, font())).Show(pack, total, stack);
+        public void ShowCounter(int pack, int total, Pose stack, float cardScale) =>
+            (counter != null ? counter : counter = BoxPackCounter.Create(parent, font())).Show(pack, total, stack, cardScale);
 
         public void HideCounter() { if (counter != null) counter.Hide(); }
 

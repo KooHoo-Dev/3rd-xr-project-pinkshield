@@ -51,8 +51,6 @@ namespace CardShop.Interaction
         [Header("PC (마우스 · 키보드)")]
         [Tooltip("팩 가운데를 화면 가운데보다 세로로 이만큼(화면 높이 비율) 위에 둠. 0.06 = 정면에서 살짝 위 (BUG-026: 0.2는 화면 위쪽이라 어색했음)")]
         [SerializeField, Range(0f, 0.4f)] float pcScreenRaise = ScreenPose.PcRaise;
-        [Tooltip("PC에서 눈앞에 띄울 때 크기 배율 (VR은 presentScale)")]
-        [SerializeField] float pcPresentScale = 1.6f; // BUG-026: 1.3 → 1.6 (카드도 팩 크기를 따라 커짐)
         [Tooltip("Space를 이만큼 꾹 누르면 끝까지 잘림 (초)")]
         [SerializeField] float pcCutSeconds = 0.8f;
         [Tooltip("중간에 떼면 이 시간에 걸쳐 되감김 (초)")]
@@ -138,7 +136,7 @@ namespace CardShop.Interaction
             Pose p = pc ? PcPose(cam) : HeadPose.InFront(cam.transform, presentDistance, presentDrop);
             transform.SetPositionAndRotation(p.position, p.rotation);
             scaleBeforePresent = transform.localScale;
-            transform.localScale = scaleBeforePresent * (pc ? pcPresentScale : presentScale);
+            transform.localScale = scaleBeforePresent * (pc ? PcPresentScale(cam) : presentScale);
             pcProgress = 0f;
             pcNeedRelease = false;
             if (body != null)
@@ -234,7 +232,14 @@ namespace CardShop.Interaction
         }
 
         // 화면 가운데보다 세로 pcScreenRaise 위 (시야각 기준), 앞면(-Z)이 카메라 쪽 · 카메라를 따라감
-        Pose PcPose(Camera cam) => ScreenPose.InView(cam, presentDistance, pcScreenRaise);
+        Pose PcPose(Camera cam) => ScreenPose.InView(cam, PcRevealLayout.Distance, pcScreenRaise);
+
+        // PC 크기 (12-02 피드백 A): 팩 높이가 화면 높이의 PcRevealLayout.PackScreen이 되게. 카드도 팩 크기를 따라 커짐
+        float PcPresentScale(Camera cam)
+        {
+            float height = GetComponent<BoxCollider>().size.y * transform.lossyScale.y;
+            return PcRevealLayout.ScaleFor(cam.fieldOfView, PcRevealLayout.Distance, height, PcRevealLayout.PackScreen);
+        }
 
         // 컨트롤러 원점(손잡이 중앙)은 팩에 닿기 전에 컨트롤러 몸체가 먼저 닿아서, 원점만 보면 거의 인정되지 않았습니다.
         bool TryGetCutPoint(out Vector3 local)

@@ -172,6 +172,17 @@ namespace CardShop.EditorTools
 
         // ------------------------------------------------------------------ 스캐너
 
+        /// <summary>스캐너 프리팹만 다시 만듦 (12-02 피드백 B). 씬에 놓인 스캐너는 프리팹을 따라 바뀜 → 원래 폴더(Unity가 여는 곳)에서 실행</summary>
+        [MenuItem("Tools/CardShop/Customers/Rebuild Barcode Scanner")]
+        static void RebuildScanner()
+        {
+            DataPaths.EnsureFolder(CustomerAnimatorBuilder.OutDir);
+            DataPaths.EnsureFolder(ArtDir);
+            BuildScanner();
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[CustomerItemBuilder] 스캐너 다시 만듦: {ScannerPath}");
+        }
+
         static void BuildScanner()
         {
             var root = new GameObject("BarcodeScanner");
@@ -180,19 +191,20 @@ namespace CardShop.EditorTools
             Material glass = Mat("ScannerWindow", new Color(1f, 0.15f, 0.1f), null);
             Material laserMat = Mat("ScannerLaser", new Color(1f, 0.1f, 0.05f), null);
 
-            // 손잡이를 쥐면 머리가 앞(+Z)을 향함. 원점 = 손잡이 가운데(잡는 곳)
-            Placer.Prim(root.transform, PrimitiveType.Cube, "Handle", new Vector3(0f, 0f, -0.01f), new Vector3(0.032f, 0.1f, 0.038f), body);
-            Placer.Prim(root.transform, PrimitiveType.Cube, "Head", new Vector3(0f, 0.065f, 0.025f), new Vector3(0.05f, 0.045f, 0.12f), body);
-            Placer.Prim(root.transform, PrimitiveType.Cube, "Trigger", new Vector3(0f, 0.03f, 0.018f), new Vector3(0.012f, 0.02f, 0.012f), accent);
-            Placer.Prim(root.transform, PrimitiveType.Cube, "Window", new Vector3(0f, 0.065f, 0.0855f), new Vector3(0.042f, 0.032f, 0.002f), glass);
+            // 손잡이를 쥐면 머리가 앞(+Z)을 향함. 원점 = 잡는 곳.
+            // 12-02 피드백 B: 작은 손 스캐너 (예전의 약 65%). 손잡이 밑면은 예전과 같은 y −0.05 → 씬에 놓인 자리를 바꾸지 않아도 계산대 위에 섬
+            Placer.Prim(root.transform, PrimitiveType.Cube, "Handle", new Vector3(0f, -0.015f, -0.006f), new Vector3(0.022f, 0.07f, 0.026f), body);
+            Placer.Prim(root.transform, PrimitiveType.Cube, "Head", new Vector3(0f, 0.03f, 0.016f), new Vector3(0.034f, 0.028f, 0.075f), body);
+            Placer.Prim(root.transform, PrimitiveType.Cube, "Trigger", new Vector3(0f, 0.008f, 0.012f), new Vector3(0.008f, 0.014f, 0.008f), accent);
+            Placer.Prim(root.transform, PrimitiveType.Cube, "Window", new Vector3(0f, 0.03f, 0.0545f), new Vector3(0.028f, 0.02f, 0.002f), glass);
 
             var tip = new GameObject("Tip").transform;
             tip.SetParent(root.transform, false);
-            tip.localPosition = new Vector3(0f, 0.065f, 0.09f);
+            tip.localPosition = new Vector3(0f, 0.03f, 0.057f);
 
             var col = root.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, 0.03f, 0.02f);
-            col.size = new Vector3(0.05f, 0.13f, 0.13f);
+            col.center = new Vector3(0f, 0.005f, 0.013f);
+            col.size = new Vector3(0.036f, 0.11f, 0.09f);
 
             var rb = root.AddComponent<Rigidbody>();
             rb.isKinematic = true; // 놓으면 그 자리에 떠 있다가 제자리로 돌아감 (BarcodeScanner)

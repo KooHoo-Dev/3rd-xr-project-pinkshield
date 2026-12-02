@@ -43,15 +43,31 @@ namespace CardShop.Logic
             items.RemoveAll(x => now - x.At > StaleSeconds);
             item = default;
             if (items.Count == 0) return false;
-            int best = 0;
-            for (int i = 1; i < items.Count; i++)
-                if (Rank(items[i].Kind) > Rank(items[best].Kind)) best = i; // 같은 순위면 먼저 온 것 (앞쪽)
+            int best = Best();
             item = items[best];
             items.RemoveAt(best);
             return true;
         }
 
+        /// <summary>다음에 보여 줄 알림을 꺼내지 않고 봄 (지금 보여도 되는지 먼저 따질 때). 없으면 false</summary>
+        public bool TryPeek(float now, out Item item)
+        {
+            items.RemoveAll(x => now - x.At > StaleSeconds);
+            item = default;
+            if (items.Count == 0) return false;
+            item = items[Best()];
+            return true;
+        }
+
         public void Clear() => items.Clear();
+
+        int Best()
+        {
+            int best = 0;
+            for (int i = 1; i < items.Count; i++)
+                if (Rank(items[i].Kind) > Rank(items[best].Kind)) best = i; // 같은 순위면 먼저 온 것 (앞쪽)
+            return best;
+        }
 
         int LeastUrgent()
         {

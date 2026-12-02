@@ -25,6 +25,11 @@ namespace CardShop.UI.Hud
         static readonly Vector2 Padding = new Vector2(22f, 16f);
 
         readonly NoticeQueue queue = new NoticeQueue();
+        readonly RepeatMemory memory = new RepeatMemory();
+        CardShop.Presentation.CardRevealer revealer;
+
+        /// <summary>자막 (PcHud가 넣음). 대사가 막 나왔으면 알림이 기다림 — "한 번에 한 마디" (12-02 피드백 C, MessageGate)</summary>
+        public PcSubtitle Subtitle { get; set; }
         HudBox box;
         Image icon;
         GameObject mark, check;
@@ -90,6 +95,7 @@ namespace CardShop.UI.Hud
             lastMessage = message;
             lastAt = now;
             if (box.Visible && box.Body.text == message) { left = Mathf.Max(left, SecondsFor(message, kind)); return; } // 지금 떠 있는 것과 같으면 늘리기만
+            if (!MessageGate.IsUrgent(message, kind) && !memory.TryUse(message, now)) return; // 같은 경고는 20초에 한 번 (12-02 피드백 C)
             queue.Push(message, kind, now);
         }
 
@@ -102,7 +108,13 @@ namespace CardShop.UI.Hud
                 if (left <= 0f) box.Hide();
                 else { box.Tick(left / FadeSeconds); return; }
             }
-            if (Paused || !queue.TryPop(Time.unscaledTime, out NoticeQueue.Item next)) return;
+            if (Paused || !queue.TryPeek(Time.unscaledTime, out NoticeQueue.Item next)) return;
+            float now = Time.unscaledTime;
+            bool lineVisible = Subtitle != null && Subtitle.LineVisible;
+            if (!MessageGate.CanShow(MessageGate.IsUrgent(next.Message, next.Kind), now, Subtitle != null ? Subtitle.LastTextAt : -99f,
+                    lineVisible, Subtitle != null ? Subtitle.LineShownAt : -99f, Revealing())) return;
+            queue.TryPop(now, out next);
+            if (Subtitle != null) Subtitle.MarkText();
             Show(next.Message, next.Kind);
         }
 
@@ -115,6 +127,13 @@ namespace CardShop.UI.Hud
             box.Show(message, null, default, good ? UiTheme.SoftGreen : UiTheme.SoftGold);
             left = SecondsFor(message, kind);
             Sfx.Play(SoundId.TutorialDing);
+        }
+
+        // 카드 개봉 연출 중 (뜯기 · 넘기기 · 상자 결과판): 급한 경고만
+        bool Revealing()
+        {
+            if (revealer == null && Time.frameCount % 30 == 0) revealer = FindAnyObjectByType<CardShop.Presentation.CardRevealer>();
+            return revealer != null && revealer.IsBusy;
         }
 
         static float SecondsFor(string message, NoticeKind kind) =>

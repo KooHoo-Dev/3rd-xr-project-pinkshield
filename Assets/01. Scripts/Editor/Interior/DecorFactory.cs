@@ -109,6 +109,26 @@ namespace CardShop.EditorTools.Interior
             Placer.Prim(root, PrimitiveType.Quad, "Art", new Vector3(0f, 0.008f + 0.065f, 0f), new Vector3(0.1f, 0.13f, 1f), face, Quaternion.Euler(0f, 180f, 0f));
         });
 
+        /// <summary>
+        /// 집 벽에 붙이는 액자 없는 종이 포스터 (12-02 피드백 D). 뒷면(z=0)이 벽, 앞면이 +Z. 그림은 실행 중 PosterGallery가 매일 바꿈.
+        /// 자리는 씬에서 정함: 이 프리팹을 집 벽에 끌어다 놓기 (이름 "WallPoster" 그대로 둘 것).
+        /// </summary>
+        [MenuItem("Tools/CardShop/Interior/Build Wall Poster Prefab")]
+        static void BuildWallPosterMenu()
+        {
+            GameObject prefab = WallPoster();
+            EditorGUIUtility.PingObject(prefab);
+            Debug.Log($"[DecorFactory] 벽 포스터 프리팹: {AssetDatabase.GetAssetPath(prefab)} — 집 벽에 끌어다 놓으세요");
+        }
+
+        public static GameObject WallPoster() => LoadOrBuild("WallPoster", root =>
+        {
+            Material paper = Placer.Mat(MatDir, "WallPosterPaper", new Color(0.95f, 0.92f, 0.86f), null, "Universal Render Pipeline/Unlit");
+            // Quad는 -Z 쪽에서 보이므로 180도 돌려 +Z(앞)에서 보이게. 그림은 PosterGallery가 넣음 (처음에는 대표 그림)
+            Placer.Prim(root, PrimitiveType.Quad, "PosterBg", new Vector3(0f, 0f, 0.002f), new Vector3(0.42f, 0.6f, 1f), paper, Quaternion.Euler(0f, 180f, 0f));
+            Placer.Prim(root, PrimitiveType.Quad, "PosterArt", new Vector3(0f, -0.02f, 0.004f), new Vector3(0.38f, 0.5f, 1f), ArtMaterial(ShowcaseArt[0]), Quaternion.Euler(0f, 180f, 0f));
+        });
+
         // ------------------------------------------------------------------ 장면에 직접 조립하는 소품
 
         /// <summary>액자(LowPolyInterior Picture_02) + 배경 + 카드 아트. 앞면이 forward 방향, 뒷면이 벽에 붙음.</summary>

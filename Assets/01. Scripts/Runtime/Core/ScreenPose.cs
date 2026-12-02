@@ -14,9 +14,7 @@ namespace CardShop.Core
 
         public static Pose InView(Camera cam, float distance, float raise)
         {
-            float tanV = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
-            Vector3 dir = cam.transform.TransformDirection(new Vector3(0f, raise * 2f * tanV, 1f).normalized);
-            return new Pose(cam.transform.position + dir * distance, Quaternion.LookRotation(dir, cam.transform.up));
+            return PcRevealLayout.InView(cam.transform.position, cam.transform.rotation, cam.fieldOfView, distance, raise);
         }
     }
 }
