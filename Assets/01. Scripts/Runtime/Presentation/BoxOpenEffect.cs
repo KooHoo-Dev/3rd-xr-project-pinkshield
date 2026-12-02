@@ -50,6 +50,9 @@ namespace CardShop.Presentation
         }
 
         readonly List<VisualPack> packs = new List<VisualPack>();
+        // 연출마다 새로 만들던 자리 · 뜯김 배열을 재사용 (10팩 연속 개봉의 GC 할당 줄이기). 한 번에 연출 하나뿐이라 공유해도 됨
+        Pose[] homes = new Pose[0];
+        bool[] torn = new bool[0];
         static readonly Vector2 SlashSize = new Vector2(0.05f, 0.006f);
 
         SpriteRenderer slash;
@@ -105,8 +108,8 @@ namespace CardShop.Presentation
 
         IEnumerator Run(int n, Vector3 head, Vector3 forward, Pose gather, AudioClip tearSound)
         {
-            var homes = new Pose[n];
-            var torn = new bool[n];
+            if (homes.Length < n) { homes = new Pose[n]; torn = new bool[n]; }
+            System.Array.Clear(torn, 0, torn.Length);
             // PC (BUG-045 · 039, 피드백 A): 머리 수평 정면이 아니라 카메라 정면 · 화면 너비의 RowScreenWidth. 계산대를 내려다봐도 화면 안
             Camera cam = PlayerPlatform.IsPc ? Camera.main : null;
             float step = cam != null ? PcRevealLayout.RowStep(cam.fieldOfView, cam.aspect, n) : (W + rowGap) * rowPackScale;

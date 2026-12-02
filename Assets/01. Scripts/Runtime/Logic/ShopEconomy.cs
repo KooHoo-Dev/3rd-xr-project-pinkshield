@@ -32,15 +32,22 @@ namespace CardShop.Logic
         /// <summary>새 게임의 세션으로 갈아 끼웁니다. 이전 지갑 구독은 끊고(중복 구독 없음), 지금 돈을 SessionReset으로 알립니다.</summary>
         public void Bind(GameSession next)
         {
-            if (session != null) session.Wallet.Changed -= OnWalletChanged;
+            if (session != null)
+            {
+                session.Wallet.Changed -= OnWalletChanged;
+                session.Collection.Changed -= OnCollectionChanged;
+            }
             session = next;
             settledDay = 0;
             if (session == null) return;
             session.Wallet.Changed += OnWalletChanged;
+            session.Collection.Changed += OnCollectionChanged;
             bus.Publish(new MoneyChanged(session.Wallet.Money, session.Wallet.Money, true));
+            bus.Publish(new CollectionChanged(null)); // 새 게임: 바인더 등은 통째로 다시 그림
         }
 
         void OnWalletChanged(int before, int after) => bus.Publish(new MoneyChanged(before, after, false));
+        void OnCollectionChanged(string cardId) => bus.Publish(new CollectionChanged(cardId));
 
         /// <summary>일일 정산 지급. 같은 일차에 이미 지급했으면 아무것도 하지 않고 false (영업 마감이 두 번 불려도 한 번만).</summary>
         public bool PaySettlement(int amount)

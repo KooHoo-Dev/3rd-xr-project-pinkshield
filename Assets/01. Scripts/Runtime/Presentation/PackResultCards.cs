@@ -138,8 +138,11 @@ namespace CardShop.Presentation
             titleSpark.gameObject.SetActive(big);
 
             gameObject.SetActive(true);
-            if (slotPop != null) StopCoroutine(slotPop);
-            slotPop = StartCoroutine(PopSlots(n));
+            if (slotPop != null) { StopCoroutine(slotPop); slotPop = null; }
+            // 부모(결과판)가 아직 꺼져 있으면 코루틴을 시작할 수 없음 (12-02 오류) → 카드를 바로 다 보인 상태로.
+            // 보통은 PackResultPanel.Show가 Place()로 판을 먼저 켜므로 이쪽은 안전장치
+            if (isActiveAndEnabled) slotPop = StartCoroutine(PopSlots(n));
+            else for (int i = 0; i < n; i++) slots[i].SetPop(1f);
         }
 
         void Layout(int n)

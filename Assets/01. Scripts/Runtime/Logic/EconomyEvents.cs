@@ -34,6 +34,10 @@ namespace CardShop.Logic
         SpareSale = 3,
         /// <summary>등급 이하 모두 팔기</summary>
         BulkSale = 4,
+        /// <summary>팩 하나 사서 열기 (선물 · 무료 팩은 돈이 안 들어 보내지 않음)</summary>
+        PackPurchase = 5,
+        /// <summary>상자 사서 열기</summary>
+        BoxPurchase = 6,
     }
 
     /// <summary>

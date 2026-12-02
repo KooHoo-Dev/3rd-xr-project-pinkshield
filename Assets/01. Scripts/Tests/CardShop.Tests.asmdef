@@ -4,6 +4,7 @@
     "references": [
         "CardShop.Runtime",
         "Core.Pure",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

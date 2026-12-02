@@ -1,5 +1,6 @@
 using System;
 using CardShop.Core;
+using CardShop.Logic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -56,13 +57,12 @@ namespace CardShop.Interaction
         [Tooltip("중간에 떼면 이 시간에 걸쳐 되감김 (초)")]
         [SerializeField] float pcRewindSeconds = 0.25f;
 
-        float pcProgress;        // 0~1 자른 정도
-        bool pcNeedRelease;      // 개봉이 거부된 뒤: Space를 한 번 뗄 때까지 다시 자르지 않음
+        TearCut cut;             // 자른 정도 · PC 되감기 · 거부 뒤 뗄 때까지 기다림 (순수 C#)
 
         /// <summary>PC: 눈앞(정면 살짝 위)에 띄운 상태 (조준점 키 안내용)</summary>
         public bool PcPresented => presented && PlayerPlatform.IsPc;
         /// <summary>PC: 자른 정도 0~1 (0보다 크면 오른쪽 클릭으로 놓지 않음 — PcHand가 읽음)</summary>
-        public float PcProgress => PlayerPlatform.IsPc && presented ? pcProgress : 0f;
+        public float PcProgress => PlayerPlatform.IsPc && presented && cut != null ? cut.HoldProgress : 0f;
 
         XRGrabInteractable grab;
         Rigidbody body;
@@ -71,8 +71,6 @@ namespace CardShop.Interaction
         bool presented;
         Vector3 scaleBeforePresent = Vector3.one;
         XRBaseInputInteractor cutter;
-        float cutMin, cutMax;
-        int lastTick;
         Transform guideLine, cutLine;
 
 
@@ -83,6 +81,7 @@ namespace CardShop.Interaction
             var box = GetComponent<BoxCollider>();
             width = box.size.x;
             cutY = box.center.y + box.size.y * 0.5f - cutLineFromTop;
+            cut = new TearCut(width, cutThreshold);
             guideLine = CreateLine("CutGuide", GuideColor, 0.0015f);
             cutLine = CreateLine("CutProgress", CutColor, 0.003f);
             ShowLines(false);
@@ -137,8 +136,7 @@ namespace CardShop.Interaction
             transform.SetPositionAndRotation(p.position, p.rotation);
             scaleBeforePresent = transform.localScale;
             transform.localScale = scaleBeforePresent * (pc ? PcPresentScale(cam) : presentScale);
-            pcProgress = 0f;
-            pcNeedRelease = false;
+            cut.Begin();
             if (body != null)
             {
                 // Transform만 옮기면 Rigidbody 보간이 손 위치로 되돌려 놓을 수 있습니다 (BUG-003과 같은 원인).
@@ -157,7 +155,7 @@ namespace CardShop.Interaction
         void EndPresent()
         {
             presented = false;
-            pcProgress = 0f;
+            cut.Begin();
             transform.localScale = scaleBeforePresent;
             grab.trackPosition = true;
             grab.trackRotation = true;
@@ -173,10 +171,7 @@ namespace CardShop.Interaction
             if (PlayerPlatform.IsPc) { PcUpdate(); return; }
 
             if (!cutter.activateInput.ReadIsPerformed() || !TryGetCutPoint(out Vector3 local)) return;
-            float x = Mathf.Clamp(local.x, -width * 0.5f, width * 0.5f);
-            if (cutMax < cutMin) cutMin = cutMax = x; // 첫 획
-            cutMin = Mathf.Min(cutMin, x);
-            cutMax = Mathf.Max(cutMax, x);
+            cut.Stroke(local.x);
             UpdateCutLine();
             TickAndMaybeOpen();
         }
@@ -184,15 +179,9 @@ namespace CardShop.Interaction
         // 자른 비율만큼 진동 눈금, 문턱을 넘으면 개봉 요청 (VR)
         void TickAndMaybeOpen()
         {
-            float progress = (cutMax - cutMin) / width;
-            int tick = Mathf.FloorToInt(progress * 10f);
-            if (tick > lastTick)
-            {
-                lastTick = tick;
-                cutter.SendHapticImpulse(0.25f + progress * 0.3f, 0.03f); // 자를수록 조금씩 세짐
-            }
+            if (cut.TakeTick()) cutter.SendHapticImpulse(0.25f + cut.Progress * 0.3f, 0.03f); // 자를수록 조금씩 세짐
 
-            if (progress >= cutThreshold)
+            if (cut.Ready)
             {
                 ResetCut();
                 Requested?.Invoke(); // 개봉되면 팩이 사라지고, 거부되면(영업 중 등) 다시 자를 수 있음
@@ -215,22 +204,11 @@ namespace CardShop.Interaction
             var mouse = UnityEngine.InputSystem.Mouse.current;
             // Space 또는 왼쪽 클릭을 누르는 동안 자름 (BUG-055: 클릭으로도)
             bool held = (keys != null && keys.spaceKey.isPressed) || (mouse != null && mouse.leftButton.isPressed);
-            if (!held) pcNeedRelease = false;
             GameFlow flow = GameContext.Instance != null ? GameContext.Instance.GetComponent<GameFlow>() : null;
             float dt = flow != null && flow.IsPaused ? 0f : Time.deltaTime; // 일시정지 동안 멈춤 (닫으면 뗀 것이라 되감김)
-            if (held && !pcNeedRelease) pcProgress = Mathf.Min(1f, pcProgress + dt / Mathf.Max(0.05f, pcCutSeconds));
-            else pcProgress = Mathf.Max(0f, pcProgress - dt / Mathf.Max(0.05f, pcRewindSeconds));
-
-            if (pcProgress <= 0f) { if (cutMax >= cutMin) ResetCut(); return; }
-            cutMin = -width * 0.5f;
-            cutMax = cutMin + width * pcProgress;
+            bool done = cut.Hold(held, dt, pcCutSeconds, pcRewindSeconds);
             UpdateCutLine();
-            if (pcProgress < 1f) return;
-
-            pcProgress = 0f;
-            pcNeedRelease = true;
-            ResetCut();
-            Requested?.Invoke(); // 개봉되면 팩이 사라지고, 거부되면(영업 중 · 돈 부족) 그대로 눈앞에
+            if (done) Requested?.Invoke(); // 개봉되면 팩이 사라지고, 거부되면(영업 중 · 돈 부족) 그대로 눈앞에
         }
 
         // 화면 가운데보다 세로 pcScreenRaise 위 (시야각 기준), 앞면(-Z)이 카메라 쪽 · 카메라를 따라감
@@ -275,19 +253,17 @@ namespace CardShop.Interaction
 
         void ResetCut()
         {
-            cutMin = 1f;
-            cutMax = -1f; // max < min = 아직 안 자름
-            lastTick = 0;
+            cut.Reset();
             UpdateCutLine();
         }
 
         void UpdateCutLine()
         {
-            bool any = cutMax > cutMin;
+            bool any = cut.HasCut;
             cutLine.gameObject.SetActive(presented && any);
             if (!any) return;
-            cutLine.localPosition = new Vector3((cutMin + cutMax) * 0.5f, cutY, cutLine.localPosition.z);
-            cutLine.localScale = new Vector3(cutMax - cutMin, cutLine.localScale.y, cutLine.localScale.z);
+            cutLine.localPosition = new Vector3((cut.Min + cut.Max) * 0.5f, cutY, cutLine.localPosition.z);
+            cutLine.localScale = new Vector3(cut.Max - cut.Min, cutLine.localScale.y, cutLine.localScale.z);
         }
 
         void ShowLines(bool on)

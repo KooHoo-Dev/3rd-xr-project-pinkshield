@@ -70,7 +70,7 @@ namespace CardShop.Core
             EconomyRules = new EconomyRules(economy, rarityTable);
             Upgrades = new UpgradeRules(UpgradeCatalog.Load());
             PackRoller = new PackRoller(packOdds, cardDatabase, Random);
-            PackOpening = new PackOpeningService(() => Session, PackRoller, economy);
+            PackOpening = new PackOpeningService(() => Session, PackRoller, economy, Bus);
             Sales = new SalesRules(economy, rarityTable, EconomyRules, cardDatabase, Random, Upgrades);
             OnlineStall = new OnlineStallRules(economy, rarityTable, EconomyRules, cardDatabase, Random);
             ScoreRules = new ScoreRules(score, rarityTable, cardDatabase);

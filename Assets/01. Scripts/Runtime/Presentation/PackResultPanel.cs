@@ -71,13 +71,23 @@ namespace CardShop.Presentation
             gameObject.SetActive(true);
             transform.localScale = Vector3.one; // 판 크기는 원래 크기 기준으로 잼 (팝 중간에 다시 불려도)
             if (plate != null) plate.Fit();
-            if (popRoutine != null) StopCoroutine(popRoutine);
-            popRoutine = StartCoroutine(Pop(popSeconds));
+            if (popRoutine != null) { StopCoroutine(popRoutine); popRoutine = null; }
+            // 부모(CardRevealer)가 꺼져 있으면 코루틴을 시작할 수 없음 → 톡 튀는 연출 없이 바로 다 보인 상태로
+            if (isActiveAndEnabled) popRoutine = StartCoroutine(Pop(popSeconds));
+            else FinishPop();
+        }
+
+        void FinishPop()
+        {
+            transform.localScale = Vector3.one;
+            text.alpha = 1f;
+            if (plate != null) plate.SetAlpha(1f);
         }
 
         public void Hide()
         {
             if (popRoutine != null) { StopCoroutine(popRoutine); popRoutine = null; }
+            if (cards != null) cards.Hide(); // 카드판의 톡 코루틴도 같이 멈춤 (꺼진 채로 남은 코루틴이 다음에 이어 붙지 않게)
             gameObject.SetActive(false);
         }
 
@@ -93,9 +103,7 @@ namespace CardShop.Presentation
                 if (plate != null) plate.SetAlpha(e);
                 yield return null;
             }
-            transform.localScale = Vector3.one;
-            text.alpha = 1f;
-            if (plate != null) plate.SetAlpha(1f);
+            FinishPop();
             popRoutine = null;
         }
     }

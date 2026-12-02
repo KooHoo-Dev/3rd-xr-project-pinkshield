@@ -41,6 +41,7 @@ namespace CardShop.Presentation
 
         GameContext context;
         Collection collection;
+        IDisposable collectionSubscription, moneySubscription; // 이벤트 버스 (OnEnable에서 한 번, OnDisable에서 해제)
         BinderCursor cursor;
         BinderTabBar tabBar;
         BinderSocketStore socketStore;
@@ -94,6 +95,8 @@ namespace CardShop.Presentation
             {
                 context.Events.SessionStarted += OnSessionStarted;
                 context.Events.PhaseChanged += OnPhaseChanged;
+                collectionSubscription = context.Bus.Subscribe<CollectionChanged>(OnCollectionChanged);
+                moneySubscription = context.Bus.Subscribe<MoneyChanged>(OnMoneyChanged); // 쪽 머리의 "내 자산" (업그레이드를 사도 바로)
                 Bind(context.Session);
             }
             dirty = true;
@@ -113,6 +116,9 @@ namespace CardShop.Presentation
                 context.Events.SessionStarted -= OnSessionStarted;
                 context.Events.PhaseChanged -= OnPhaseChanged;
             }
+            collectionSubscription?.Dispose();
+            moneySubscription?.Dispose();
+            collectionSubscription = moneySubscription = null;
             if (revealer != null) revealer.PileStashed -= OnPileStashed;
             revealer = null;
             Bind(null);
@@ -178,16 +184,16 @@ namespace CardShop.Presentation
             flashScheduled = false;
         }
 
+        // 읽을 보유 목록만 바꿈. 장수 변화는 이벤트 버스(CollectionChanged)로 받으므로 세션마다 다시 구독하지 않음
         void Bind(GameSession session)
         {
-            if (collection != null) collection.Changed -= OnCollectionChanged;
             collection = session?.Collection;
-            if (collection != null) collection.Changed += OnCollectionChanged;
             dirty = true;
         }
 
         // 상자 하나에 50장이 들어와도 한 프레임에 한 번만 다시 그림
-        void OnCollectionChanged(string _) => dirty = true;
+        void OnCollectionChanged(CollectionChanged _) => dirty = true;
+        void OnMoneyChanged(MoneyChanged _) => dirty = true;
 
         void LateUpdate()
         {
@@ -257,7 +263,7 @@ namespace CardShop.Presentation
                 int found = collection != null ? collection.DiscoveredCount : 0;
                 string tabName = Tab == BinderTab.All ? "" : $"{BinderTabs.Label(Tab)} · ";
                 string starHint = star == CardElement.None ? "" : atHome ? "  ·  ★ 내일 인기" : "  ·  ★ 오늘 인기";
-                int money = context != null && context.Session != null ? context.Session.Wallet.Money : 0; // 판매하면 Collection.Changed로 다시 그려짐 (FIX B3)
+                int money = context != null && context.Session != null ? context.Session.Wallet.Money : 0; // 판매 · 구매로 돈이 바뀌면 MoneyChanged로 다시 그려짐 (FIX B3)
                 if (!pageLabel.enableAutoSizing) // 한 줄이 넘치면 줄임, 원래 크기(30)보다 커지지는 않게 (씬 다시 빌드 없이)
                 { pageLabel.fontSizeMax = pageLabel.fontSize; pageLabel.fontSizeMin = 20f; pageLabel.enableAutoSizing = true; }
                 pageLabel.text = $"<color=#E2BE6A>내 자산 {MoneyText.Format(money)}</color>  ·  {tabName}{Page + 1} / {PageCount} 쪽  ·  도감 {found} / {total}{starHint}";
