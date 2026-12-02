@@ -36,6 +36,12 @@ namespace CardShop.Logic
 
         public UpgradeStatus StatusOf(UpgradeKind kind) => status.TryGetValue(kind, out UpgradeStatus s) ? s : UpgradeStatus.None;
 
+        // 오늘 밤 연 상자 (장바구니 창의 "개봉함" 표시용). 다음 날 아침 AdvanceDay에서 비움
+        readonly HashSet<UpgradeKind> openedTonight = new HashSet<UpgradeKind>();
+
+        /// <summary>오늘 밤 상자를 열어 단계가 오른 분야인가 (표시 전용, 규칙에는 쓰지 않음)</summary>
+        public bool OpenedTonight(UpgradeKind kind) => openedTonight.Contains(kind);
+
         /// <summary>방에 와 있는(아직 안 연) 택배 상자들</summary>
         public List<UpgradeKind> Arrived()
         {
@@ -60,6 +66,7 @@ namespace CardShop.Logic
             if (StatusOf(kind) != UpgradeStatus.Arrived) return false;
             status[kind] = UpgradeStatus.None;
             levels[kind] = LevelOf(kind) + 1;
+            openedTonight.Add(kind);
             Changed?.Invoke();
             return true;
         }
@@ -70,6 +77,8 @@ namespace CardShop.Logic
         /// </summary>
         public List<UpgradeKind> AdvanceDay()
         {
+            bool hadOpened = openedTonight.Count > 0;
+            openedTonight.Clear(); // 어젯밤 "개봉함" 표시는 새 아침에 지움
             List<UpgradeKind> autoOpened = Arrived();
             foreach (UpgradeKind k in autoOpened)
             {
@@ -80,7 +89,7 @@ namespace CardShop.Logic
             foreach (KeyValuePair<UpgradeKind, UpgradeStatus> e in status)
                 if (e.Value == UpgradeStatus.Ordered) ordered.Add(e.Key);
             foreach (UpgradeKind k in ordered) status[k] = UpgradeStatus.Arrived;
-            if (autoOpened.Count > 0 || ordered.Count > 0) Changed?.Invoke();
+            if (autoOpened.Count > 0 || ordered.Count > 0 || hadOpened) Changed?.Invoke();
             return autoOpened;
         }
     }
