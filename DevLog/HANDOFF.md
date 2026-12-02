@@ -1,11 +1,47 @@
 # 인계 노트 — 다른 PC에서 이어서 작업하기
 
-> 마지막 갱신: 2026-12-02 오후 (학원 PC, BUG-035~041, Claude) · 브랜치 `claude/contest-pc-port-1201` · BUG-040 · 041 커밋 · 푸시됨 (`4980026c`) · **Play 확인 전** · (이전 갱신 12-02 새벽: PC UI 개편 0-7)
-> 하루 한 일은 [일일 노트 12-01](daily/2026-12-01.md) (전날 기록: [11-22](daily/2026-11-22.md)), 설계는 [시스템 설계 한눈에 보기](../Assets/98.%20Doc/시스템설계_한눈에_보기.md)를 봅니다.
+> 마지막 갱신: 2026-12-03 (unity-core-framework 리팩토링 Step 1~3, Claude) · **develop** `7bcbb79d`에 합침 · **Play 확인 전** · (이전 갱신 12-02 오후: BUG-035~041)
+> 하루 한 일은 [일일 노트 12-03](daily/2026-12-03.md) (전날 기록: [12-01](daily/2026-12-01.md)), 설계는 [시스템 설계 한눈에 보기](../Assets/98.%20Doc/시스템설계_한눈에_보기.md)를 봅니다.
 
 ## 0. 다음에 바로 할 일
 
-### 0-8) 학원 PC 12-02: PC 버그 BUG-035 ~ 041 (최신)
+### 0-9) 12-03: unity-core-framework 리팩토링 Step 1~3 (최신) — **develop에 합침 · Play 확인 전**
+- 인계 문서 5개(총괄 실행 지시서 · Step 1/2/3 · 테스트 기준)대로 [unity-core-framework](https://github.com/pinkshield/My-Develop-notebook/tree/main/unity-core-framework)의 `Core.Pure`(이벤트 버스 · 상태 기계 · 저장 · 오브젝트 풀)에 연결. 브랜치 `refactor/unity-core-framework`에서 작업 → **develop에 그대로 이어 붙임(fast-forward, `7bcbb79d`)**.
+- 규칙: 순수 규칙(`BinderFilter` · `BinderSort` · `BinderCursor` · `OrderCart` · `UpgradeState` · `SpareSales`) · 경제 수치 · `SoundId` 번호 그대로. 씬 · 프리팹 · `[SerializeField]` 이름 · 레이어 · 애니메이터 파라미터 안 바꿈.
+- EditMode: 시작 512(실패 1, 새 폴더 첫 가져오기 때 `SoundBank.asset` 자동 변경 탓) → Step 1 538 → Step 2 555/555 → **Step 3 586/586**.
+
+| Step | 커밋 | 한 일 | 새 테스트 |
+|---|---|---|---|
+| 1 경제 · 영업 루프 | `f847eea8` | `Framework/Core/Pure` 복사(asmdef `Core.Pure`). `ShopEconomy`(정산 하루 한 번 · 업그레이드 · 장바구니 · 남는 카드 팔기 · 저장 `SaveSection`) · `EconomyEvents`(`MoneyChanged` · `EconomyTransaction`) · `BusinessClock` · `ShopClockFace` · `PhaseRouter`(`StateMachine`) · `GameContext.Bus`. 지갑 · 집 컴퓨터 · 전광판 시계가 버스 구독 | `Step1_EconomyTests` 26 |
+| 2 카드 · 팩 · 바인더 | `83e5b9bd` | 프레임워크 `ObjectPool` 추가. `RevealPool`(카드 풀, 두 번 반납 무시) · `TearCut`(팩 자르기 계산) · `CardEvents`(`PackOpened` · `CollectionChanged`) · `BinderView` 버스 구독 · `PackResultPanel/Cards` 꺼진 채 코루틴 오류 막기 · `BoxOpenEffect` 배열 재사용 | `Step2_CardBinderTests` 17 |
+| 3 손님 · 도둑 · 청소 · 소리 | `7bcbb79d` | `UnitFsm`(상태 기계 + 상태에 묶인 타이머) · 손님 상태에 `Paid` · `Angry` · `Gone` 추가 · `ThiefFsm` · `KeyedPool`(손님 몸 = 외형별, 쓰레기 = 모양별) · 중앙 오디오 `SoundRequested` → `SoundRelay`(91~93 · 청소 · 피격 · 환호) · `BroomHitCheck`(쿨다운 0.5초 · 거르기) · `ScrubProgress` · 이벤트 `CustomerPurchased` · `CustomerLeftAngry` · `ThiefEvent` · `CleanupCompleted` | `Step3_AiCleaningTests` 31 |
+
+- **300줄 넘는 파일 (모두 맡은 일 안)**: `GamePhases` 313 → 305 · `BinderView` 298 → 304 · `ThiefDirector` 307 → 328 · `CustomerDirector` 306 → 309 · `CleanupDirector` 293 → 319.
+- **아직 버스로 옮기지 않은 것**: 손님 목소리(`Sfx.PlayFirst`, 고른 클립 이름이 필요) · 일반 UI 효과음. `OrderCart` · `SpareSales`는 서비스는 있지만 UI에서 부르는 곳이 아직 없음.
+- **작업 폴더에 커밋 안 하고 남은 것** (실행 중 Unity가 저절로 바꾼 것, 되돌려도 됨): `NotoSansKR-Regular SDF.asset` · `OpenXRPackageSettings.asset`, 그리고 `Assets/98. Doc/PC_KBM_*.meta` 2개(문서 meta, 커밋할지 결정).
+- worktree `.claude/worktrees/step1-shop-economy-e4bd27`는 develop에 다 들어가서 지워도 됨.
+
+**내일 할 일 — Play 확인 (리팩토링이 끝나서 한 번에)** · 결과는 ✅ / ❌ + 메모, ❌는 F9 카드
+1. 영업 중 전광판 시계 숫자 · 막대, 30초 남으면 빨갛게 깜빡임, 청소 메모지
+2. 정산 금액이 하루에 한 번만 들어오는지
+3. 손목 지갑(PC는 Tab) 숫자 굴림 · 진동 · +$ 표시
+4. 집 컴퓨터 작업 표시줄 돈 표시
+5. 상점 업그레이드 구매 · "모두 팔기"
+6. 팩 자르기: VR 레이로 긋기, PC Space · 클릭 꾹 → 자르기, 떼면 되감기
+7. 처음 여는 팩의 결과판이 Console 오류 없이 뜨는지
+8. 상자 10팩 연속 개봉
+9. 바인더 칸과 "내 자산" 갱신 (업그레이드를 사면 바로 바뀌어야 함)
+10. 손님 재사용: 하루를 두 번 이상 돌려도 다시 나온 손님의 키 · 걷기 · 말풍선이 정상, 지난 손님 손짓이 안 이어짐
+11. 도둑을 잡은 뒤 · 놓친 뒤, 그 몸이 다음 손님으로 나올 때 복면 · 검은 옷이 없음
+12. 빗자루: VR은 한 번 휘두르면 한 번만 맞음, PC는 좌클릭 휘두를 때만 맞음
+13. 쓰레기: 깡통 · 종이를 버린 뒤 다음 쓰레기가 다시 잡힘 · 크기 · 높이 정상 · 소리(81 · 92 · 93)
+14. 얼룩: VR · PC 모두 문지르면 지워지고 청소 소리 한 번 + 보너스 알림
+15. 손님 기분: 결제 손님은 인사 후, 화난 손님은 화낸 뒤 나감 · 도둑 잡으면 박수 · 환호
+
+- 이상이 있으면 먼저 볼 곳: 손님 상태가 안 바뀌면 Console의 `[CustomerAgent] … 전이는 없습니다` 경고(전이표 `CustomerFsm.CanChange`) · 소리가 안 나면 `SoundRelay`(GameContext가 만듦) · 손님 모습이 이상하면 `CustomerBodyFactory.Create`(풀에서 꺼낼 때 크기 · `Animator.Rebind`).
+- 그 다음: 0-8의 BUG-040 · 041 등 남은 Play 확인, 열린 버그 BUG-030 · 031 · 039.
+
+### 0-8) 학원 PC 12-02: PC 버그 BUG-035 ~ 041
 - 브랜치 `claude/contest-pc-port-1201`. EditMode **470/470 통과** (12-02 오후, Unity 배치. 458 + 새 12). **에디터 Play 확인은 아직**.
 
 | 버그 | 한 일 | 커밋 |
