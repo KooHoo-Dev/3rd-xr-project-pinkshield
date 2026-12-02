@@ -17,10 +17,6 @@ namespace CardShop.Cleanup
         const float ScrubRequired = 1.2f;   // 다 지우는 데 문지를 거리 (m, 약 2초)
         const float FloorLift = 0.004f;     // 바닥과 겹쳐 깜빡이지 않게
         const float MinShrink = 0.6f;       // 거의 다 지웠을 때 크기 비율
-        const float ScrubFadeIn = 0.08f;    // 문지르기 시작하면 이만큼(초) 만에 소리가 커짐
-        const float ScrubFadeOut = 0.25f;   // 멈추면 이만큼 만에 작아짐 (11-21 S4: 0.35초마다 새로 틀던 소리가 드릴처럼 들림 → 이어지는 한 줄)
-        const float QuietIntro = 1.3f;      // 걸레질 클립 앞의 조용한 부분 (초, 건너뜀)
-        const float ScrubHold = 0.12f;      // 마지막 문지름 뒤 이만큼은 계속 문지르는 중으로 봄 (프레임마다 끊기지 않게)
         const float GlintPeriod = 3f;       // 반짝 간격 (초, 11-21 O2: 얼룩이 어디 있는지 잘 안 보임)
         const float GlintSeconds = 0.45f;
         const float GlintStrength = 0.45f;  // 흰빛 쪽으로 이만큼 밝아짐
@@ -39,8 +35,7 @@ namespace CardShop.Cleanup
         MopStation station;
         SpriteRenderer look;
         Color baseColor;
-        float radius, remaining = 1f, lastScrubTime = -1f, glintPhase;
-        AudioSource scrubLoop;
+        float radius, remaining = 1f, glintPhase;
         Vector3 lastHead;
         bool hasLast;
 
@@ -98,7 +93,6 @@ namespace CardShop.Cleanup
 
         void Update()
         {
-            UpdateScrubSound();
             if (!IsDone) Glint();
             if (!IsDone && (IsPaused == null || !IsPaused())) CheckSlips();
             if (IsDone || mop == null || !mop.IsHeld || (IsPaused != null && IsPaused())) { hasLast = false; return; }
@@ -108,26 +102,6 @@ namespace CardShop.Cleanup
             if (scrubbed > 0f) Scrub(scrubbed, (head - lastHead) / dt);
             lastHead = head;
             hasLast = true;
-        }
-
-        // 문지르는 동안만 이어지는 걸레질 소리 (반복 클립 하나, 크기만 올리고 내림)
-        void UpdateScrubSound()
-        {
-            bool scrubbing = !IsDone && lastScrubTime >= 0f && Time.time - lastScrubTime < ScrubHold;
-            if (scrubLoop == null)
-            {
-                if (!scrubbing) return;
-                scrubLoop = Sfx.CreateLoop(SoundId.MopScrub, gameObject);
-                if (scrubLoop == null) return;
-            }
-            float target = scrubbing ? Sfx.LoopVolume(SoundId.MopScrub) : 0f;
-            float speed = Sfx.LoopVolume(SoundId.MopScrub) / (scrubbing ? ScrubFadeIn : ScrubFadeOut);
-            scrubLoop.volume = Mathf.MoveTowards(scrubLoop.volume, target, speed * Time.unscaledDeltaTime);
-            if (scrubLoop.volume > 0f && !scrubLoop.isPlaying) scrubLoop.Play();
-            else if (scrubLoop.volume <= 0f && scrubLoop.isPlaying) scrubLoop.Pause();
-            // BUG-037: MopScrub_01.ogg는 앞 1.3초가 거의 조용함(-29dB, 뒤는 -17dB). 문지를 때마다 처음부터 틀어서 소리가 안 들렸음 → 조용한 앞부분을 건너뜀
-            float skip = Mathf.Min(QuietIntro, scrubLoop.clip.length * 0.5f);
-            if (scrubLoop.isPlaying && scrubLoop.time < skip) scrubLoop.time = skip;
         }
 
         // 물기가 빛을 받은 것처럼 몇 초마다 한 번 밝아짐 (바닥 표시 · 화살표 없이 세상 속에서 찾게, DEC-033 원칙)
@@ -163,7 +137,7 @@ namespace CardShop.Cleanup
             look.color = c;
             transform.localScale = Vector3.one * (radius * 2f * Mathf.Lerp(MinShrink, 1f, remaining)); // 가장자리부터 작아짐
             if (station != null) station.Scrub(velocity);
-            lastScrubTime = Time.time;
+            ScrubSound.Rub(transform.position); // 소리는 얼룩과 따로 (다 지워져 꺼져도 자연스럽게 줄어듦)
             if (remaining > 0f) return;
 
             Sfx.Play(SoundId.StainClean, transform.position);

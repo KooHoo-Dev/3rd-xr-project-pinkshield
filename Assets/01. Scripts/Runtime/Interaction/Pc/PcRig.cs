@@ -171,6 +171,7 @@ namespace CardShop.Interaction.Pc
             }
             ApplyHead();
             Aim(mouse);
+            hand.Revealing = Revealing; // 넘기는 중 왼쪽 클릭 = 넘기기 (BUG-050)
         }
 
         // 슬라임 커서 · 손 레이를 같은 화면 자리로
@@ -204,7 +205,9 @@ namespace CardShop.Interaction.Pc
             get
             {
                 if (revealer == null && Time.frameCount % 30 == 0) revealer = FindAnyObjectByType<CardShop.Presentation.CardRevealer>();
-                return revealer != null && revealer.IsFlipping;
+                // 상자 결과판이 채워지는 동안(IsBusy)도 고정: 결과판은 그 순간 보던 화면에 놓이므로,
+                // 채우는 사이 고개를 돌리면 엉뚱한 곳에 비스듬히 남았음 (BUG-052)
+                return revealer != null && revealer.IsBusy;
             }
         }
 

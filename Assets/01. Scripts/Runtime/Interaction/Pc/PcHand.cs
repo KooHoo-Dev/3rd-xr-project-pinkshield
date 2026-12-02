@@ -52,6 +52,9 @@ namespace CardShop.Interaction.Pc
         public Vector2 PointerScreen { get; set; }
         /// <summary>R을 누른 채 쥔 물건을 돌리는 중 (이때는 마우스로 둘러보지 않음)</summary>
         public bool IsRotating { get; private set; }
+        /// <summary>카드를 뜯고 넘기는 중 (PcRig가 매 프레임 넣음). 이때 왼쪽 클릭은 언제나 "넘기기" —
+        /// 카드 뒤에 있는 누름 버튼을 조준해도 버튼 누르기로 빠지지 않게 (BUG-050)</summary>
+        public bool Revealing { get; set; }
 
         /// <summary>카메라 밑에 손을 만듭니다.</summary>
         /// <param name="interactionLayers">VR 오른손과 같은 상호작용 레이어 (텔레포트 바닥 같은 것은 잡지 않게)</param>
@@ -121,7 +124,7 @@ namespace CardShop.Interaction.Pc
 
             bool holding = HoldingGrab();
             // 조준점이 지금 할 수 있는 일 — 왼쪽 클릭 처리와 조준점 안내가 같은 값을 씀 (PcAim, 12-01 키 통합)
-            PcAimKind aim = Focus != null && Focus.Active ? PcAimKind.None : PcAim.Resolve(ray, holding);
+            PcAimKind aim = (Focus != null && Focus.Active) || Revealing ? PcAimKind.None : PcAim.Resolve(ray, holding);
             // 자르는 중인 팩은 오른쪽 클릭으로 놓지 않음 (Space를 누른 채 실수로 놓침 방지)
             if (aim == PcAimKind.PackCutting) grabDown = false;
             // 쥔 물건을 조준점이 가리키는 봉투 · 쓰레기통 · 꽂이 빈 칸에 왼쪽 클릭으로 바로 넣음 (PcBagDrop · PcTrashDrop · PcRackDrop)
@@ -161,7 +164,7 @@ namespace CardShop.Interaction.Pc
             }
             if (Focus != null && Focus.Active) grabDown = grabHeld = false; // 보는 중 오른쪽 클릭 = 돌아가기
             // 누름 버튼은 "쓰기"로 누름: 버튼을 가리키고 누르기 시작해야 함 (누른 채 쓸고 지나가며 눌리지 않게)
-            if (!useHeld || holding) pressingButton = false;
+            if (!useHeld || holding || Revealing) pressingButton = false;
             else if (useDown && PointingAtButton()) pressingButton = true;
 
             bool select = grab.Update(grabDown, grabHeld, holding) || pressingButton;

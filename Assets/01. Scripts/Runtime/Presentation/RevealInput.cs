@@ -75,7 +75,7 @@ namespace CardShop.Presentation
 
         /// <summary>
         /// 트리거를 새로 누르면 다음(Next), 꾹 누르면 건너뛰기(Skip). 결과는 <see cref="Last"/>에.
-        /// pause 동안은 넘기지 않음(실수로 두 장을 넘기지 않게). 손을 못 찾으면 pause + 1초 뒤 자동으로 다음.
+        /// pause 동안은 넘기지 않음(실수로 두 장을 넘기지 않게). 일시정지 메뉴가 떠 있는 동안도 넘기지 않음 (BUG-051). 손을 못 찾으면 pause + 1초 뒤 자동으로 다음.
         /// </summary>
         /// <param name="allowSkip">false면 꾹 눌러도 건너뛰지 않음 (갓팩, DEC-008)</param>
         public IEnumerator WaitForAdvance(XRBaseInputInteractor hand, float pause, bool allowSkip, Pose gaugePose)
@@ -85,9 +85,28 @@ namespace CardShop.Presentation
             float readyAt = Time.time + pause;
             float autoAt = readyAt + 1f;
             float nextPulse = 0f;
+            GameFlow flow = GameContext.Instance != null ? GameContext.Instance.GetComponent<GameFlow>() : null;
+            bool wasPaused = false;
             while (true)
             {
                 float now = Time.time;
+                // 일시정지 메뉴를 누르는 클릭 · 트리거가 카드를 넘기지 않게 (BUG-051). 시간도 멈춘 셈 치고 대기 시각을 미룸
+                if (flow != null && flow.IsPaused)
+                {
+                    wasPaused = true;
+                    HideGauge();
+                    readyAt += Time.deltaTime;
+                    autoAt += Time.deltaTime;
+                    yield return null;
+                    continue;
+                }
+                if (wasPaused)
+                {
+                    wasPaused = false;
+                    timer.RequireRelease(); // 메뉴를 닫은 눌림은 꾹 누르기로 세지 않음 (손을 뗐다가 새로 눌러야)
+                    yield return null;      // 닫은 프레임의 눌림도 넘기기로 세지 않음
+                    continue;
+                }
                 bool held = hand != null && hand.activateInput.ReadIsPerformed();
                 bool fired = timer.Update(held, now);
                 if (allowSkip)

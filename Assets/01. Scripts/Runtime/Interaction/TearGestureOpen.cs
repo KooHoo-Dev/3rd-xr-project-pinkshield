@@ -212,7 +212,9 @@ namespace CardShop.Interaction
             }
 
             var keys = UnityEngine.InputSystem.Keyboard.current;
-            bool held = keys != null && keys.spaceKey.isPressed;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            // Space 또는 왼쪽 클릭을 누르는 동안 자름 (BUG-055: 클릭으로도)
+            bool held = (keys != null && keys.spaceKey.isPressed) || (mouse != null && mouse.leftButton.isPressed);
             if (!held) pcNeedRelease = false;
             GameFlow flow = GameContext.Instance != null ? GameContext.Instance.GetComponent<GameFlow>() : null;
             float dt = flow != null && flow.IsPaused ? 0f : Time.deltaTime; // 일시정지 동안 멈춤 (닫으면 뗀 것이라 되감김)
