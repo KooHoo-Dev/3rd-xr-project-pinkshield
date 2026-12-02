@@ -8,7 +8,7 @@
 | 해결 | 2026-12-02 |
 | 씬 / 환경 | Shop · 에디터 · XR Device Simulator · 플레이 372.8s |
 | 발견 커밋 | `c7b41e74` (claude/contest-pc-port-1201, 미커밋 변경 있음) |
-| 해결 커밋 | - |
+| 해결 커밋 | `71ad81f8` (claude/contest-pc-port-1201) |
 | 포트폴리오 |  |
 
 ## 1. 증상 (문제)
