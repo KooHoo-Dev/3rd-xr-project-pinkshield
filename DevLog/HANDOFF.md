@@ -1,6 +1,6 @@
 # 인계 노트 — 다른 PC에서 이어서 작업하기
 
-> 마지막 갱신: 2026-12-02 오후 (학원 PC, BUG-035~041, Claude) · 브랜치 `claude/contest-pc-port-1201` · **BUG-040 · 041은 커밋 전 (학원 PC 작업 폴더에만 있음)** · (이전 갱신 12-02 새벽: PC UI 개편 0-7)
+> 마지막 갱신: 2026-12-02 오후 (학원 PC, BUG-035~041, Claude) · 브랜치 `claude/contest-pc-port-1201` · BUG-040 · 041 커밋 · 푸시됨 (`4980026c`) · **Play 확인 전** · (이전 갱신 12-02 새벽: PC UI 개편 0-7)
 > 하루 한 일은 [일일 노트 12-01](daily/2026-12-01.md) (전날 기록: [11-22](daily/2026-11-22.md)), 설계는 [시스템 설계 한눈에 보기](../Assets/98.%20Doc/시스템설계_한눈에_보기.md)를 봅니다.
 
 ## 0. 다음에 바로 할 일
@@ -16,23 +16,23 @@
 | BUG-038 떨어진 팩 진열 | 새 `PcRackDrop` (빈 칸 보고 좌클릭 꽂기) | `71ad81f8` ✅ |
 | PackResultCards 코루틴 오류 | `PackResultPanel`: `Place` 먼저, `cards.Show` 나중 | `71ad81f8` ✅ |
 | (기록) DEC-045 · 035~038 카드에 커밋 번호 | | `e073c447` ✅ 푸시됨 |
-| **BUG-040** 시점 상하 어지러움 · 스캐너 출렁임 | 새 `Pc/PcLook`(기본 0.07°/칸 · 위아래 0.85배 · 위 70° / 아래 75° · 다시 잠근 뒤 2프레임 버림 · 한 프레임 최대 20°), 새 `Pc/PcScannerAim`(되먹임 없이 한 번에), `PcRig` 239줄 그대로 · `PcHand` 261 → 247줄 | ❌ **커밋 전** |
-| **BUG-041** 종이 쓰레기에서 깡통 소리 | `GrabKind.TrashPaper` · `GrabSoundRules.TrashKind/DropSound/Fallback`, `SoundId` 91 · 92 · 93, `Sfx.PlayOr`, `GrabSound.Play`로 모음, `SoundBank.asset` 종이 클립 이동 | ❌ **커밋 전** |
+| **BUG-040** 시점 상하 어지러움 · 스캐너 출렁임 | 새 `Pc/PcLook`(기본 0.07°/칸 · 위아래 0.85배 · 위 70° / 아래 75° · 다시 잠근 뒤 2프레임 버림 · 한 프레임 최대 20°), 새 `Pc/PcScannerAim`(되먹임 없이 한 번에), `PcRig` 239줄 그대로 · `PcHand` 261 → 247줄 | `4980026c` ✅ 푸시됨 |
+| **BUG-041** 종이 쓰레기에서 깡통 소리 | `GrabKind.TrashPaper` · `GrabSoundRules.TrashKind/DropSound/Fallback`, `SoundId` 91 · 92 · 93, `Sfx.PlayOr`, `GrabSound.Play`로 모음, `SoundBank.asset` 종이 클립 이동 | `4980026c` ✅ 푸시됨 |
 
-- **커밋 전 파일 (BUG-040 · 041, 넣을 것)**
+- **`4980026c`에 넣은 파일 (BUG-040 · 041)**
   - 고침: `Runtime/Cleanup/CleanupDirector.cs` · `Cleanup/TrashSpot.cs` · `Data/SoundBank.cs` · `Interaction/GrabSound.cs` · `Interaction/ImpactSound.cs` · `Interaction/Pc/PcHand.cs` · `Interaction/Pc/PcRig.cs` · `Logic/GrabSoundRules.cs` · `Presentation/Sfx.cs` · `Tests/GrabSoundRulesTests.cs` · `Assets/Resources/SoundBank.asset` · `DevLog/INDEX.md` · `DevLog/HANDOFF.md`
   - 새로 (`.meta` 포함): `Pc/PcLook.cs` · `Pc/PcScannerAim.cs` · `Tests/PcLookTests.cs` · `Tests/PcScannerAimTests.cs` · `Tests/TrashSoundBankTests.cs` · `DevLog/bugs/BUG-040-…md` · `DevLog/bugs/BUG-041-…md`
-- **커밋에서 뺄 파일** (실행 · 배치 중에 저절로 바뀐 것, 되돌려도 됨)
+- **커밋에서 뺀 파일** (학원 PC 작업 폴더에만 남음 · 실행 · 배치 중에 저절로 바뀐 것, 되돌려도 됨)
   - `Assets/Resources/Fonts/NotoSansKR-Bold SDF.asset`
   - `Assets/99. External Assets/Font/Noto_Sans_KR/NotoSansKR-Regular SDF.asset` (Regular는 `Resources/Fonts`가 아니라 이 경로)
   - `Assets/XR/Settings/OpenXRPackageSettings.asset`
   - `DevLog/screenshots/_inbox/20261202-120056-152.png` (BUG-037 두 번째 before 사진으로 보임 — 12:00:56, 대걸레가 누운 장면. 옮길지 사용자 결정)
-- **손대지 않음**: `DevLog/bugs/BUG-039-…md` · `DevLog/screenshots/BUG-039/` (사용자가 만든 카드, 열림). `INDEX.md`의 BUG-039 줄도 사용자가 넣은 것 — INDEX를 커밋하면 이 줄도 같이 들어감 (빼려면 `git add -p`)
+- **손대지 않음**: `DevLog/bugs/BUG-039-…md` · `DevLog/screenshots/BUG-039/` (사용자가 만든 카드, 열림). `INDEX.md`의 BUG-039 줄도 사용자가 넣은 것이라 커밋에서 뺌 (학원 PC 작업 폴더에만 있음 — 카드와 같이 커밋할 것)
 - `stash@{0}` "academy-xr-sim-1202" = 학원 PC 시뮬레이터 설정 (학원 PC에만 의미 있음, 커밋 안 함)
 - **BUG-041 확인할 가정**: `TrashDrop_03`이 종이 클립이라고 보고 93번 칸으로 옮김 (`사운드_에셋_후보.md`에 번호 기록이 없음). 틀리면 `SoundBank.asset`의 13 · 93 칸 클립과 `TrashSoundBankTests.PaperClips` 이름을 같이 고침
 
 **남은 작업 순서**
-1. BUG-040 · 041 커밋 (뺄 파일 제외) → 커밋 번호를 BUG-040 · 041 카드 "해결 커밋" 칸에 반영 (DEC-045 번호는 이미 `e073c447`에서 반영됨)
+1. ~~BUG-040 · 041 커밋 · 카드에 커밋 번호~~ 끝 (`4980026c` · 번호 기록 커밋). 집 PC: `git switch claude/contest-pc-port-1201` → `git pull`
 2. Play (PC 방식) 확인
    - BUG-040: 좌우로 움직일 때 위아래 꿀렁임 없음 · 위 70° / 아래 75°에서 멈춤 · 화면 보기 · Esc 메뉴 · Alt+Tab 뒤 시점 안 튐 · 스캐너 들고 빨리 돌려도 안 출렁이고 레이저가 조준점에 닿아 스캔 · 기본 감도가 느리면 Esc 메뉴 감도 버튼
    - BUG-041: 종이 · 신문 · 커피컵 = 생길 때 · 집을 때 · 떨어질 때 · 통에 넣을 때 종이 소리, 캔 = 깡통 소리. **청취: 종이를 통에 넣을 때 `TrashDrop_03`이 종이인지, 캔을 넣을 때 `_01 · 02 · 04 · 05`에 종이가 안 섞였는지**
