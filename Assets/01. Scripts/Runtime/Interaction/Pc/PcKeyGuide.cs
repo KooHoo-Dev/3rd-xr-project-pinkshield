@@ -81,7 +81,7 @@ namespace CardShop.Interaction.Pc
             },
             [PcKeyContext.Result] = new[]
             {
-                new PcKeyHint("좌클릭 · Space · Esc", "결과 닫기"), new PcKeyHint("WASD", "걸으면 닫힘"),
+                new PcKeyHint("좌클릭", "결과 닫기"), new PcKeyHint("WASD", "걷기"),
             },
         };
 

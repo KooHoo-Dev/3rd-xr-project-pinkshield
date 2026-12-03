@@ -32,15 +32,37 @@ namespace CardShop.Tests
             return new PackResult { Cards = cards, IsNew = isNew, Special = special };
         }
 
+        // ---------------------------------------------------------------- 닫기 규칙 (12-03 ①, DEC-049)
         [Test]
-        public void AutoClose_WhenEnteringStationOrWalkingAway()
+        public void CloseRule_GuardTimeIgnoresClicks()
         {
-            Vector3 at = new Vector3(1f, 1.6f, 1f);
-            Assert.IsFalse(PcPackResultView.ShouldAutoClose(false, at, at), "가만히 있으면 그대로");
-            Assert.IsFalse(PcPackResultView.ShouldAutoClose(false, at, at + new Vector3(0.3f, 0f, 0.3f)), "조금 움직여도 그대로");
-            Assert.IsFalse(PcPackResultView.ShouldAutoClose(false, at, at + Vector3.up * 2f), "높이는 세지 않음");
-            Assert.IsTrue(PcPackResultView.ShouldAutoClose(false, at, at + Vector3.forward * (PcPackResultView.WalkAwayMeters + 0.1f)));
-            Assert.IsTrue(PcPackResultView.ShouldAutoClose(true, at, at), "작업 자리 · 화면 보기에 새로 들어가면 닫힘");
+            var rule = new PcResultCloseRule();
+            rule.Open(10f, false);
+            Assert.IsFalse(rule.CanClose(10f), "뜬 순간은 안 닫힘");
+            Assert.IsFalse(rule.CanClose(10f + PcResultCloseRule.GuardSeconds * 0.5f), "가드 시간 안");
+            Assert.IsTrue(rule.CanClose(10f + PcResultCloseRule.GuardSeconds + 0.01f), "가드 뒤 좌클릭은 닫음");
+        }
+
+        [Test]
+        public void CloseRule_HeldAtOpen_NeedsReleaseFirst()
+        {
+            var rule = new PcResultCloseRule();
+            rule.Open(0f, true);              // 마지막 카드를 넘기던 좌클릭을 누른 채 판이 뜸
+            rule.Tick(true);
+            Assert.IsFalse(rule.CanClose(5f), "한 번도 떼지 않았으면 시간이 지나도 안 닫힘");
+            rule.Tick(false);                 // 뗌
+            rule.Tick(true);                  // 새로 누름
+            Assert.IsTrue(rule.CanClose(5f));
+        }
+
+        [Test]
+        public void CloseRule_ReopenResets()
+        {
+            var rule = new PcResultCloseRule();
+            rule.Open(0f, false);
+            Assert.IsTrue(rule.CanClose(1f));
+            rule.Open(1f, true);              // 새 판
+            Assert.IsFalse(rule.CanClose(2f), "새로 뜨면 처음부터 (누른 채 떴으면 떼야 함)");
         }
 
         [Test]

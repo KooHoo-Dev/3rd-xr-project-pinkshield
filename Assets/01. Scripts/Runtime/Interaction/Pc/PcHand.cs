@@ -148,8 +148,8 @@ namespace CardShop.Interaction.Pc
                 if (!grabHeld && !useHeld) blocked = false;
                 grabDown = grabHeld = useDown = useHeld = false;
             }
-            // 화면 가운데 판(개봉 결과판)이 떠 있으면 첫 입력이 판을 닫음. 조준점이 판 위면 그 입력은 여기서 끝, 판 밖이면 그대로 동작 (12-03 UI 개편)
-            if ((useDown || grabDown) && CardShop.UI.Hud.PcCenterSlot.Press(PointerScreen))
+            // 화면 가운데 판(개봉 결과판)이 떠 있으면 좌클릭은 판이 씀 (닫기 · 튕김 방지). 다른 키는 판과 상관없이 그대로 (12-03 ①, DEC-049)
+            if (useDown && mouse.leftButton.wasPressedThisFrame && CardShop.UI.Hud.PcCenterSlot.Press(PointerScreen))
             {
                 blocked = true;
                 grabDown = grabHeld = useDown = useHeld = false;

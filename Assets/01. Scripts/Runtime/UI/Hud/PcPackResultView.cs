@@ -13,10 +13,10 @@ namespace CardShop.UI.Hud
     /// PC 개봉 결과판 — 화면 가운데 고정 (12-03 UI 개편, DEC-048). 예전 월드 결과함(계산대 더미 위 PackResultPanel · 상자 BoxResultBoard)은 VR만 씀.
     /// - 1팩: 머리 "이번 팩 결과"(특수팩 알약) · 카드 5장 · 아래 "새 카드 · 도감 · 매입가"
     /// - 상자: 머리 "상자 개봉 N팩 · M장" · 하이라이트 카드 5장 · 팩별 한 줄 · 아래 합계
-    /// 막지 않음: 떠 있어도 시점 · 걷기는 자유(PcRig는 이 판을 보지 않음). 닫기 = 지금 키 그대로 (새 단축키 없음):
-    /// - 좌클릭 · Space · 우클릭 · E: 판을 닫음. 커서(조준점)가 판 위면 그 입력은 여기서 끝, 판 밖이면 그대로 월드에서 동작 (<see cref="OnPress"/>)
-    /// - Esc: 판만 닫음 (휴식 메뉴는 안 열림, UiBack)
-    /// - 저절로: 걸어서 자리를 뜨면 · 작업 자리 · 화면 보기에 들어가면 · 새 팩을 열거나 영업이 시작되면(CardRevealer가 닫음)
+    /// 막지 않음: 떠 있어도 시점 · 걷기는 자유(PcRig는 이 판을 보지 않음). 닫기 = 좌클릭 하나 (12-03 ①, DEC-049가 DEC-048을 고침):
+    /// - 좌클릭: 판 안팎 상관없이 판만 닫고 그 클릭은 여기서 끝 (<see cref="OnPress"/>). 튕김 방지는 <see cref="PcResultCloseRule"/>
+    /// - Space · F · E · 우클릭: 판과 상관없이 원래대로 동작. Esc: 휴식 메뉴가 열리고 판은 그 아래에 남음
+    /// - 걷기 · 작업 자리 · 화면 보기로는 닫히지 않음. 시스템만 닫음: 새 팩을 열거나 영업이 시작되면(CardRevealer)
     /// 가운데 자리는 <see cref="PcCenterSlot"/>로 계산 패널과 나눠 씀 (동시에 뜨지 않음).
     /// </summary>
     public sealed class PcPackResultView : MonoBehaviour, IPcCenterContent
@@ -25,15 +25,11 @@ namespace CardShop.UI.Hud
         const float BoxCardWidth = 128f;
         const float CardGap = 22f;
         const float RowsHeight = 160f;
-        /// <summary>판을 띄운 자리에서 이만큼(m) 걸어가면 저절로 닫힘</summary>
-        public const float WalkAwayMeters = 0.75f;
 
         PcCenterPanel panel;
         readonly List<PcResultCardTile> tiles = new List<PcResultCardTile>();
         TMPro.TextMeshProUGUI rowsLeft, rowsRight;
-        System.Func<bool> backHandler;
-        Vector3 openedAt;
-        bool focusAtOpen; // 띄울 때 이미 작업 자리(팩 뜯기 등)였는지 — 그 자리는 닫는 이유가 아님
+        readonly PcResultCloseRule closeRule = new PcResultCloseRule();
 
         public static PcPackResultView Instance { get; private set; }
         public bool Visible => panel != null && panel.Visible;
@@ -44,7 +40,6 @@ namespace CardShop.UI.Hud
             go.transform.SetParent(parent, false);
             var v = go.AddComponent<PcPackResultView>();
             v.panel = PcCenterPanel.Create(go.transform, "L4 PackResult");
-            v.backHandler = () => { if (!v.Visible) return false; v.Close(); return true; };
             Instance = v;
             return v;
         }
@@ -86,19 +81,15 @@ namespace CardShop.UI.Hud
 
         void Open(string title, string pill, string summary, float bodyHeight)
         {
-            string action = $"{PcAim.Key("좌클릭")} · {PcAim.Key("Space")} · {PcAim.Key("Esc")} 닫기   ·   카드는 계산대 더미에 있고, 퇴근할 때 보관함으로";
+            string action = $"{PcAim.Key("좌클릭")} 닫기   ·   카드는 계산대 더미에 있고, 퇴근할 때 보관함으로";
             panel.Show(title, pill, summary, action, bodyHeight);
             PcCenterSlot.Claim(this);
-            UiBack.Unregister(backHandler);
-            UiBack.Register(backHandler); // 나중에 등록한 것이 먼저 → Esc가 휴식 메뉴보다 이 판을 먼저 닫음
-            openedAt = CameraPosition();
-            focusAtOpen = Focusing();
+            closeRule.Open(Time.unscaledTime, LeftHeld());
         }
 
         public void Close()
         {
             if (panel != null) panel.Hide();
-            UiBack.Unregister(backHandler);
             PcCenterSlot.Release(this);
         }
 
@@ -106,48 +97,24 @@ namespace CardShop.UI.Hud
 
         public void CloseFromSlot() => Close();
 
-        /// <summary>판이 떠 있는 동안의 첫 입력: 판을 닫고, 조준점이 판 위였으면 그 입력은 여기서 씀(true)</summary>
+        /// <summary>판이 떠 있는 동안의 좌클릭 (PcHand가 좌클릭일 때만 부름): 판 안팎 상관없이 이 클릭은 판이 씀(true).
+        /// 튕김 방지 시간 안이면 닫지 않고 클릭만 삼킴. 휴식 메뉴가 떠 있으면 메뉴 클릭이라 건드리지 않음(false)</summary>
         public bool OnPress(Vector2 pointer)
         {
-            if (!Visible) return false;
-            bool inside = panel.Contains(pointer);
-            Close();
-            return inside;
-        }
-
-        /// <summary>저절로 닫을지 (순수 계산): 판이 뜬 뒤 작업 자리 · 화면 보기에 새로 들어갔거나, 띄운 자리에서 걸어서 멀어짐</summary>
-        public static bool ShouldAutoClose(bool enteredFocus, Vector3 openedAt, Vector3 now)
-        {
-            if (enteredFocus) return true;
-            Vector3 d = now - openedAt;
-            d.y = 0f;
-            return d.sqrMagnitude > WalkAwayMeters * WalkAwayMeters;
+            if (!Visible || PcPauseScreen.Active) return false;
+            if (closeRule.CanClose(Time.unscaledTime)) Close();
+            return true;
         }
 
         void LateUpdate()
         {
-            if (!Visible) return;
-            bool focusing = Focusing();
-            if (focusAtOpen && !focusing)
-            {
-                focusAtOpen = false;            // 팩 뜯던 자리에서 막 나옴: 걸어서 멀어지는 거리는 여기서부터 잼
-                openedAt = CameraPosition();
-                return;
-            }
-            if (focusAtOpen) return;            // 그 자리에 있는 동안은 카메라가 고정이라 잴 것이 없음
-            if (ShouldAutoClose(focusing, openedAt, CameraPosition())) Close();
+            if (Visible) closeRule.Tick(LeftHeld());
         }
 
-        static bool Focusing()
+        static bool LeftHeld()
         {
-            PcFocusView f = PcFocusView.Current;
-            return f != null && (f.Active || f.Blend > 0f);
-        }
-
-        static Vector3 CameraPosition()
-        {
-            Camera cam = Camera.main;
-            return cam != null ? cam.transform.position : Vector3.zero;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            return mouse != null && mouse.leftButton.isPressed;
         }
 
         // ------------------------------------------------------------------ 내용
@@ -252,7 +219,6 @@ namespace CardShop.UI.Hud
 
         void OnDestroy()
         {
-            UiBack.Unregister(backHandler);
             PcCenterSlot.Release(this);
             if (Instance == this) Instance = null;
         }

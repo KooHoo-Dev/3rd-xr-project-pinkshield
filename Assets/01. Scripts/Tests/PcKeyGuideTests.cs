@@ -98,8 +98,10 @@ namespace CardShop.Tests
             Assert.AreEqual(PcKeyContext.Checkout, PcKeyGuide.Resolve(false, true, true, true, false, false, false, false, true));
             Assert.AreEqual(PcKeyContext.Hidden, PcKeyGuide.Resolve(true, false, false, false, false, false, false, false, true));
             string keys = Keys(PcKeyContext.Result);
-            StringAssert.Contains("Esc", keys);
-            StringAssert.Contains("닫기", keys);
+            StringAssert.Contains("좌클릭 결과 닫기", keys);
+            StringAssert.DoesNotContain("Esc", keys, "Esc는 휴식 메뉴 (결과판을 닫지 않음, DEC-049)");
+            StringAssert.DoesNotContain("Space", keys, "Space로는 닫지 않음");
+            StringAssert.DoesNotContain("걸으면 닫힘", keys);
             StringAssert.DoesNotContain("Tab", keys);
             StringAssert.DoesNotContain("F ", keys);
         }

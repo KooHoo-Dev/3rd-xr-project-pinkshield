@@ -8,7 +8,7 @@ namespace CardShop.UI.Hud
         /// <summary>다른 판이 가운데 자리를 가져가서 닫혀야 할 때</summary>
         void CloseFromSlot();
 
-        /// <summary>판이 떠 있는 동안 클릭 · 키를 누름. 판이 그 입력을 써서 끝냈으면 true (월드로 넘기지 않음)</summary>
+        /// <summary>판이 떠 있는 동안 좌클릭을 누름 (12-03 ①: 다른 키는 판에 오지 않음). 판이 그 입력을 써서 끝냈으면 true (월드로 넘기지 않음)</summary>
         bool OnPress(Vector2 pointer);
     }
 
