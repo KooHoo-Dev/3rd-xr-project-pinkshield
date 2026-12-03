@@ -132,21 +132,14 @@ namespace CardShop.Interaction.Pc
             bool tool = keys.eKey.isPressed; // 스캐너를 든 동안은 왼쪽 클릭 = 스캔 (물건 담기 아님)
             bool ready = counter != null && counter.ReadyToPay;
             payLabel.SetActive(ready);
-            if (ready && !tool && keys.spaceKey.wasPressedThisFrame) counter.TryPay();
+            if (ready && keys.spaceKey.wasPressedThisFrame) counter.TryPay(); // 스캐너를 든 채여도 결제됨
 
-            if (tool) { Cancel(); return; }
-            HandleItems(mouse);
-        }
-
-        void Cancel()
-        {
-            if (dragging && pending != null) pending.SnapHome();
-            pending = null;
-            dragging = false;
+            HandleItems(mouse, tool);
         }
 
         // 물건: 클릭 = 봉투로, 끌어서 봉투 근처에 놓기 = 봉투로
-        void HandleItems(Mouse mouse)
+        // tool(E로 스캐너를 든 중): 왼쪽 클릭 = 스캔이라 안 찍은 물건은 건드리지 않고, 이미 찍은 물건만 봉투로 (E를 떼지 않아도 담김)
+        void HandleItems(Mouse mouse, bool tool)
         {
             Vector2 at = mouse.position.ReadValue();
             if (mouse.leftButton.wasPressedThisFrame)
@@ -156,7 +149,7 @@ namespace CardShop.Interaction.Pc
                 if (hand.Interactor.TryGetCurrent3DRaycastHit(out RaycastHit hit))
                 {
                     ScannableItem item = hit.collider.GetComponentInParent<ScannableItem>();
-                    if (item != null && !item.IsBagged) { pending = item; pressAt = at; dragDepth = hit.distance; }
+                    if (item != null && !item.IsBagged && (!tool || item.IsScanned)) { pending = item; pressAt = at; dragDepth = hit.distance; }
                 }
             }
             if (pending == null) return;
@@ -187,7 +180,7 @@ namespace CardShop.Interaction.Pc
         // 봉투 안쪽으로 옮긴 뒤 놓은 것으로 알림 → CheckoutCounter가 담기 판정 · 안내 (안 찍은 물건은 받지 않고 제자리로)
         void ToBag(ScannableItem item)
         {
-            var bag = FindAnyObjectByType<PaperBag>();
+            PaperBag bag = counter != null ? counter.Bag : null;
             if (bag == null) { item.SnapHome(); return; }
             item.transform.position = bag.transform.TransformPoint(new Vector3(0f, bag.InnerSize.y * 0.4f, 0f));
             item.ReleaseFromCode();
@@ -196,7 +189,7 @@ namespace CardShop.Interaction.Pc
 
         bool OverBag(Vector2 at)
         {
-            var bag = FindAnyObjectByType<PaperBag>();
+            PaperBag bag = counter != null ? counter.Bag : null;
             if (bag == null) return false;
             Vector3 s = bag.InnerSize;
             Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
@@ -225,7 +218,7 @@ namespace CardShop.Interaction.Pc
             scaler.matchWidthOrHeight = 1f;
 
             Text(go.transform, "Keys", 28f, 40f, 60f, 1500f,
-                $"{PcAim.Key("E")} 누르는 동안 스캐너 · {PcAim.Key("좌클릭")} 스캔 · 찍은 물건 {PcAim.Key("좌클릭")} 또는 봉투로 끌기");
+                $"{PcAim.Key("E")} 누르면 스캐너(떼면 제자리) · {PcAim.Key("좌클릭")} 스캔 · 찍은 물건 {PcAim.Key("좌클릭")} 또는 봉투로 끌기");
             payLabel = Text(go.transform, "Pay", 44f, 130f, 96f, 760f, $"{PcAim.Key("Space")} 결제 완료");
             payLabel.SetActive(false);
             canvas.enabled = false;
