@@ -3,6 +3,7 @@
     "rootNamespace": "CardShop.Tests",
     "references": [
         "CardShop.Runtime",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
