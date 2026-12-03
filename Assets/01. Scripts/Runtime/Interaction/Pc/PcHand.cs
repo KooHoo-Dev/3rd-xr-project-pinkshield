@@ -51,6 +51,8 @@ namespace CardShop.Interaction.Pc
         public PcFocusView Focus { get; set; }
         /// <summary>계산 작업 자리 (PcRig가 넣음). 계산대를 빈손으로 클릭하면 들어감</summary>
         public PcCheckoutInput Checkout { get; set; }
+        /// <summary>팩 꽂이 작업 자리 (PcRig가 넣음). 꽂이를 클릭하면 들어감</summary>
+        public PcRackInput Rack { get; set; }
         /// <summary>슬라임 커서 화면 자리 (px, PcRig가 매 프레임 넣음)</summary>
         public Vector2 PointerScreen { get; set; }
         /// <summary>R을 누른 채 쥔 물건을 돌리는 중 (이때는 마우스로 둘러보지 않음)</summary>
@@ -146,6 +148,7 @@ namespace CardShop.Interaction.Pc
             }
 
             bool toolHeld = eTool && scannerHold.Update(ray, keys.eKey.isPressed && !blocked); // E 누르는 동안 스캐너 들기
+            if (station != null && station.RightClickTakesBack && mouse.rightButton.wasPressedThisFrame && !blocked) PcRackDrop.TakeBack(ray); // 꽂이: 우클릭 = 꺼내기
             bool holding = HoldingGrab();
             // 조준점이 지금 할 수 있는 일 — 왼쪽 클릭 처리와 조준점 안내가 같은 값을 씀 (PcAim, 12-01 키 통합)
             PcAimKind aim = (Focus != null && Focus.Active && !Focus.PhysicsRay) || Revealing ? PcAimKind.None : PcAim.Resolve(ray, holding);
@@ -182,6 +185,12 @@ namespace CardShop.Interaction.Pc
             if (ray.enableUIInteraction == mouseUi) ray.enableUIInteraction = !mouseUi;
             // 계산대 작업 자리 들어가기(빈손 왼쪽 클릭)에 쓴 클릭도 XRI에 넘기지 않음 (12-03)
             if (Checkout != null && Checkout.ConsumeClick(useDown, holding))
+            {
+                blocked = true;
+                grabDown = grabHeld = useDown = useHeld = false;
+            }
+            // 팩 꽂이 작업 자리 들어가기 (꽂이 왼쪽 클릭, 12-03). 쥔 팩을 빈 칸에 꽂는 클릭은 위에서 이미 처리됨
+            if (Rack != null && Rack.ConsumeClick(useDown, holding))
             {
                 blocked = true;
                 grabDown = grabHeld = useDown = useHeld = false;

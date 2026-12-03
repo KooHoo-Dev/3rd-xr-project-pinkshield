@@ -25,6 +25,8 @@ namespace CardShop.Interaction.Pc
         public bool EHoldsScanner;
         /// <summary>Space는 쓰기(누름 버튼 · 스캔)가 아니라 이 자리의 "결제"에 쓰임 (PcHand가 Space를 쓰기에서 뺌)</summary>
         public bool SpaceIsPay;
+        /// <summary>오른쪽 클릭 = 가리킨 꽂이 팩을 칸에서 꺼내 듦 (팩 꽂이 작업 자리)</summary>
+        public bool RightClickTakesBack;
         /// <summary>나올 때 한 번 (스캐너 되돌리기 같은 뒷정리)</summary>
         public Action Exited;
 
