@@ -154,38 +154,17 @@ namespace CardShop.Tests.Refactor
         }
 
         [Test]
-        public void TearCut_PcHold_CutsRewindsAndWaitsForRelease()
+        public void TearCut_ShowProgress_DrawsFromLeftEdge()
         {
+            // PC 진행 계산은 PcPackTear가 하고(PcPackTearTests), TearCut은 자른 선 구간만 맞춤 (12-03 합치기)
             var cut = new TearCut(0.1f, 0.7f);
-            Assert.IsFalse(cut.Hold(true, 0.4f, 0.8f, 0.25f));
-            Assert.AreEqual(0.5f, cut.HoldProgress, 1e-4f);
-            Assert.AreEqual(0.5f, cut.Progress, 1e-4f, "선 길이도 같은 비율");
-
-            Assert.IsFalse(cut.Hold(true, 0f, 0.8f, 0.25f), "일시정지(dt 0)면 그대로");
-            Assert.AreEqual(0.5f, cut.HoldProgress, 1e-4f);
-
-            cut.Hold(false, 0.1f, 0.8f, 0.25f); // 떼면 되감김: 0.1 / 0.25 = 0.4
-            Assert.AreEqual(0.1f, cut.HoldProgress, 1e-4f);
-            cut.Hold(false, 1f, 0.8f, 0.25f);
-            Assert.AreEqual(0f, cut.HoldProgress);
-            Assert.IsFalse(cut.HasCut, "다 되감기면 선도 지움");
-
-            Assert.IsTrue(cut.Hold(true, 1f, 0.8f, 0.25f), "끝까지 자르면 개봉 요청");
-            Assert.AreEqual(0f, cut.HoldProgress);
-            Assert.IsFalse(cut.Hold(true, 1f, 0.8f, 0.25f), "거부된 뒤 계속 누르고 있으면 다시 자르지 않음");
-            Assert.AreEqual(0f, cut.HoldProgress);
-            cut.Hold(false, 0.01f, 0.8f, 0.25f);
-            Assert.IsTrue(cut.Hold(true, 1f, 0.8f, 0.25f), "한 번 뗀 뒤에는 다시 됨");
-        }
-
-        [Test]
-        public void TearCut_Begin_ClearsWaitingForRelease()
-        {
-            var cut = new TearCut(0.1f, 0.7f);
-            cut.Hold(true, 1f, 0.8f, 0.25f);
-            cut.Begin(); // 팩을 내려놓았다 다시 듦
-            Assert.IsFalse(cut.Hold(true, 0.4f, 0.8f, 0.25f));
-            Assert.AreEqual(0.5f, cut.HoldProgress, 1e-4f, "기다림 없이 바로 자름");
+            cut.ShowProgress(0.5f);
+            Assert.AreEqual(-0.05f, cut.Min, 1e-5f, "왼쪽 끝부터");
+            Assert.AreEqual(0.5f, cut.Progress, 1e-4f);
+            cut.ShowProgress(2f);
+            Assert.AreEqual(1f, cut.Progress, 1e-4f, "1을 넘지 않음");
+            cut.ShowProgress(0f);
+            Assert.IsFalse(cut.HasCut, "0이면 선을 지움");
             Assert.Throws<System.ArgumentOutOfRangeException>(() => new TearCut(0f, 0.7f));
         }
 
