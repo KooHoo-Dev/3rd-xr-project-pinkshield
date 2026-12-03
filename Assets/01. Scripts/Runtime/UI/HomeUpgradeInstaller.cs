@@ -50,6 +50,7 @@ namespace CardShop.UI
             {
                 SalesShowcasePage.Create(computer, binder, showcase, font); // 판매 · 진열 판을 모니터 세 번째 쪽으로 (DEC-042)
                 OnlineStallPage.Create(computer, binder, font);              // 네 번째 쪽: 슬라임마켓 (컴퓨터 3단계, DEC-040 U2)
+                PcSlimeOsLayer.Install(computer);                             // PC만: 시안 톤 · 장바구니 덮개 (DEC-051, VR은 그대로)
             }
             RoomUpgradeView.Create(interior, catalog, font, binder);
 

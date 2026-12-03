@@ -77,9 +77,32 @@ namespace CardShop.UI
             Transform title = root.Find("Title");
             GameContext ctx = GameContext.Instance;
             if (title != null && title.TryGetComponent(out TMP_Text t) && ctx != null && ctx.Session != null)
-                t.text = $"잠깐 쉬는 중  <size=62%><color={SubOnLight}>{ctx.Session.Day}일차</color></size>";
+                t.text = $"잠깐 쉬는 중  <size=62%><color={SubOnLight}>{PauseStamp(ctx)}</color></size>";
             foreach (Button b in root.GetComponentsInChildren<Button>(true))
+            {
                 if (Near(b.colors.normalColor, UiTheme.ButtonNormal)) UiSkin.StyleButton(b, UiButtonKind.Paper);
+                PcUiTone.AddRim(b); // 시안 c-btn: 굵은 잉크 테 + 색 두께 (DEC-052)
+            }
+        }
+
+        static string PauseStamp(GameContext ctx)
+        {
+            GameFlow flow = ctx.GetComponent<GameFlow>();
+            GamePhaseId phase = flow != null ? flow.CurrentPhase : GamePhaseId.None;
+            string clock = flow != null && flow.Current is CardShop.Core.Phases.BusinessPhase bp ? CardShop.Logic.ShopClockFace.Read(bp.Clock).TimeText : null;
+            return StampText(ctx.Session.Day, phase, clock);
+        }
+
+        /// <summary>휴식 메뉴 제목 옆 글자 (순수 계산, PcPortUiLayerTests): 영업 중이면 시안처럼 "N일차 HH:MM", 집이면 "N일차 · 집" (DEC-052)</summary>
+        public static string StampText(int day, GamePhaseId phase, string clock)
+        {
+            switch (phase)
+            {
+                case GamePhaseId.Business: return string.IsNullOrEmpty(clock) ? $"{day}일차 영업 중" : $"{day}일차 {clock}";
+                case GamePhaseId.Home: return $"{day}일차 · 집";
+                case GamePhaseId.Final: return "마지막 정산";
+                default: return $"{day}일차";
+            }
         }
 
         /// <summary>판 둘레에 잉크 테 (판 바로 위 형제, 글자 · 버튼 아래). 테는 판과 같은 모서리</summary>

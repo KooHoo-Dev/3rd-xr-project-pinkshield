@@ -15,7 +15,6 @@ namespace CardShop.UI.Hud
     {
         const float FitHeight = 0.62f;   // 화면 높이 대비 판 높이
         const float FitWidth = 0.5f;     // 화면 너비 대비 판 너비 한도
-        static readonly Color Dim = new Color(0.03f, 0.02f, 0.05f, 0.55f);
 
         static PcPauseScreen instance;
         RectTransform holder;
@@ -47,7 +46,7 @@ namespace CardShop.UI.Hud
             var s = canvas.gameObject.AddComponent<PcPauseScreen>();
 
             Image dim = HudKit.Fill(canvas.transform, "Dim").gameObject.AddComponent<Image>();
-            dim.color = Dim;
+            dim.color = PcUiTone.Dim; // 시안 pause-overlay 76% (DEC-052)
             dim.raycastTarget = true;
             s.holder = HudKit.Rect(canvas.transform, "Menu", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
             Camera cam = Camera.main;

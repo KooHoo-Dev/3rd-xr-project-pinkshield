@@ -15,21 +15,30 @@ namespace CardShop.UI
     /// 판은 바인더 쪽 캔버스의 왼쪽 바깥에 붙은 월드 UI라, 바인더 칸과 똑같이 왼쪽 클릭으로 누름. 새 단축키 없음.
     /// 12-03 밤 시안 톤(DEC-051): 시안 "진열대 등록" 클립보드처럼 나무 판 + 크림 종이 + 집게 + 잉크 테, 바인더 왼쪽에
     /// (오른쪽은 속성 색인 탭이 튀어나와 겹쳤음). 버튼은 [판매 등록] 보라 · 나머지 크림 종이 버튼.
+    /// 12-03 밤 보탬(DEC-052): 위에 "판매 등록 a/b칸 · 진열장 c/d칸", 이름 옆 슬라임 돔 등급 마크 · 노란 가격 스티커(<see cref="BinderSellBarLook"/>),
+    /// [레어 이하 여유분 정리](카드마다 1장 남김, <see cref="ShopEconomy.SellSpares"/>, 두 번 눌러 확정) — 낱장 매입가가 없는 카드를 묶어 팔러
+    /// 모니터 "판매 · 진열"로 가던 마지막 왕복을 없앰. 모든 버튼에 시안 잉크 테.
     /// 일은 <see cref="SalesRules"/> · <see cref="ShowcaseRules"/>(CardCase가 있으면 날아가 꽂힘) 그대로, 문구는 순수 계산(<see cref="DisplayText"/> 등, BinderSellBarTests).
     /// 씬은 고치지 않음: 씬이 열리면 PC에서 바인더마다 스스로 붙습니다.
     /// </summary>
     public sealed class BinderSellBar : MonoBehaviour
     {
-        const float PanelW = 290f, PanelH = 440f, Gap = 24f;
+        const float PanelW = 290f, PanelH = 560f, Gap = 24f;
+        const float ButtonH = 0.095f, ConfirmSeconds = 4f, MinConfirmGap = 0.3f;
+        /// <summary>여유분 정리 대상: 이 등급 이하 (판매 등록은 수퍼레어 이상만 되므로 그 아래를 묶어 파는 버튼, SalesPanel과 같음)</summary>
+        public const CardRarity SpareMax = CardRarity.Rare;
         const string PcHint = "카드를 누르면 옆에서 바로 판매 · 진열";
 
         BinderView binder;
         RectTransform panel;
         TMP_Text title, message;
         Button displayButton, sellButton, showcaseButton;
-        TMP_Text sellLabel;
+        TMP_Text sellLabel, slots, sticker, spareLabel;
+        Button spareButton;
+        Image[] domes;
         CardData shown;
         int countShown = -1;
+        float spareArmedUntil = -1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -67,12 +76,23 @@ namespace CardShop.UI
             panel.sizeDelta = new Vector2(PanelW, PanelH);
             WorldUiKit.AddImage(panel, "Background", Vector2.zero, Vector2.one, UiTheme.Kraft); // 맨 뒤 (ApplyPanel이 없으면 맨 앞에 만들어 글자를 덮음)
 
-            title = WorldUiKit.AddText(panel, "Title", "", new Vector2(0.1f, 0.66f), new Vector2(0.9f, 0.9f), 24f, UiTheme.Text, font);
-            displayButton = MakeButton(panel, "판매 등록", 0.50f, OnDisplay);
-            sellButton = MakeButton(panel, "바로 팔기", 0.35f, OnSell);
+            slots = PcUiTone.Label(panel, "Slots", new Vector2(0.1f, 0.865f), new Vector2(0.9f, 0.925f), 16f, UiTheme.SubText);
+            title = WorldUiKit.AddText(panel, "Title", "", new Vector2(0.1f, 0.69f), new Vector2(0.9f, 0.86f), 24f, UiTheme.Text, font);
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 15f;
+            title.fontSizeMax = 24f;
+            domes = BinderSellBarLook.DomeRow(panel, new Vector2(0.1f, 0.63f), new Vector2(0.38f, 0.675f));
+            sticker = BinderSellBarLook.PriceSticker(panel, new Vector2(0.6f, 0.625f), new Vector2(0.9f, 0.68f));
+            displayButton = MakeButton(panel, "판매 등록", 0.51f, OnDisplay);
+            sellButton = MakeButton(panel, "바로 팔기", 0.40f, OnSell);
             sellLabel = sellButton.GetComponentInChildren<TMP_Text>();
-            showcaseButton = MakeButton(panel, "진열장에 세우기", 0.20f, OnShowcase);
-            message = WorldUiKit.AddText(panel, "Message", "", new Vector2(0.1f, 0.05f), new Vector2(0.9f, 0.19f), 18f, UiTheme.SubText, font);
+            showcaseButton = MakeButton(panel, "진열장에 세우기", 0.29f, OnShowcase);
+            spareButton = MakeButton(panel, "", 0.18f, OnSpare);
+            spareLabel = spareButton.GetComponentInChildren<TMP_Text>();
+            message = WorldUiKit.AddText(panel, "Message", "", new Vector2(0.1f, 0.04f), new Vector2(0.9f, 0.17f), 17f, UiTheme.SubText, font);
+            message.enableAutoSizing = true;
+            message.fontSizeMin = 12f;
+            message.fontSizeMax = 17f;
 
             // 시안 클립보드: 나무 판 + 크림 종이 + 집게 (글자는 잉크색으로 바뀜) + 잉크 테
             UiSkin.ApplyPanel(panel, UiSurface.Clipboard);
@@ -82,6 +102,9 @@ namespace CardShop.UI
             UiSkin.StyleButton(displayButton, UiButtonKind.Normal);
             UiSkin.StyleButton(sellButton, UiButtonKind.Paper);
             UiSkin.StyleButton(showcaseButton, UiButtonKind.Paper);
+            UiSkin.StyleButton(spareButton, UiButtonKind.Paper);
+            foreach (Button b in new[] { displayButton, sellButton, showcaseButton, spareButton }) PcUiTone.AddRim(b);
+            slots.color = UiTheme.InkSoft;
             title.color = UiTheme.Ink;
             message.color = UiTheme.InkSoft;
             panel.gameObject.SetActive(false);
@@ -89,7 +112,7 @@ namespace CardShop.UI
 
         static Button MakeButton(RectTransform parent, string text, float bottom, UnityEngine.Events.UnityAction onClick)
         {
-            Button b = WorldUiKit.AddButton(parent, text, new Vector2(0.08f, bottom), new Vector2(0.92f, bottom + 0.13f), WorldUiKit.KoreanFont);
+            Button b = WorldUiKit.AddButton(parent, text, new Vector2(0.08f, bottom), new Vector2(0.92f, bottom + ButtonH), WorldUiKit.KoreanFont);
             TMP_Text label = b.GetComponentInChildren<TMP_Text>();
             label.fontSize = 22f;
             label.enableAutoSizing = true;
@@ -103,6 +126,7 @@ namespace CardShop.UI
         {
             message.text = "";
             countShown = -1;
+            spareArmedUntil = -1f;
         }
 
         // 바인더를 PC 화면 보기로 보고 있고 카드를 골랐을 때만 보임
@@ -114,13 +138,20 @@ namespace CardShop.UI
             if (!show) return;
             GameContext ctx = GameContext.Instance;
             if (ctx == null || ctx.Session == null) return;
-            int count = ctx.Session.Collection.CountOf(card.id);
+            GameSession s = ctx.Session;
+            if (spareArmedUntil > 0f && Time.unscaledTime > spareArmedUntil) { spareArmedUntil = -1f; message.text = ""; countShown = -1; }
+            int count = s.Collection.CountOf(card.id);
             if (card == shown && count == countShown) return;
             shown = card;
             countShown = count;
             string sub = PcMockupDress.SubOnLight;
-            title.text = $"<size=70%><color={sub}>진열대 등록 · 바로 판매</color></size>\n<b>{card.displayName}</b>\n<size=78%><color={sub}>{RarityName(card.rarity)} · 보유 {count}장</color></size>";
+            slots.text = SlotsText(s.SalesDisplay.Count, ctx.Sales.SlotCount(s), s.Showcase.Count, ctx.Upgrades.ShowcaseSlots(s.Upgrades));
+            BinderSellBarLook.ShowDomes(domes, card.rarity);
+            title.text = $"<b>{card.displayName}</b>\n<size=78%><color={sub}>{RarityName(card.rarity)} · 보유 {count}장</color></size>";
             int price = ctx.Sales.InstantPrice(card, ctx.Session);
+            sticker.transform.parent.gameObject.SetActive(price > 0);
+            sticker.text = price > 0 ? MoneyText.Format(price) : "";
+            spareLabel.text = spareArmedUntil > 0f ? "한 번 더 누르면 팔아요" : $"{RarityName(SpareMax)} 이하 여유분 정리";
             sellLabel.text = price > 0 ? $"바로 팔기  {MoneyText.Format(price)}" : "바로 팔기";
             displayButton.interactable = count > 0 && ctx.Sales.CanDisplay(card);
             sellButton.interactable = count > 0 && price > 0;
@@ -162,6 +193,28 @@ namespace CardShop.UI
             Done(ShowcaseText(r, card.displayName));
         }
 
+        // 여유분 정리: 처음 누르면 견적(장수 · 금액), ConfirmSeconds 안에 한 번 더 누르면 팖 (SalesPanel 모두 팔기와 같은 방식)
+        void OnSpare()
+        {
+            GameContext ctx = GameContext.Instance;
+            if (ctx == null || ctx.Session == null) return;
+            var spares = new SpareSales(ctx.Sales, ctx.Cards);
+            string what = $"{RarityName(SpareMax)} 이하";
+            float now = Time.unscaledTime;
+            if (spareArmedUntil > 0f && now < spareArmedUntil - ConfirmSeconds + MinConfirmGap) return; // 한 번 누른 것이 두 번 들어옴
+            if (spareArmedUntil < 0f || now > spareArmedUntil)
+            {
+                SpareQuote q = spares.Quote(ctx.Session, SpareMax);
+                spareArmedUntil = q.Count > 0 && q.Total > 0 ? now + ConfirmSeconds : -1f;
+                Done(SpareQuoteText(what, q.Count, q.Total));
+                return;
+            }
+            spareArmedUntil = -1f;
+            SpareResult r = ctx.ShopEconomy.SellSpares(spares, SpareMax, out int count, out int total);
+            if (r == SpareResult.Ok) Sfx.Play(SoundId.MoneyIn, panel.position);
+            Done(SpareText(r, what, count, total));
+        }
+
         void Done(string text)
         {
             message.text = text;
@@ -189,7 +242,21 @@ namespace CardShop.UI
         }
 
         public static string SellText(bool sold, string name, int price) =>
-            sold ? $"{name} 판매  {MoneyText.Signed(price)}" : "낱장으로는 팔 수 없어요\n(모니터 \"판매 · 진열\"에서 묶어 팔기)";
+            sold ? $"{name} 판매  {MoneyText.Signed(price)}" : "낱장으로는 팔 수 없어요\n(아래 여유분 정리로 묶어 팔아요)";
+
+        public static string SlotsText(int displayed, int displaySlots, int showcased, int showcaseSlots) =>
+            $"판매 등록 <b>{displayed} / {displaySlots}칸</b>  ·  진열장 <b>{showcased} / {showcaseSlots}칸</b>";
+
+        /// <summary>여유분 견적 (첫 번째 누름)</summary>
+        public static string SpareQuoteText(string what, int count, int total) =>
+            count <= 0 ? $"{what} 여유분이 없어요\n(카드마다 1장은 남겨요)" :
+            total <= 0 ? $"{what} 여유분 {count}장은 값이 없어요" :
+            $"{what} 여유분 {count}장  {MoneyText.Signed(total)}\n한 번 더 누르면 팔아요 (카드마다 1장 남김)";
+
+        /// <summary>여유분 정리 결과 (두 번째 누름)</summary>
+        public static string SpareText(SpareResult r, string what, int count, int total) =>
+            r == SpareResult.Ok ? $"{what} 여유분 {count}장 판매  {MoneyText.Signed(total)}" :
+            r == SpareResult.WorthZero ? $"{what} 여유분은 값이 없어요" : $"{what} 여유분이 없어요";
 
         public static string ShowcaseText(ShowcaseResult r, string name)
         {
