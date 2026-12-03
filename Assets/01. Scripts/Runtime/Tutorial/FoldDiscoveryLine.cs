@@ -13,6 +13,7 @@ namespace CardShop.Tutorial
     /// 1초 넘게 바라보면, 한 판에 한 번 사장님이 "영업비밀을 알아채버렸군…" 하고 혼잣말합니다.
     /// 단서가 "좋은 팩"이라는 사실은 직접 말하지 않습니다(확률 노출 금지). 뒤집힘 단서는 숨김 유지(9장 Q4)라 반응하지 않습니다.
     /// 안내가 아니라 발견 보상이라 튜토리얼을 꺼도 나옵니다. 씬이 열리면 스스로 생깁니다.
+    /// PC (12-03 저녁): 시점 고정 대신 접힌 모서리에 포인터를 2초 올려 두기(<see cref="PcFoldHover"/>, 벗어나면 처음부터, 누르는 중엔 멈춤).
     /// </summary>
     public sealed class FoldDiscoveryLine : MonoBehaviour
     {
@@ -35,6 +36,7 @@ namespace CardShop.Tutorial
         readonly List<TutorialSignal> ignored = new List<TutorialSignal>();
         bool sharedThisGame, nudged;
         float held, looked, hideAt = -1f, refreshIn;
+        readonly Interaction.Pc.PcFoldHover pcHover = new Interaction.Pc.PcFoldHover();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -71,17 +73,27 @@ namespace CardShop.Tutorial
             if (refreshIn <= 0f) { refreshIn = 2f; grabs.Refresh(); }
             grabs.Scan(ignored, null);
 
-            if (LookingAtFoldedPack(Camera.main.transform, out bool holding)) looked += Time.unscaledDeltaTime;
+            bool holding;
+            float need = lookSeconds;
+            if (PlayerPlatform.IsPc)
+            {
+                LookingAtFoldedPack(Camera.main.transform, out holding); // 들고 있나만 (귀띔용)
+                pcHover.Sample(out bool overFold, out bool pressing);
+                pcHover.Tick(overFold, pressing, Time.unscaledDeltaTime);
+                looked = pcHover.Elapsed;
+                need = Interaction.Pc.PcFoldHover.Seconds;
+            }
+            else if (LookingAtFoldedPack(Camera.main.transform, out holding)) looked += Time.unscaledDeltaTime;
             else looked = 0f;
             held = holding ? held + Time.unscaledDeltaTime : 0f;
             // 처음 하는 사람은 단서를 모를 수 있음 (11-20 D2) → 들고만 있어도 한 번 귀띔. 답(좋은 팩)은 말하지 않음
-            if (!nudged && held >= nudgeSeconds && looked < lookSeconds)
+            if (!nudged && held >= nudgeSeconds && looked < need)
             {
                 nudged = true;
                 bubble.Show(TutorialSpeaker.Boss, nudgeLine, null);
                 hideAt = Time.unscaledTime + showSeconds;
             }
-            if (looked < lookSeconds) return;
+            if (looked < need) return;
 
             sharedThisGame = true;
             bubble.Show(TutorialSpeaker.Boss, line, null);

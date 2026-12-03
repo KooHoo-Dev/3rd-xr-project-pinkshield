@@ -35,6 +35,8 @@ namespace CardShop.Interaction
         bool consumed;
 
         public PackClue Clue { get; private set; }
+        /// <summary>접힌 모서리 조각 (접힘 단서가 없으면 꺼져 있음). PC 포인터 호버 판정(PcFoldHover)이 씀</summary>
+        public Transform FoldHinge => foldHinge;
         public bool IsGift { get; private set; }
         /// <summary>오늘 무료 팩 (퇴근 후 계산대 위, FreePackOffer가 만듦). 무료 팩 횟수를 씀.</summary>
         public bool IsFree { get; private set; }
