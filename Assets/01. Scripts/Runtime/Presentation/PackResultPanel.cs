@@ -19,7 +19,6 @@ namespace CardShop.Presentation
         TextPlate plate;
         PackResultCards cards;
         Coroutine popRoutine;
-        PackResultConfirm confirm;
 
         public bool IsShown => gameObject.activeSelf;
 
@@ -39,7 +38,6 @@ namespace CardShop.Presentation
             rt.sizeDelta = new Vector2(0.32f, 0.2f);
             // 보상은 "카드" 재질 (UI_개편_설계 C안): 진보라 판 + 금박 테두리. 예전 검은 띠(<mark>) 대신
             panel.plate = TextPlate.Attach(panel.text, UiTheme.CardBack, new Vector2(0.022f, 0.016f), 0.014f, UiTheme.Gold, 0.003f);
-            panel.confirm = PackResultConfirm.Attach(panel); // PC: 팩 결과판은 Space · 클릭으로 확인해야 닫힘
             go.SetActive(false);
             return panel;
         }
@@ -56,14 +54,12 @@ namespace CardShop.Presentation
             // "Coroutine couldn't be started … 'PackResultCards' is inactive" 오류가 났음 (12-02)
             Place(position, rotation, popSeconds);
             cards.Show(pack, styles);
-            if (confirm != null) confirm.Arm();
         }
 
         /// <summary>미리 만든 글(마크업 가능)을 어두운 띠 위에 띄웁니다. 카드 더미 정보에도 씁니다.</summary>
         public void ShowText(string markup, Vector3 position, Quaternion rotation, float fontSize, float popSeconds)
         {
             if (cards != null) cards.Hide();
-            if (confirm != null) confirm.Disarm();
             text.fontSize = fontSize;
             text.text = markup;
             Place(position, rotation, popSeconds);
@@ -92,7 +88,6 @@ namespace CardShop.Presentation
         {
             if (popRoutine != null) { StopCoroutine(popRoutine); popRoutine = null; }
             if (cards != null) cards.Hide(); // 카드판의 톡 코루틴도 같이 멈춤 (꺼진 채로 남은 코루틴이 다음에 이어 붙지 않게)
-            if (confirm != null) confirm.Disarm();
             gameObject.SetActive(false);
         }
 

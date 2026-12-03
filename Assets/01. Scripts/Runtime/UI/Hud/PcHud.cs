@@ -22,6 +22,7 @@ namespace CardShop.UI.Hud
         public PcNoticeBar Notices { get; private set; }
         public PcStatusBar Status { get; private set; }
         public PcKeyDock KeyDock { get; private set; }
+        public PcPackResultView PackResult { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -59,6 +60,7 @@ namespace CardShop.UI.Hud
             Subtitle = PcSubtitle.Create(subtitle.transform);
             Notices = PcNoticeBar.Create(notice.transform);
             Notices.Subtitle = Subtitle;
+            PackResult = PcPackResultView.Create(transform);         // 화면 가운데 개봉 결과판 (12-03 UI 개편, 자기 캔버스 L4)
         }
 
         void Start()

@@ -61,7 +61,8 @@ namespace CardShop.UI.Hud
             PcStation station = focus != null ? focus.Station : null;
             return PcKeyGuide.Resolve(paused, focus != null && focus.Active, station != null,
                 station != null && station.EHoldsScanner, station != null && station.RightClickTakesBack,
-                focus != null && focus.ViewingBinder, hand != null && hand.Revealing, hand != null && hand.Holding);
+                focus != null && focus.ViewingBinder, hand != null && hand.Revealing, hand != null && hand.Holding,
+                PcPackResultView.Instance != null && PcPackResultView.Instance.Visible);
         }
     }
 }

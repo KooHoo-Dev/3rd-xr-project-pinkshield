@@ -20,8 +20,6 @@ namespace CardShop.Interaction.Pc
     /// </summary>
     public sealed class PcCheckoutInput : MonoBehaviour
     {
-        const float ViewPitchDeg = 40f;   // 계산대를 내려다보는 각도
-        const float PadMeters = 0.3f;     // 계산대 둘레 여유
         const float NearCounterMeters = 1.1f; // 계산대 원점에서 이 안을 가리키면 계산대 (상판 포함)
 
         PcHand hand;
@@ -36,6 +34,7 @@ namespace CardShop.Interaction.Pc
         Vector2 pressAt;
         float dragDepth;
         readonly List<Vector3> points = new List<Vector3>();
+        readonly List<Renderer> renderers = new List<Renderer>();
 
         public static PcCheckoutInput Create(Transform parent, PcHand hand, PcFocusView focus, Camera camera)
         {
@@ -84,20 +83,18 @@ namespace CardShop.Interaction.Pc
             if (scanner != null) points.Add(scanner.transform.position);
             if (points.Count == 0) return false;
 
-            var b = new Bounds(points[0], Vector3.zero);
-            foreach (Vector3 p in points) b.Encapsulate(p);
-            float horiz = Mathf.Max(b.size.x, b.size.z) + PadMeters * 2f;
-            Vector3 toPlayer = cam.transform.position - b.center;
-            toPlayer.y = 0f;
-            toPlayer = toPlayer.sqrMagnitude > 1e-4f ? toPlayer.normalized : -counter.transform.forward;
-            float pitch = ViewPitchDeg * Mathf.Deg2Rad;
-            Vector3 facing = toPlayer * Mathf.Cos(pitch) + Vector3.up * Mathf.Sin(pitch);
-
+            // 시점 계산은 PcCheckoutFraming 한 곳 (12-03: 부품 렌더러 크기 포함 · 판 가로 · 카메라 거리 아래한도)
+            renderers.Clear();
+            renderers.AddRange(counter.GetComponentsInChildren<Renderer>());
+            if (scanner != null) renderers.AddRange(scanner.GetComponentsInChildren<Renderer>());
+            Bounds b = PcCheckoutFraming.Gather(points, renderers);
+            Vector3 facing = PcCheckoutFraming.Facing(cam.transform.position - b.center, -counter.transform.forward);
             var s = new PcStation
             {
                 Watch = counter.transform, RightClickExits = true, EHoldsScanner = true, SpaceIsPay = true,
             };
-            focus.FitView(s, b.center, facing, Vector3.up, new Vector2(horiz, horiz * 0.6f + PadMeters));
+            PcCheckoutFraming.Place(b, facing, cam.fieldOfView, cam.aspect, out s.ViewPosition, out s.ViewRotation, out float distance);
+            Debug.Log(PcCheckoutFraming.Describe(b, distance, cam.fieldOfView, cam.aspect));
             s.Exited = OnExit;
             if (!focus.Begin(s)) { counter = null; return false; }
             station = s;

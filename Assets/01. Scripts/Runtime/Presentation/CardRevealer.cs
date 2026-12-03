@@ -17,12 +17,11 @@ namespace CardShop.Presentation
     /// 파이프라인: ① 개봉 연출 → ② 공개 대기열 → ③ 결과.
     /// - ① 단일 팩은 뜯김(PackTearEffect) 후 카드 묶음이 솟아오름. 상자는 눈앞 한 줄에서 10팩이 차례로 뜯김(BoxOpenEffect).
     /// - ② 오른손 트리거 1번 = 1장, 꾹 누르면 전 등급 건너뛰기 (DEC-004). 갓팩은 건너뛸 수 없음 (DEC-008).
-    /// - ③ 단일 팩은 카운터 더미 위 결과함. 개봉한 카드는 퇴근 전까지 카운터에 쌓아 두고, 퇴근하면 보관함으로. 상자는 결과판 + 하이라이트,
-    ///   상자 카드 더미도 단일 팩처럼 카운터에 남음 (11-19 플레이 피드백).
-    /// 이 클래스는 순서 · 페이즈 반응 · 정리만 맡고, 일은 부품이 합니다 (AI-005: 거대 클래스 방지).
-    ///   <see cref="RevealStack"/> 눈앞 묶음 · <see cref="RevealInput"/> 넘기기 입력 · <see cref="RevealFx"/> 등급 연출 ·
-    ///   <see cref="CounterPileView"/> 카운터 더미 · <see cref="BoxResultBoard"/> 상자 결과판 · <see cref="PileInfoPopup"/> 더미 정보 판 ·
-    ///   <see cref="CardRevealPool"/> 카드 재사용. 부품은 이 클래스를 모르고, 숫자는 부품마다 인스펙터 묶음(Settings)으로 둡니다.
+    /// - ③ 결과판은 <see cref="RevealResultRouter"/>가 고름: PC = 화면 가운데(마지막 카드 직후 바로, 12-03), VR = 더미 위 결과함 · 상자 결과판.
+    ///   개봉한 카드는 퇴근 전까지 카운터에 쌓아 두고(상자도), 퇴근하면 보관함으로 (11-19 플레이 피드백).
+    /// 이 클래스는 순서 · 페이즈 반응 · 정리만 맡고, 일은 부품이 합니다 (AI-005): <see cref="RevealStack"/> 눈앞 묶음 · <see cref="RevealInput"/> 넘기기 ·
+    ///   <see cref="RevealFx"/> 등급 연출 · <see cref="CounterPileView"/> 더미 · <see cref="BoxResultBoard"/> · <see cref="PileInfoPopup"/> · <see cref="CardRevealPool"/>.
+    ///   부품은 이 클래스를 모르고, 숫자는 부품마다 인스펙터 묶음(Settings)으로 둡니다.
     /// 카드 데이터는 개봉 시점에 이미 보유 목록에 들어가 있어, 연출은 보여 주기만 합니다(건너뛰거나 끊겨도 데이터는 같음).
     /// </summary>
     public sealed class CardRevealer : MonoBehaviour
@@ -67,7 +66,7 @@ namespace CardShop.Presentation
         CounterPileView counterPile;
         BoxResultBoard boxBoard;
         PileInfoPopup pileInfo;
-        PackResultPanel resultPanel;
+        RevealResultRouter results; // 결과판: PC = 화면 가운데, VR = 더미 위 월드 결과함 (12-03 UI 개편)
         BoxOpening box; // 상자 전용 부품: 뜯기 연출 · 좋은 팩 이펙트 · "3 / 10 팩" (FIX B4 · D2)
         GameContext context;
         Coroutine packRoutine;
@@ -249,34 +248,37 @@ namespace CardShop.Presentation
             box?.HideCounter();
 
             // ③ 결과
-            if (isBox)
-            {
-                yield return BoxSummary(packs);
-                yield break;
-            }
-
+            if (isBox) { yield return BoxSummary(packs); yield break; }
+            // PC: 마지막 카드 직후 바로 화면 가운데 결과판 · 바쁨 해제 (12-03 UI 개편: 개봉 뒤 막힘 없앰). 카드는 뒤에서 마저 내려앉음
+            bool screen = Results.OnScreen;
+            if (screen) { stage = PackStage.Result; Results.ShowPackOnScreen(packs[0], Styles); Finished(); }
             // 마지막 카드가 더미에 내려앉는 것까지 (건너뛰면 카드가 조금씩 늦게 출발하므로 그만큼 더 기다림 — 날아가는 중에 잡히지 않게)
             yield return new WaitForSeconds(Pile.FlySeconds + (skipped ? CardStack.SkipDelay(packs[0].Cards.Length) : 0f));
             Pile.Compress(); // 실제 카드로 두는 수를 넘으면 오래된 카드부터 옆면 덩어리로
 
-            // 결과함 UI: 이번 팩 카드 더미 위, 월드 고정. 카드는 퇴근 전까지 테이블에 남아 있고 잡아서 볼 수 있음.
+            // VR 결과함: 이번 팩 카드 더미 위, 월드 고정. 카드는 퇴근 전까지 테이블에 남아 있고 잡아서 볼 수 있음
             stage = PackStage.Result;
             float packBase = Pile.HeightAt(Pile.NextIndex - packs[0].Cards.Length);
-            EnsureResultPanel().Show(packs[0], Styles,
+            if (!screen) Results.ShowPackInWorld(packs[0], Styles,
                 Pile.BasePose.position + Vector3.up * (packBase + resultPanelHeight), anchor.rotation, resultFontSize, resultPopSeconds);
             foreach (CardRevealView v in Pile.Cards) v.SetGrabbable(true);
-            rayUi.Restore(); // 연출 중 꺼 둔 오른손 레이 UI 복귀 (결과 단계에서는 트리거를 쓰지 않음)
+            if (!screen) Finished();
             packRoutine = null;
-            context?.Events.RaiseHappened(GameMoment.RevealFinished);
         }
 
-        // 상자 결과판: 팩마다 5점 줄 → 합계 → 하이라이트 카드. 결과판 · 하이라이트는 다음 상자 · 영업 시작 때 정리
+        // 결과 단계가 됨: 연출 중 꺼 둔 오른손 레이 UI 복귀 (결과 단계에서는 트리거를 쓰지 않음) · 알림
+        void Finished() { rayUi.Restore(); context?.Events.RaiseHappened(GameMoment.RevealFinished); }
+
+        // 상자 결과판: 팩마다 5점 줄 → 합계 → 하이라이트 카드 (다음 상자 · 영업 시작 때 정리). PC는 화면 가운데 판을 바로 (BUG-045 · 052)
         IEnumerator BoxSummary(List<PackResult> packs)
         {
-            stage = PackStage.Summary;
+            bool screen = Results.OnScreen;
+            stage = screen ? PackStage.Result : PackStage.Summary;
+            if (screen) { Results.ShowBoxOnScreen(packs, Styles, boardSettings.HighlightCount); Finished(); }
             yield return new WaitForSeconds(Pile.FlySeconds); // 마지막 카드가 더미에 내려앉는 것까지 보여 줌
             CardStack.Clear();
             Pile.SettleBox(); // 상자 더미는 단일 팩처럼 카운터에 남김: 위 카드는 잡아 볼 수 있고, 이어서 여는 팩은 그 위에, 퇴근 때 보관함으로
+            if (screen) { packRoutine = null; yield break; }
 
             XRBaseInputInteractor hand = HandFinder.Find(InteractorHandedness.Right);
             yield return BoxBoard.Show(packs, (v, card) => Fx.Announce(v, card, false, hand), // 하이라이트 카드도 단일 팩과 같은 등급 연출
@@ -286,9 +288,8 @@ namespace CardShop.Presentation
             context?.Events.RaiseNotice($"상자 개봉: {packs.Count}팩 {total}장, 새 카드 {newCount}장");
 
             stage = PackStage.None;
-            rayUi.Restore();
             packRoutine = null;
-            context?.Events.RaiseHappened(GameMoment.RevealFinished);
+            Finished();
         }
 
         // ------------------------------------------------------------------ 보관 · 정리
@@ -349,18 +350,14 @@ namespace CardShop.Presentation
         {
             if (packRoutine != null) { StopCoroutine(packRoutine); packRoutine = null; }
             stage = PackStage.None;
-            if (resultPanel != null) resultPanel.Hide();
+            results?.Hide();
             if (pileInfo != null) pileInfo.Hide();
             TriggerInput.HideGauge();
             rayUi.Restore();
         }
 
         // 더미 카드를 잡으면 정보 판 (카드를 넘기는 중에는 띄우지 않음)
-        void OnCardGrabbed(CardRevealView v)
-        {
-            if (stage == PackStage.Tearing || stage == PackStage.Flipping) return;
-            PileInfo.OnGrabbed(v);
-        }
+        void OnCardGrabbed(CardRevealView v) { if (!IsFlipping) PileInfo.OnGrabbed(v); }
 
         // ------------------------------------------------------------------ 부품 (처음 쓸 때 만듦)
 
@@ -374,7 +371,7 @@ namespace CardShop.Presentation
         BoxResultBoard BoxBoard => boxBoard ??= new BoxResultBoard(transform, anchor, Pool, () => Font, () => Styles, boardSettings);
         PileInfoPopup PileInfo => pileInfo ??= new PileInfoPopup(this, anchor, Pile, () => Font, () => Styles, pileInfoSettings);
 
-        PackResultPanel EnsureResultPanel() => resultPanel != null ? resultPanel : resultPanel = PackResultPanel.Create(transform, Font);
+        RevealResultRouter Results => results ??= new RevealResultRouter(transform, () => Font);
         BoxOpening Box => box ??= new BoxOpening(transform, boxSettings, () => Font);
 
         CardRevealView Create()

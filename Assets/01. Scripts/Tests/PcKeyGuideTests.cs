@@ -91,6 +91,20 @@ namespace CardShop.Tests
         static TutorialStep Pc(string key) => TutorialPcText.ToPc(TutorialDefaults.Steps()).Find(s => s.key == key);
 
         [Test]
+        public void Resolve_ResultPanel_AfterRevealBeforeHolding()
+        {
+            Assert.AreEqual(PcKeyContext.Result, PcKeyGuide.Resolve(false, false, false, false, false, false, false, true, true));
+            Assert.AreEqual(PcKeyContext.Reveal, PcKeyGuide.Resolve(false, false, false, false, false, false, true, false, true));
+            Assert.AreEqual(PcKeyContext.Checkout, PcKeyGuide.Resolve(false, true, true, true, false, false, false, false, true));
+            Assert.AreEqual(PcKeyContext.Hidden, PcKeyGuide.Resolve(true, false, false, false, false, false, false, false, true));
+            string keys = Keys(PcKeyContext.Result);
+            StringAssert.Contains("Esc", keys);
+            StringAssert.Contains("닫기", keys);
+            StringAssert.DoesNotContain("Tab", keys);
+            StringAssert.DoesNotContain("F ", keys);
+        }
+
+        [Test]
         public void Tutorial_Checkout_EnterByClick_EScanner_SpacePay()
         {
             StringAssert.Contains("계산대를 왼쪽 클릭", Pc("pay-grab").line + Pc("pay-grab").idleHint);

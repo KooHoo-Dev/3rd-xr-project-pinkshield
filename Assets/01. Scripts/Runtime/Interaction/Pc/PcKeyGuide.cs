@@ -15,6 +15,7 @@ namespace CardShop.Interaction.Pc
         Reveal = 6,   // 카드 넘기기
         Binder = 7,   // 바인더 화면 보기
         Monitor = 8,  // 집 컴퓨터 화면 보기
+        Result = 9,   // 화면 가운데 개봉 결과판이 떠 있음 (12-03 UI 개편, PcPackResultView)
     }
 
     /// <summary>키 칩 하나: [키] 하는 일</summary>
@@ -78,14 +79,18 @@ namespace CardShop.Interaction.Pc
             {
                 new PcKeyHint("좌클릭", "누르기"), new PcKeyHint("방향키 · Enter", "고르기"), new PcKeyHint("Esc · 우클릭", "돌아가기"),
             },
+            [PcKeyContext.Result] = new[]
+            {
+                new PcKeyHint("좌클릭 · Space · Esc", "결과 닫기"), new PcKeyHint("WASD", "걸으면 닫힘"),
+            },
         };
 
         /// <summary>
-        /// 지금 자리 고르기. 앞의 것이 이김: 일시정지 → 작업 자리(계산 · 꽂이 · 넘기기 · 팩 뜯기) → 화면 보기(바인더 · 모니터) → 넘기기 → 쥔 것 → 걷기.
+        /// 지금 자리 고르기. 앞의 것이 이김: 일시정지 → 작업 자리(계산 · 꽂이 · 넘기기 · 팩 뜯기) → 화면 보기(바인더 · 모니터) → 넘기기 → 결과판 → 쥔 것 → 걷기.
         /// 작업 자리 종류는 PcStation의 표시로 구분 (E 스캐너 = 계산, 우클릭 꺼내기 = 꽂이, 둘 다 아니면 팩 개봉).
         /// </summary>
         public static PcKeyContext Resolve(bool paused, bool focusActive, bool inStation, bool eHoldsScanner, bool rackTakesBack,
-            bool viewingBinder, bool revealing, bool holding)
+            bool viewingBinder, bool revealing, bool holding, bool resultShown = false)
         {
             if (paused) return PcKeyContext.Hidden;
             if (inStation)
@@ -96,6 +101,7 @@ namespace CardShop.Interaction.Pc
             }
             if (focusActive) return viewingBinder ? PcKeyContext.Binder : PcKeyContext.Monitor;
             if (revealing) return PcKeyContext.Reveal;
+            if (resultShown) return PcKeyContext.Result;
             return holding ? PcKeyContext.Holding : PcKeyContext.Walk;
         }
 
