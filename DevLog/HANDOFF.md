@@ -1,9 +1,44 @@
 # 인계 노트 — 다른 PC에서 이어서 작업하기
 
-> 마지막 갱신: 2026-12-02 오후 (학원 PC, BUG-035~041, Claude) · 브랜치 `claude/contest-pc-port-1201` · BUG-040 · 041 커밋 · 푸시됨 (`4980026c`) · **Play 확인 전** · (이전 갱신 12-02 새벽: PC UI 개편 0-7)
+> 마지막 갱신: 2026-12-03 (집 PC로 인계, PC 작업 자리 1~5단계 · BUG-047 · 062, Claude) · 브랜치 `develop` · **Play 확인 전** · (이전 갱신: 2026-12-02 오후 (학원 PC, BUG-035~041, Claude) · 브랜치 `claude/contest-pc-port-1201` · BUG-040 · 041 커밋 · 푸시됨 (`4980026c`) · **Play 확인 전** · (이전 갱신 12-02 새벽: PC UI 개편 0-7)
 > 하루 한 일은 [일일 노트 12-01](daily/2026-12-01.md) (전날 기록: [11-22](daily/2026-11-22.md)), 설계는 [시스템 설계 한눈에 보기](../Assets/98.%20Doc/시스템설계_한눈에_보기.md)를 봅니다.
 
 ## 0. 다음에 바로 할 일
+
+### 0-9) 12-03 PC 작업 자리 (어지럼 줄이기) — 최신 · 브랜치 `develop`
+- **집 PC**: `git pull` (develop). Unity 열어 컴파일 오류 0개 → Test Runner EditMode 전체 (새 테스트 포함). **Play 확인은 아직 전부 안 함.**
+- 설계: 정밀 작업(계산 · 팩 개봉 · 바인더 · 꽂이)은 시점을 고정하고 커서를 풀어 월드를 직접 조작. 대걸레(`PcMopPose`) · 쓰레기(`TrashPaper`)는 그대로.
+
+| 단계 | 내용 | 주요 파일 | 커밋 |
+|---|---|---|---|
+| 1 | 작업 자리 공통 (고정 시점 + 3D 레이, Esc · 우클릭 나가기) | `Pc/PcStation` · `PcFocusView.Begin` | `edef7ee6` |
+| 2 | 바인더: 휠 · A/D · ←→ · 양 끝 클릭 (모니터에서는 A/D 이동 그대로) | `Pc/PcBinderNav` | `3cd438ca` |
+| 3 | 팩 개봉: 시점 고정, Space 0.8초 꾹(떼면 0.25초 되감김) 또는 좌클릭 드래그, 결과판 Space/클릭으로 닫기 | `Pc/PcPackTear` · `Presentation/PackResultConfirm` · `TearGestureOpen` 344줄 | `5edcb489` |
+| 4 | 계산대: 빈손 좌클릭 진입, E 스캐너, 좌클릭/드래그 담기, Space 결제 | `Pc/PcCheckoutInput` · `PcScannerHold` · `PcCheckoutRules` | `17951528` |
+| 5 | 팩 꽂이: 좌클릭 꽂기 · 우클릭 꺼내기 · Esc 나가기 (우클릭이 꺼내기라 Esc만) | `Pc/PcRackInput` · `PackRack.TakeOut` | `40abe8b3` |
+| 수정 | 테스트 asmdef에 `Unity.InputSystem` (CS0012) | `Tests/CardShop.Tests.asmdef` | `1732b724` |
+| 수정 | E 즉시 집기/놓기 · 이 계산대의 봉투 사용 · E 중에도 담기/결제 | `PcScannerHold` · `CheckoutCounter.Bag` | `52cac956` |
+| 수정 | Space는 항상 `TryPay`(안내) · PC는 스캐너 놓으면 즉시 제자리 (BUG-047) | `BarcodeScanner.ReturnSeconds` | `6e746fdb` |
+| 수정 | 진입은 왼쪽 클릭만(Space · F 진입 제거), 계산대 상판 클릭도 진입 (BUG-062) | `PcHand` · `PcCheckoutInput` | `4a2dcdd4` |
+
+- `CardRevealer` 399줄 그대로 (결과판 확인은 `PackResultPanel` 쪽에 붙임). 300줄 점검: `TearGestureOpen` 313 → 344줄(맡은 일 안).
+- **Play 확인 순서**
+  1. 영업 중 계산대 상판 · 포스기 · 봉투 · 물건 좌클릭 → 작업 시점 진입. Space로는 진입 안 됨 (BUG-062)
+  2. E 누르는 순간 스캐너 들림, 떼면 거치대로 바로 (BUG-047), 좌클릭 스캔
+  3. 찍은 물건 좌클릭 또는 봉투로 드래그 → 담김. 안 찍은 물건은 안내
+  4. Space: 다 담기면 결제, 덜 됐으면 안내. Esc · 우클릭 나가기
+  5. 팩: 우클릭 집기 → 시점 고정 → Space 꾹/드래그 뜯기 → Space/클릭 한 장씩 → 마지막에 결과판 닫고 자유 시점
+  6. 바인더: 휠 · A/D · ←→ · 양 끝 클릭. 모니터 화면의 A/D 버튼 이동은 그대로
+  7. 꽂이: 좌클릭 진입 → 팩 꽂기 → 우클릭 꺼내기 → Esc
+- **조정 손잡이**: `PcCheckoutInput.ViewPitchDeg` 40 · `PadMeters` 0.3 · `NearCounterMeters` 1.1 / `PcRackInput.ViewPitchDeg` 20 · `PadMeters` 0.25 / `PcCheckoutRules.BagExpand` 0.4 · `DragPixels` 10 / `PcPackTear` 0.8초 · 0.25초 · 360px / `PcBinderNav.EdgeFraction` 0.07
+- **알아 둘 것 · 남은 것**
+  - 스캐너 즉시 복귀는 작업 자리 안만이 아니라 PC 전체에 적용 (`BarcodeScanner`가 작업 자리를 모름)
+  - 손으로 끌어 옮긴 물건은 날아가는 연출 없이 봉투 자리에 놓임
+  - 모니터 · 바인더 보기(`PcFocusView`)는 아직 Space · F로도 들어감 (건드리지 않음)
+  - **카드 진열대(`ShelfController`)는 씬 구조를 본 뒤 따로** (아직 안 함)
+  - 계산대 · 꽂이 카메라 각도 · 거리는 Play에서 보고 조정
+- **커밋 정리 (이 PC 12-03 마감)**: 새 `.meta`와 DevLog(BUG-059~062 카드 · 스크린샷 · INDEX)를 따로 커밋. 폰트 `*SDF.asset` · `OpenXRPackageSettings.asset` · XR Origin 샘플 프리팹 변경은 실행 중 저절로 바뀐 것이라 커밋에서 뺌(되돌려도 됨)
+- **버그 카드**: BUG-047 · 062 = 고침 (Play 확인 전). BUG-059 · 060 · 061 = 열림 (사용자 카드, 원인 아직 안 봄). 결정 기록(`/devlog` DEC) · 일일 노트(`/devlog day`) 아직 안 씀 — Play 확인 뒤 작성 권장
 
 ### 0-8) 학원 PC 12-02: PC 버그 BUG-035 ~ 041 (최신)
 - 브랜치 `claude/contest-pc-port-1201`. EditMode **470/470 통과** (12-02 오후, Unity 배치. 458 + 새 12). **에디터 Play 확인은 아직**.
