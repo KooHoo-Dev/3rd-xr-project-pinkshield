@@ -24,7 +24,7 @@ namespace CardShop.UI.Hud
         const float GapBelow = 26f;   // 할 일 카드까지 (이름표 칩이 위로 걸치는 만큼)
         const string WarnColor = "#FF8A94";
 
-        RectTransform root, clockGroup, barFill;
+        RectTransform root, clockGroup, barFill, track;
         TextMeshProUGUI brand, money, clock, caption, memo;
         Image barImage;
         PcObjective objective;
@@ -59,7 +59,7 @@ namespace CardShop.UI.Hud
             clock = Label(clockGroup, "Time", 34f, UiTheme.Gold, TextAlignmentOptions.MidlineLeft, 0f, ClockRow);
             caption = Label(clockGroup, "Caption", 20f, UiTheme.SoftSub, TextAlignmentOptions.MidlineRight, 0f, ClockRow);
 
-            RectTransform track = HudKit.Rect(clockGroup, "BarTrack", topLeft, topLeft);
+            track = HudKit.Rect(clockGroup, "BarTrack", topLeft, topLeft);
             track.anchoredPosition = new Vector2(Pad, -ClockRow);
             track.sizeDelta = new Vector2(Width - Pad * 2f, 8f);
             Image t = track.gameObject.AddComponent<Image>();
@@ -103,10 +103,15 @@ namespace CardShop.UI.Hud
             }
 
             bool business = flow.Current is BusinessPhase;
-            clockGroup.gameObject.SetActive(business);
             float extra = 0f;
             if (business)
             {
+                // 옵션 (12-03 ②): 시계 · 마감 막대 / 청소 메모를 따로 끔. 값 계산은 그대로, 그리기만
+                bool clockOn = PcHudOptions.IsOn(PcHudOption.Clock);
+                bool memoOn = PcHudOptions.IsOn(PcHudOption.CleanupMemo);
+                SetActive(clock.gameObject, clockOn);
+                SetActive(caption.gameObject, clockOn);
+                SetActive(track.gameObject, clockOn);
                 var bp = (BusinessPhase)flow.Current;
                 ShopClockFace face = ShopClockFace.Read(bp.Clock);
                 bool blink = face.Warn && Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f;
@@ -122,10 +127,16 @@ namespace CardShop.UI.Hud
                     pendingShown = pending;
                     memo.text = pending > 0 ? $"치울 곳 <b>{pending}군데!</b>" : "";
                 }
-                extra = ClockRow + BarRow + (pending > 0 ? MemoRow : 0f);
+                bool memoShown = memoOn && pending > 0;
+                SetActive(memo.gameObject, memoShown);
+                memo.rectTransform.anchoredPosition = new Vector2(Pad, clockOn ? -(ClockRow + BarRow) : 0f);
+                extra = (clockOn ? ClockRow + BarRow : 0f) + (memoShown ? MemoRow : 0f);
             }
+            SetActive(clockGroup.gameObject, business && extra > 0f);
             Layout(Pad * 2f + MoneyRow + extra, true);
         }
+
+        static void SetActive(GameObject g, bool on) { if (g.activeSelf != on) g.SetActive(on); }
 
         // 카드 높이 맞추고, 할 일 카드를 그 아래로
         void Layout(float height, bool visible)

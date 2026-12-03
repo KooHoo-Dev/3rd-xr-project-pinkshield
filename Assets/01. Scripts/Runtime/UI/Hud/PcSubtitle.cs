@@ -68,6 +68,7 @@ namespace CardShop.UI.Hud
         void ShowPendingTalk()
         {
             float now = Time.unscaledTime;
+            if (!PcHudOptions.IsOn(PcHudOption.SelfTalk)) pendingTalk = null; // 옵션으로 끔: 기다리던 혼잣말도 버림 (쌓지 않음, 12-03 ②)
             if (pendingTalk == null || Paused || !CardShop.Logic.MessageGate.CanShow(false, now, LastTextAt, line.Visible, LineShownAt, false)) return;
             talk.Show(ForDarkPanel(pendingTalk), Label(false), TagColor(false), LineColor(false));
             talkLeft = WorldToast.SecondsFor(pendingTalk);
@@ -83,6 +84,7 @@ namespace CardShop.UI.Hud
             if (line.Visible) line.Tick(1f);
             ShowPendingTalk();
             if (!talk.Visible) return;
+            if (!PcHudOptions.IsOn(PcHudOption.SelfTalk)) { talk.Hide(); return; }
             if (!Paused) talkLeft -= Time.unscaledDeltaTime;
             if (talkLeft <= 0f) { talk.Hide(); return; }
             float y = line.Visible ? Bottom + line.Size.y + Gap : Bottom;

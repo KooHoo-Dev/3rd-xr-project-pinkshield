@@ -21,6 +21,7 @@ namespace CardShop.UI.Hud
 
         HudBox box;
         PcKeyContext shown = (PcKeyContext)(-1);
+        bool dockOn = true;
         PcHand hand;
         GameFlow flow;
 
@@ -40,10 +41,12 @@ namespace CardShop.UI.Hud
         void LateUpdate()
         {
             PcKeyContext now = Read();
-            if (now != shown)
+            bool on = PcHudOptions.IsOn(PcHudOption.KeyDock); // 옵션으로 끔: 자리 판정은 계속, 그리기만 안 함 (12-03 ②)
+            if (now != shown || on != dockOn)
             {
                 shown = now;
-                string line = PcKeyGuide.Line(now);
+                dockOn = on;
+                string line = on ? PcKeyGuide.Line(now) : null;
                 if (string.IsNullOrEmpty(line)) box.Hide();
                 else box.Show(line, null, UiTheme.SoftGold, UiTheme.SoftGold, false);
             }

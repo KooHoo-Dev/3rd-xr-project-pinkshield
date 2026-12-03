@@ -36,9 +36,15 @@ namespace CardShop.Customers
                     if (t.transform.parent == bag.transform) labels.Add(t.gameObject); // 봉투 바로 밑 이름표만 (담긴 물건 가격표는 아님)
         }
 
+        protected override void OnEnable() { base.OnEnable(); CardShop.UI.Hud.PcHudOptions.Changed += OnOption; }
+        protected override void OnDisable() { base.OnDisable(); CardShop.UI.Hud.PcHudOptions.Changed -= OnOption; }
+        void OnOption(CardShop.UI.Hud.PcHudOption o, bool on) { if (o == CardShop.UI.Hud.PcHudOption.WorldHints) Refresh(); }
+
         protected override void Refresh()
         {
             bool show = CurrentPhase == GamePhaseId.Business || CurrentPhase == GamePhaseId.None;
+            // PC 옵션 "물건 옆 안내"를 끄면 이름표만 숨김 (12-03 ②)
+            if (PlayerPlatform.IsPc && !CardShop.UI.Hud.PcHudOptions.IsOn(CardShop.UI.Hud.PcHudOption.WorldHints)) show = false;
             foreach (GameObject g in labels)
                 if (g != null && g.activeSelf != show) g.SetActive(show);
         }

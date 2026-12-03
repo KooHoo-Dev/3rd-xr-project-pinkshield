@@ -115,7 +115,7 @@ namespace CardShop.Interaction.Pc
         // 조준점 바로 아래 작은 판: 지금 할 수 있는 키 (설계 3-5 키 안내의 첫 부분)
         void UpdatePrompt()
         {
-            string want = hand.Prompt;
+            string want = CardShop.UI.Hud.PcHudOptions.IsOn(CardShop.UI.Hud.PcHudOption.WorldHints) ? hand.Prompt : null; // 옵션으로 끔 (12-03 ②)
             if (want != promptShown)
             {
                 promptShown = want;

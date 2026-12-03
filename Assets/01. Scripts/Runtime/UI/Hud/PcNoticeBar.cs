@@ -36,6 +36,7 @@ namespace CardShop.UI.Hud
         GameContext context;
         float left;
         string lastMessage;
+        bool shownWarning;
         float lastAt = -99f;
 
         public bool Paused { get; set; }
@@ -102,6 +103,7 @@ namespace CardShop.UI.Hud
         void LateUpdate()
         {
             float dt = Paused ? 0f : Time.unscaledDeltaTime;
+            if (box.Visible && !PcHudOptions.ShowNotice(shownWarning)) box.Hide(); // 옵션으로 끔 (경고는 늘 보임, 12-03 ②)
             if (box.Visible)
             {
                 left -= dt;
@@ -110,6 +112,7 @@ namespace CardShop.UI.Hud
             }
             if (Paused || !queue.TryPeek(Time.unscaledTime, out NoticeQueue.Item next)) return;
             float now = Time.unscaledTime;
+            if (!PcHudOptions.ShowNotice(next.Kind == NoticeKind.Warning)) { queue.TryPop(now, out _); return; } // 꺼진 알림은 쌓지 않고 지나감
             bool lineVisible = Subtitle != null && Subtitle.LineVisible;
             if (!MessageGate.CanShow(MessageGate.IsUrgent(next.Message, next.Kind), now, Subtitle != null ? Subtitle.LastTextAt : -99f,
                     lineVisible, Subtitle != null ? Subtitle.LineShownAt : -99f, Revealing())) return;
@@ -121,6 +124,7 @@ namespace CardShop.UI.Hud
         void Show(string message, NoticeKind kind)
         {
             bool good = kind == NoticeKind.Good;
+            shownWarning = kind == NoticeKind.Warning;
             icon.color = good ? UiTheme.MoneyPlus : UiTheme.Danger;
             mark.SetActive(!good);
             check.SetActive(good);
