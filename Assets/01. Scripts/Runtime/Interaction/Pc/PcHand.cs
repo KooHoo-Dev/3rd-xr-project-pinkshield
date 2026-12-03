@@ -111,6 +111,7 @@ namespace CardShop.Interaction.Pc
         public void DropGrab()
         {
             grab.Drop();
+            scannerHold.ForceRelease(ray); // 계산 자리에서 E를 누른 채 나와도 스캐너를 바로 놓음 → 제자리로 (BUG-047)
             ray.selectInput.QueueManualState(false, 0f);
         }
 
@@ -124,24 +125,11 @@ namespace CardShop.Interaction.Pc
             if (mouse == null) return;
 
             bool k = keys != null;
-            bool grabDown = mouse.rightButton.wasPressedThisFrame || (k && keys.eKey.wasPressedThisFrame);
-            bool useDown = mouse.leftButton.wasPressedThisFrame || (k && (keys.fKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame));
-            // 한 프레임 안에 눌렀다 뗀 짧은 클릭도 한 프레임은 누른 것으로 (XRI는 넘긴 값을 다음 프레임에 읽음)
-            bool grabHeld = grabDown || mouse.rightButton.isPressed || (k && keys.eKey.isPressed);
-            bool useHeld = useDown || mouse.leftButton.isPressed || (k && (keys.fKey.isPressed || keys.spaceKey.isPressed));
-            // 계산 작업 자리(12-03): E = 스캐너 들기(집기 아님), Space = 결제(쓰기 아님). 우클릭 · 좌클릭 · F는 그대로
+            // 키의 뜻은 자리마다 PcStationKeys 한 곳에서 (12-03 ③): 계산 자리는 E = 스캐너, Space = 결제, F 안 씀
             PcStation station = Focus != null ? Focus.Station : null;
-            bool eTool = k && station != null && station.EHoldsScanner;
-            if (eTool)
-            {
-                grabDown = mouse.rightButton.wasPressedThisFrame;
-                grabHeld = grabDown || mouse.rightButton.isPressed;
-            }
-            if (k && station != null && station.SpaceIsPay)
-            {
-                useDown = mouse.leftButton.wasPressedThisFrame || keys.fKey.wasPressedThisFrame;
-                useHeld = useDown || mouse.leftButton.isPressed || keys.fKey.isPressed;
-            }
+            PcKeyMeaning m = PcStationKeys.Map(station != null ? station.Kind : (PcStationKind?)null, PcRawKeys.Read(mouse, keys));
+            bool grabDown = m.GrabDown, grabHeld = m.GrabHeld, useDown = m.UseDown, useHeld = m.UseHeld;
+            bool eTool = m.ToolMode;
             bool rawGrabDown = grabDown, rawUseDown = useDown, wasBlocked = blocked; // 진단 로그용 (막히기 전 값)
             if (blocked)
             {
@@ -155,7 +143,7 @@ namespace CardShop.Interaction.Pc
                 grabDown = grabHeld = useDown = useHeld = false;
             }
 
-            bool toolHeld = eTool && scannerHold.Update(ray, keys.eKey.isPressed && !blocked); // E 누르는 동안 스캐너 들기
+            bool toolHeld = eTool && scannerHold.Update(ray, m.ScannerWanted && !blocked); // E 누르는 동안 스캐너 들기
             if (station != null && station.RightClickTakesBack && mouse.rightButton.wasPressedThisFrame && !blocked) PcRackDrop.TakeBack(ray); // 꽂이: 우클릭 = 꺼내기
             bool holding = HoldingGrab();
             // 조준점이 지금 할 수 있는 일 — 왼쪽 클릭 처리와 조준점 안내가 같은 값을 씀 (PcAim, 12-01 키 통합)
@@ -163,7 +151,7 @@ namespace CardShop.Interaction.Pc
             // 자르는 중인 팩은 오른쪽 클릭으로 놓지 않음 (Space를 누른 채 실수로 놓침 방지)
             if (aim == PcAimKind.PackCutting) grabDown = false;
             // 쥔 물건을 조준점이 가리키는 봉투 · 쓰레기통 · 꽂이 빈 칸에 왼쪽 클릭으로 바로 넣음 (PcBagDrop · PcTrashDrop · PcRackDrop)
-            bool clickDown = mouse.leftButton.wasPressedThisFrame || (k && keys.fKey.wasPressedThisFrame);
+            bool clickDown = m.ClickDown;
             if (clickDown && !blocked
                 && ((aim == PcAimKind.BagTarget && PcBagDrop.TryDrop(ray)) || (aim == PcAimKind.BinTarget && PcTrashDrop.TryDrop(ray))
                     || (aim == PcAimKind.RackTarget && PcRackDrop.TryDrop(ray))))

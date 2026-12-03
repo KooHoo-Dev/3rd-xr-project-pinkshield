@@ -168,7 +168,7 @@ namespace CardShop.Interaction
             // 오른쪽 클릭은 평소처럼 "놓기"(PcGrabButton)가 받고, 놓이면 EndPresent가 작업 자리를 나옴 → RightClickExits는 끔
             var s = new PcStation
             {
-                ViewPosition = cam.transform.position, ViewRotation = cam.transform.rotation, Watch = transform,
+                Kind = PcStationKind.PackTear, ViewPosition = cam.transform.position, ViewRotation = cam.transform.rotation, Watch = transform,
                 RightClickExits = false, Hint = "돌아가기  <color=#E2BE6A>[Esc]</color> · <color=#E2BE6A>[우클릭]</color>",
             };
             s.Exited = () => { if (station == s) { station = null; ReleaseFromHand(); } };

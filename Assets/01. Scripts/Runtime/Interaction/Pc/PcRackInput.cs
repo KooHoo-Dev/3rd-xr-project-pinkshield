@@ -59,7 +59,7 @@ namespace CardShop.Interaction.Pc
 
             var s = new PcStation
             {
-                Watch = rack.transform, RightClickExits = false, RightClickTakesBack = true,
+                Watch = rack.transform, Kind = PcStationKind.Rack, RightClickExits = false,
                 Hint = "돌아가기  <color=#E2BE6A>[Esc]</color>",
             };
             focus.FitView(s, b.center, facing, Vector3.up, new Vector2(horiz, b.size.y + horiz * 0.5f + PadMeters));

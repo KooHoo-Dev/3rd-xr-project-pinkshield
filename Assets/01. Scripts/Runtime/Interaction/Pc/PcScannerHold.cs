@@ -37,6 +37,9 @@ namespace CardShop.Interaction.Pc
             return ray.hasSelection && ray.interactablesSelected[0].transform.GetComponent<BarcodeScanner>() != null;
         }
 
+        /// <summary>작업 자리를 나올 때 (12-03 ③): E를 누르고 있어도 지금 바로 놓음. 놓으면 스캐너가 스스로 거치대로 (BUG-047)</summary>
+        public void ForceRelease(XRRayInteractor ray) { if (ray != null) Release(ray); }
+
         // E를 뗌: 내가 집은 스캐너를 그 자리에서 놓음 (거치대로 돌아가는 건 스캐너가 함)
         void Release(XRRayInteractor ray)
         {

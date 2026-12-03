@@ -9,27 +9,39 @@ namespace CardShop.Tests
     /// <summary>12-03 UI 개편 1단계: 화면 아래 키 줄 — 자리 고르기 순서와 실제 조작 기준 문구</summary>
     public class PcKeyGuideTests
     {
-        static PcKeyContext R(bool paused = false, bool focus = false, bool station = false, bool scanner = false,
-            bool rack = false, bool binder = false, bool reveal = false, bool holding = false) =>
-            PcKeyGuide.Resolve(paused, focus, station, scanner, rack, binder, reveal, holding);
+        static PcKeyContext R(bool paused = false, bool focus = false, PcStationKind? station = null,
+            bool binder = false, bool reveal = false, bool holding = false) =>
+            PcKeyGuide.Resolve(paused, focus, station, binder, reveal, holding);
 
         static string Keys(PcKeyContext c) => string.Join("|", PcKeyGuide.For(c).Select(h => h.Key + " " + h.Label));
 
         [Test]
         public void Resolve_PausedHidesEverything()
         {
-            Assert.AreEqual(PcKeyContext.Hidden, R(paused: true, focus: true, station: true, scanner: true, holding: true));
+            Assert.AreEqual(PcKeyContext.Hidden, R(paused: true, focus: true, station: PcStationKind.Checkout, holding: true));
             Assert.AreEqual(0, PcKeyGuide.For(PcKeyContext.Hidden).Count);
             Assert.AreEqual("", PcKeyGuide.Line(PcKeyContext.Hidden));
         }
 
         [Test]
-        public void Resolve_StationKindsFromFlags()
+        public void Resolve_StationKinds()
         {
-            Assert.AreEqual(PcKeyContext.Checkout, R(focus: true, station: true, scanner: true, holding: true));
-            Assert.AreEqual(PcKeyContext.Rack, R(focus: true, station: true, rack: true));
-            Assert.AreEqual(PcKeyContext.PackTear, R(focus: true, station: true, holding: true));
-            Assert.AreEqual(PcKeyContext.Reveal, R(focus: true, station: true, reveal: true));
+            Assert.AreEqual(PcKeyContext.Checkout, R(focus: true, station: PcStationKind.Checkout, holding: true));
+            Assert.AreEqual(PcKeyContext.Rack, R(focus: true, station: PcStationKind.Rack));
+            Assert.AreEqual(PcKeyContext.PackTear, R(focus: true, station: PcStationKind.PackTear, holding: true));
+            Assert.AreEqual(PcKeyContext.Reveal, R(focus: true, station: PcStationKind.PackTear, reveal: true));
+        }
+
+        [Test]
+        public void Station_FlagsFollowKind()
+        {
+            var checkout = new PcStation { Kind = PcStationKind.Checkout };
+            Assert.IsTrue(checkout.EHoldsScanner && checkout.SpaceIsPay && !checkout.RightClickTakesBack);
+            var rack = new PcStation { Kind = PcStationKind.Rack };
+            Assert.IsTrue(rack.RightClickTakesBack && !rack.EHoldsScanner && !rack.SpaceIsPay);
+            var tear = new PcStation();
+            Assert.AreEqual(PcStationKind.PackTear, tear.Kind, "기본은 팩 개봉");
+            Assert.IsFalse(tear.EHoldsScanner || tear.SpaceIsPay || tear.RightClickTakesBack);
         }
 
         [Test]
@@ -93,10 +105,10 @@ namespace CardShop.Tests
         [Test]
         public void Resolve_ResultPanel_AfterRevealBeforeHolding()
         {
-            Assert.AreEqual(PcKeyContext.Result, PcKeyGuide.Resolve(false, false, false, false, false, false, false, true, true));
-            Assert.AreEqual(PcKeyContext.Reveal, PcKeyGuide.Resolve(false, false, false, false, false, false, true, false, true));
-            Assert.AreEqual(PcKeyContext.Checkout, PcKeyGuide.Resolve(false, true, true, true, false, false, false, false, true));
-            Assert.AreEqual(PcKeyContext.Hidden, PcKeyGuide.Resolve(true, false, false, false, false, false, false, false, true));
+            Assert.AreEqual(PcKeyContext.Result, PcKeyGuide.Resolve(false, false, null, false, false, true, true));
+            Assert.AreEqual(PcKeyContext.Reveal, PcKeyGuide.Resolve(false, false, null, false, true, false, true));
+            Assert.AreEqual(PcKeyContext.Checkout, PcKeyGuide.Resolve(false, true, PcStationKind.Checkout, false, false, false, true));
+            Assert.AreEqual(PcKeyContext.Hidden, PcKeyGuide.Resolve(true, false, null, false, false, false, true));
             string keys = Keys(PcKeyContext.Result);
             StringAssert.Contains("좌클릭 결과 닫기", keys);
             StringAssert.DoesNotContain("Esc", keys, "Esc는 휴식 메뉴 (결과판을 닫지 않음, DEC-049)");

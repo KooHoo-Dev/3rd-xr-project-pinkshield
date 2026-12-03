@@ -17,6 +17,8 @@ namespace CardShop.Interaction.Pc
     /// - 찍은 물건을 왼쪽 클릭하면 봉투로 담김. 끌어서 봉투 근처(넓힌 칸, <see cref="PcCheckoutRules"/>)에 놓아도 담김
     /// - 다 찍고 담으면 [Space] 결제 완료 → 바로 결제 (손님은 떠남)
     /// 담기 · 결제 규칙은 그대로 CheckoutCounter가 함 (물건을 봉투 안으로 옮겨 놓기만 하고, 놓은 것으로 알림).
+    /// 12-03 ③: 키 뜻은 <see cref="PcStationKeys"/>(F 안 씀), 물건 클릭 · 끌기 판단은 <see cref="PcCheckoutFlow"/>(스캐너를 실제로 들었는가 하나로),
+    /// 들어가자마자 오른쪽 위 주문 쪽지(<see cref="CardShop.UI.Hud.PcCheckoutSlip"/>). 이 클래스는 실행만 함.
     /// </summary>
     public sealed class PcCheckoutInput : MonoBehaviour
     {
@@ -29,8 +31,9 @@ namespace CardShop.Interaction.Pc
         PcStation station;
         Canvas canvas;
         GameObject payLabel;              // [Space] 결제 완료 판
-        ScannableItem pending;            // 왼쪽 클릭을 누른 물건 (끌기 · 클릭 판정)
-        bool dragging;
+        CardShop.UI.Hud.PcCheckoutSlip slip; // 오른쪽 위 주문 쪽지 (12-03 ③)
+        readonly PcCheckoutFlow steps = new PcCheckoutFlow(); // 물건 다루기 상태 (12-03 ③)
+        ScannableItem pending;            // 왼쪽 클릭을 누른 물건 (끌기 · 클릭 판단은 steps)
         Vector2 pressAt;
         float dragDepth;
         readonly List<Vector3> points = new List<Vector3>();
@@ -45,6 +48,7 @@ namespace CardShop.Interaction.Pc
             c.focus = focus;
             c.cam = camera;
             c.BuildUi();
+            c.slip = CardShop.UI.Hud.PcCheckoutSlip.Create(go.transform);
             return c;
         }
 
@@ -91,13 +95,14 @@ namespace CardShop.Interaction.Pc
             Vector3 facing = PcCheckoutFraming.Facing(cam.transform.position - b.center, -counter.transform.forward);
             var s = new PcStation
             {
-                Watch = counter.transform, RightClickExits = true, EHoldsScanner = true, SpaceIsPay = true,
+                Watch = counter.transform, Kind = PcStationKind.Checkout, RightClickExits = true,
             };
             PcCheckoutFraming.Place(b, facing, cam.fieldOfView, cam.aspect, out s.ViewPosition, out s.ViewRotation, out float distance);
             Debug.Log(PcCheckoutFraming.Describe(b, distance, cam.fieldOfView, cam.aspect));
             s.Exited = OnExit;
             if (!focus.Begin(s)) { counter = null; return false; }
             station = s;
+            steps.Enter();
             return true;
         }
 
@@ -119,8 +124,9 @@ namespace CardShop.Interaction.Pc
             station = null;
             counter = null;
             pending = null;
-            dragging = false;
-            focus.DropHeld(); // E를 누른 채 나와도 스캐너를 곧바로 다시 집지 않게
+            steps.Exit();
+            slip.Hide();
+            focus.DropHeld(); // E를 누른 채 나와도 스캐너를 바로 놓음 → 제자리로 (PcHand.DropGrab, BUG-047)
         }
 
         void Update()
@@ -129,59 +135,63 @@ namespace CardShop.Interaction.Pc
             GameFlow flow = GameContext.Instance != null ? GameContext.Instance.GetComponent<GameFlow>() : null;
             bool paused = flow != null && flow.IsPaused;
             canvas.enabled = station != null && !paused;
-            if (station == null || paused) return;
+            if (station == null || paused) { if (paused) slip.Hide(); return; }
+            slip.Show(counter != null ? counter.CurrentBasket : null); // 들어가자마자 · 매 프레임 맞춤
 
             Keyboard keys = Keyboard.current;
             Mouse mouse = Mouse.current;
             if (keys == null || mouse == null) return;
 
-            bool tool = keys.eKey.isPressed; // 스캐너를 든 동안은 왼쪽 클릭 = 스캔 (물건 담기 아님)
             bool ready = counter != null && counter.ReadyToPay;
             payLabel.SetActive(ready);
             // Space = 결제 시도. 덜 찍었거나 덜 담았으면 TryPay가 안내를 띄움 (스캐너를 든 채여도 됨)
-            if (keys.spaceKey.wasPressedThisFrame && counter != null) counter.TryPay();
+            if (steps.WantsPay(keys.spaceKey.wasPressedThisFrame) && counter != null) counter.TryPay();
 
-            HandleItems(mouse, tool);
+            HandleItems(mouse, ScannerInHand());
         }
 
-        // 물건: 클릭 = 봉투로, 끌어서 봉투 근처에 놓기 = 봉투로
-        // tool(E로 스캐너를 든 중): 왼쪽 클릭 = 스캔이라 안 찍은 물건은 건드리지 않고, 이미 찍은 물건만 봉투로 (E를 떼지 않아도 담김)
-        void HandleItems(Mouse mouse, bool tool)
+        // 물건: 클릭 = 봉투로, 끌어서 봉투 근처에 놓기 = 봉투로 (판단은 PcCheckoutFlow)
+        // 스캐너를 든 중: 왼쪽 클릭 = 스캔이라 안 찍은 물건은 건드리지 않고, 이미 찍은 물건만 봉투로 (E를 떼지 않아도 담김)
+        void HandleItems(Mouse mouse, bool scannerInHand)
         {
             Vector2 at = mouse.position.ReadValue();
             if (mouse.leftButton.wasPressedThisFrame)
             {
                 pending = null;
-                dragging = false;
+                ScannableItem item = null;
                 if (hand.Interactor.TryGetCurrent3DRaycastHit(out RaycastHit hit))
                 {
-                    ScannableItem item = hit.collider.GetComponentInParent<ScannableItem>();
-                    if (item != null && !item.IsBagged && (!tool || item.IsScanned)) { pending = item; pressAt = at; dragDepth = hit.distance; }
+                    item = hit.collider.GetComponentInParent<ScannableItem>();
+                    dragDepth = hit.distance;
                 }
+                if (steps.Press(item != null, item != null && item.IsScanned, item != null && item.IsBagged, scannerInHand)) { pending = item; pressAt = at; }
             }
-            if (pending == null) return;
+            if (pending == null) { steps.Drop(); return; } // 잡아 둔 물건이 사라짐 (손님이 떠남 · 결제)
 
-            if (mouse.leftButton.isPressed)
+            if (mouse.leftButton.isPressed && steps.Move(PcCheckoutRules.IsDrag(pressAt, at)))
             {
-                if (!dragging && PcCheckoutRules.IsDrag(pressAt, at)) dragging = true;
-                if (dragging)
-                {
-                    Ray r = cam.ScreenPointToRay(at);
-                    pending.transform.position = r.origin + r.direction * dragDepth; // 커서를 따라다님 (손으로 집은 것이 아니라 자리만 옮김)
-                }
+                Ray r = cam.ScreenPointToRay(at);
+                pending.transform.position = r.origin + r.direction * dragDepth; // 커서를 따라다님 (손으로 집은 것이 아니라 자리만 옮김)
             }
             if (!mouse.leftButton.wasReleasedThisFrame) return;
 
             ScannableItem done = pending;
-            bool wasDrag = dragging;
             pending = null;
-            dragging = false;
-            if (wasDrag)
+            switch (steps.Release(OverBag(at), done.IsScanned))
             {
-                if (OverBag(at)) ToBag(done); else done.SnapHome();
+                case PcCheckoutAction.ToBag: ToBag(done); break;
+                case PcCheckoutAction.SnapHome: done.SnapHome(); break;
+                case PcCheckoutAction.NoticeScanFirst:
+                    GameContext.Instance?.Events.RaiseNotice("먼저 바코드를 찍어 주세요. (E를 누르고 좌클릭)");
+                    break;
             }
-            else if (done.IsScanned) ToBag(done);
-            else GameContext.Instance?.Events.RaiseNotice("먼저 바코드를 찍어 주세요. (E를 누르고 좌클릭)");
+        }
+
+        // 손에 스캐너를 실제로 들었는가 (E를 누르고 있어도 다른 손이 쥐었으면 아님)
+        bool ScannerInHand()
+        {
+            var ray = hand.Interactor;
+            return ray != null && ray.interactablesSelected.Count > 0 && ray.interactablesSelected[0].transform.GetComponent<BarcodeScanner>() != null;
         }
 
         // 봉투 안쪽으로 옮긴 뒤 놓은 것으로 알림 → CheckoutCounter가 담기 판정 · 안내 (안 찍은 물건은 받지 않고 제자리로)

@@ -87,16 +87,16 @@ namespace CardShop.Interaction.Pc
 
         /// <summary>
         /// 지금 자리 고르기. 앞의 것이 이김: 일시정지 → 작업 자리(계산 · 꽂이 · 넘기기 · 팩 뜯기) → 화면 보기(바인더 · 모니터) → 넘기기 → 결과판 → 쥔 것 → 걷기.
-        /// 작업 자리 종류는 PcStation의 표시로 구분 (E 스캐너 = 계산, 우클릭 꺼내기 = 꽂이, 둘 다 아니면 팩 개봉).
+        /// 작업 자리 종류는 <see cref="PcStation.Kind"/> 하나로 구분 (12-03 ③: 예전엔 E · 꺼내기 표시로 짐작).
         /// </summary>
-        public static PcKeyContext Resolve(bool paused, bool focusActive, bool inStation, bool eHoldsScanner, bool rackTakesBack,
+        public static PcKeyContext Resolve(bool paused, bool focusActive, PcStationKind? station,
             bool viewingBinder, bool revealing, bool holding, bool resultShown = false)
         {
             if (paused) return PcKeyContext.Hidden;
-            if (inStation)
+            if (station.HasValue)
             {
-                if (eHoldsScanner) return PcKeyContext.Checkout;
-                if (rackTakesBack) return PcKeyContext.Rack;
+                if (station.Value == PcStationKind.Checkout) return PcKeyContext.Checkout;
+                if (station.Value == PcStationKind.Rack) return PcKeyContext.Rack;
                 return revealing ? PcKeyContext.Reveal : PcKeyContext.PackTear;
             }
             if (focusActive) return viewingBinder ? PcKeyContext.Binder : PcKeyContext.Monitor;
