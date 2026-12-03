@@ -15,7 +15,7 @@ namespace CardShop.UI.Hud
         const float Period = 1.2f;
 
         Image frame, glow;
-        RectTransform tag;
+        RectTransform badge;
         bool on;
 
         public static PcCardHighlight Create(RectTransform card)
@@ -26,11 +26,11 @@ namespace CardShop.UI.Hud
             var h = rt.gameObject.AddComponent<PcCardHighlight>();
             h.glow = HudKit.Panel(rt, new Color(1f, 0.82f, 0.35f, 0.12f), UiTheme.Gold, out h.frame);
 
-            h.tag = HudKit.Rect(rt, "Tag", new Vector2(1f, 1f), new Vector2(1f, 0.5f));
-            h.tag.anchoredPosition = new Vector2(-12f, 0f);
-            h.tag.sizeDelta = new Vector2(96f, 30f);
-            HudKit.Panel(h.tag, UiTheme.SoftPink, UiTheme.Gold, out _);
-            TextMeshProUGUI t = HudKit.Text(h.tag, "Text", 18f, UiTheme.Ink, TextAlignmentOptions.Center);
+            h.badge = HudKit.Rect(rt, "Tag", new Vector2(1f, 1f), new Vector2(1f, 0.5f));
+            h.badge.anchoredPosition = new Vector2(-12f, 0f);
+            h.badge.sizeDelta = new Vector2(96f, 30f);
+            HudKit.Panel(h.badge, UiTheme.SoftPink, UiTheme.Gold, out _);
+            TextMeshProUGUI t = HudKit.Text(h.badge, "Text", 18f, UiTheme.Ink, TextAlignmentOptions.Center);
             t.text = "<b>여기!</b>";
             t.rectTransform.anchorMin = Vector2.zero;
             t.rectTransform.anchorMax = Vector2.one;
@@ -54,7 +54,7 @@ namespace CardShop.UI.Hud
             c.a = Mathf.Lerp(0.55f, 1f, w);
             frame.color = c;
             glow.color = new Color(1f, 0.82f, 0.35f, Mathf.Lerp(0.05f, 0.18f, w));
-            tag.localScale = Vector3.one * Mathf.Lerp(0.96f, 1.06f, w);
+            badge.localScale = Vector3.one * Mathf.Lerp(0.96f, 1.06f, w);
         }
     }
 }

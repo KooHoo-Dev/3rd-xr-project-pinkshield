@@ -54,7 +54,7 @@ namespace CardShop.UI
                 text += $"\n무료 팩 {ctx.Session.FreePacksLeft} · 도감 {ctx.Session.Collection.DiscoveredCount}/{ctx.Cards.Count}";
             if (flow.IsPaused)
                 text += "\n(일시정지)";
-            if (lastNotice.Length > 0)
+            if (lastNotice.Length > 0 && !PlayerPlatform.IsPc) // PC는 알림이 사장님 말풍선에 나와 판에 겹쳐 적지 않음 (12-04)
                 text += $"\n<size=70%>{lastNotice}</size>";
             label.text = text;
         }

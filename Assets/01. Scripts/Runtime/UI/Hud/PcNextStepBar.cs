@@ -49,7 +49,7 @@ namespace CardShop.UI.Hud
             {
                 nextRead = Time.unscaledTime + Refresh;
                 State = Read();
-                string want = objective != null && objective.Visible || !PcHudOptions.IsOn(PcHudOption.NextStep) ? null : PcNextStep.Resolve(State);
+                string want = null; // 12-04: 왼쪽 위 "다음 할 일" 판은 그리지 않음 (안내는 사장님 말풍선 하나로). 상태만 모아 3초 멈춤 안내에 줌
                 if (want != shown)
                 {
                     shown = want;

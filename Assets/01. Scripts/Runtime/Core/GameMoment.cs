@@ -40,5 +40,6 @@ namespace CardShop.Core
         WalletViewed,   // 손목 지갑이 보이게 손목을 돌림 (FIX C4)
         InstantSoldZero, // 노멀 낱장 즉시 판매 → 매입가 0이라 안 팔림 (DEC-041)
         DeliveryArrived, // 가구 택배 초인종 (DEC-040 U5)
+        ClockOutTried,   // 퇴근 버튼을 누름 (12-04: PC 쓰레기 경고 PcTrashNag가 들음, 퇴근 흐름은 그대로)
     }
 }

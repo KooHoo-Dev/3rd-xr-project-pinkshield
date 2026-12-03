@@ -36,7 +36,6 @@ namespace CardShop.Tutorial
         TutorialSpeaker speaker;
         string body, task;
         float shownFor, doneUntil = -1f;
-        float outOfViewFor;       // 시야 밖이 이어진 시간 (초)
         Vector3 placedFrom;       // 놓을 때의 머리 위치
         bool held;
         float resumedUntil = -1f;
@@ -122,7 +121,6 @@ namespace CardShop.Tutorial
             Pose p = CaptionPlacement.Front(head.position, head.forward);
             transform.SetPositionAndRotation(p.position, p.rotation);
             placedFrom = head.position;
-            outOfViewFor = 0f;
         }
 
         bool Defer(System.Action action)

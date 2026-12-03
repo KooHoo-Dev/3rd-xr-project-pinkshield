@@ -35,7 +35,7 @@ namespace CardShop.UI.Hud
         GameContext context;
         GameFlow flow;
         System.IDisposable moneySub;
-        int moneyNow = int.MinValue, dayShown = -1, pendingShown = -1;
+        int moneyNow = int.MinValue, dayShown = -1;
         float heightShown = -1f;
 
         /// <summary>상태 카드가 보이는가 (돈 증감 표시 PcMoneyPop이 따라 숨음)</summary>
@@ -114,23 +114,11 @@ namespace CardShop.UI.Hud
                 brand.text = $"SLIME PAY  <color=#CCC2EB>·</color>  {day}일차";
             }
 
-            bool business = flow.Current is BusinessPhase;
+            // 12-04: "치울 곳 N군데!" 배지는 그리지 않음 — 쓰레기는 조건부 사장님 경고(PcTrashNag). 카드는 돈 · 날짜만
             float extra = 0f;
-            if (business)
-            {
-                bool memoOn = PcHudOptions.IsOn(PcHudOption.CleanupMemo); // 옵션 (12-03 ②): 그리기만 끔
-                int pending = flow.Cleanup?.PendingCount ?? 0;
-                if (pending != pendingShown)
-                {
-                    pendingShown = pending;
-                    memo.text = pending > 0 ? $"치울 곳 <b>{pending}군데!</b>" : "";
-                }
-                bool memoShown = memoOn && pending > 0;
-                SetActive(memo.gameObject, memoShown);
-                SetActive(sticky.gameObject, memoShown);
-                extra = memoShown ? MemoRow : 0f;
-            }
-            SetActive(clockGroup.gameObject, business && extra > 0f);
+            SetActive(memo.gameObject, false);
+            SetActive(sticky.gameObject, false);
+            SetActive(clockGroup.gameObject, false);
             Layout(CardHeight(extra), true);
         }
 

@@ -61,7 +61,7 @@ namespace CardShop.UI.Hud
         /// <summary>메뉴에 보일 차례</summary>
         public static readonly PcHudOption[] All =
         {
-            PcHudOption.KeyDock, PcHudOption.CleanupMemo, PcHudOption.Notices,
+            PcHudOption.KeyDock, PcHudOption.Notices, // 청소 메모는 12-04에 뺌 (배지를 그리지 않음)
             PcHudOption.SelfTalk, PcHudOption.WorldHints, PcHudOption.NextStep,
         };
 
@@ -99,10 +99,10 @@ namespace CardShop.UI.Hud
             {
                 case PcHudOption.KeyDock: return "아래 키 줄";
                 case PcHudOption.CleanupMemo: return "청소 메모";
-                case PcHudOption.Notices: return "알림 (경고는 늘 보임)";
+                case PcHudOption.Notices: return "사장님 알림 (경고는 늘 나옴)";
                 case PcHudOption.SelfTalk: return "혼잣말 자막";
                 case PcHudOption.WorldHints: return "가리킨 물건 안내";
-                case PcHudOption.NextStep: return "다음 할 일 안내";
+                case PcHudOption.NextStep: return "멈추면 다음 행동 안내";
                 default: return option.ToString();
             }
         }

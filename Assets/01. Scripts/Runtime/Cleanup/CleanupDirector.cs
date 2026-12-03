@@ -63,9 +63,18 @@ namespace CardShop.Cleanup
         readonly List<Vector3> activeSpots = new List<Vector3>();
         int spawnedToday, quietStreak; // 확률 생성용: 오늘 만든 수 · 연속으로 안 생긴 손님 수 (EndDay에서 0)
 
+        /// <summary>쓰레기가 생길 때 알림 (VR 쪽지). PC는 이 알림을 띄우지 않고 조건부 사장님 경고로 (PcTrashNag, 12-04)</summary>
+        public const string TrashSpawnedNotice = "바닥에 쓰레기가 떨어졌어요. 주워서 카운터 오른쪽 쓰레기통에!";
+
         public int PendingCount
         {
             get { int n = 0; foreach (CleanupSpot s in active) if (s != null && !s.IsDone) n++; return n; }
+        }
+
+        /// <summary>안 치운 바닥 쓰레기 수 (떨어진 팩 · 얼룩 빼고, PC 쓰레기 경고용)</summary>
+        public int PendingTrash
+        {
+            get { int n = 0; foreach (CleanupSpot s in active) if (s is TrashSpot && !s.IsDone) n++; return n; }
         }
 
         void OnEnable()
@@ -237,7 +246,7 @@ namespace CardShop.Cleanup
             trash.gameObject.SetActive(true);
             trash.Init(bin);
             trash.Reuse(trash.transform.position, trash.transform.rotation); // 안 치운 상태 · 잡을 수 있게
-            context.Events.RaiseNotice("바닥에 쓰레기가 떨어졌어요. 주워서 카운터 오른쪽 쓰레기통에!");
+            context.Events.RaiseNotice(TrashSpawnedNotice);
             context.Events.RaiseHappened(GameMoment.TrashSpawned);
             return trash;
         }

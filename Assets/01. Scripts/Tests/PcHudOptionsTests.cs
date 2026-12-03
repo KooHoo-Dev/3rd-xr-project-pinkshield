@@ -30,7 +30,7 @@ namespace CardShop.Tests
         public void Default_AllOn()
         {
             foreach (PcHudOption o in PcHudOptions.All) Assert.IsTrue(PcHudOptions.IsOn(o), o.ToString());
-            Assert.AreEqual(6, PcHudOptions.All.Length, "시계 옵션은 12-03 밤에 뺌");
+            Assert.AreEqual(5, PcHudOptions.All.Length, "시계 옵션은 12-03 밤에, 청소 메모 옵션은 12-04에 뺌");
         }
 
         [Test]

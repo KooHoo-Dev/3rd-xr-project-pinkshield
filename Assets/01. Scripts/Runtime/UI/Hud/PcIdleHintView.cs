@@ -28,18 +28,18 @@ namespace CardShop.UI.Hud
         readonly PcIdleHint clock = new PcIdleHint();
         readonly List<HighlightTarget> list = new List<HighlightTarget>(1);
         PcNextStepBar bar;
-        PcObjective objective;
+        PcSubtitle subtitle;
         TargetHighlighter highlighter;
         HudBox cue;
         Canvas canvas;
         GameFlow flow;
         HighlightTarget current;
 
-        public static PcIdleHintView Create(Transform canvas, PcNextStepBar bar, PcObjective objective)
+        public static PcIdleHintView Create(Transform canvas, PcNextStepBar bar, PcSubtitle subtitle)
         {
             var v = canvas.gameObject.AddComponent<PcIdleHintView>();
             v.bar = bar;
-            v.objective = objective;
+            v.subtitle = subtitle;
             v.canvas = canvas.GetComponent<Canvas>();
             v.cue = new HudBox(canvas, "IdleCue", Vector2.zero, new Vector2(0.5f, 0f), 20f, 420f, new Vector2(16f, 10f), false);
             var go = new GameObject("PcIdleHighlighter");
@@ -51,7 +51,7 @@ namespace CardShop.UI.Hud
         void LateUpdate()
         {
             if (flow == null && GameContext.Instance != null) flow = GameContext.Instance.GetComponent<GameFlow>();
-            bool blocked = bar == null || (objective != null && objective.Visible) || (flow != null && flow.IsPaused)
+            bool blocked = bar == null || (subtitle != null && subtitle.StepActive) || (flow != null && flow.IsPaused)
                            || !PcHudOptions.IsOn(PcHudOption.NextStep);
             PcNextState s = bar != null ? bar.State : default;
             string state = $"{s.Context}|{s.Phase}|{s.CustomerAtCounter}|{s.CleanupPending}|{s.BinderCardPicked}|{s.FreePacksLeft}|{blocked}";

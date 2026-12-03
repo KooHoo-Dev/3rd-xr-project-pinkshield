@@ -5,7 +5,9 @@ namespace CardShop.UI.Hud
 {
     /// <summary>
     /// PC 화면 고정 안내의 뿌리 (PC_UI_전면개편_설계 3-1, 1단계). PC일 때만 만들어집니다 — VR은 공중 판 그대로.
-    /// 층마다 화면 캔버스 하나: L1 상태 카드(<see cref="PcStatusBar"/>) · 할 일(<see cref="PcObjective"/>) · 키 줄(<see cref="PcKeyDock"/>) · L2 자막(<see cref="PcSubtitle"/>) · L3 알림(<see cref="PcNoticeBar"/>).
+    /// 층마다 화면 캔버스 하나: L1 상태 카드(<see cref="PcStatusBar"/>) · 키 줄(<see cref="PcKeyDock"/>) · L2 사장님 말풍선 · 혼잣말(<see cref="PcSubtitle"/>).
+    /// 12-04: 안내 · 경고는 아래 사장님 말풍선 하나로 — 왼쪽 위 할 일 카드(PcObjective) · 다음 할 일(PcNextStepBar) · 위 알림 띠는 그리지 않고,
+    /// 알림은 <see cref="PcNoticeBar"/>가 말풍선 차례에 넣고, 바닥 쓰레기는 <see cref="PcTrashNag"/>가 조건부로 경고.
     /// 화면 캔버스끼리는 정렬 순서(<see cref="PcUiLayers"/>)만으로 위아래가 확실해서, 월드 판처럼 "맨 위 재질 · 500 띠"가 필요 없음.
     /// 일시정지(메뉴) 동안은 세 층을 숨기고 시간을 멈춤 → 일시정지 판 위로 아무것도 비치지 않음. 닫으면 남은 알림이 이어서 나옴.
     /// 진행 로직은 그대로: 튜토리얼은 PcTutorialCaption이, 알림은 GameEvents.Notice가, 혼잣말은 <see cref="TrySelfTalk"/>로 들어옴.
@@ -69,12 +71,13 @@ namespace CardShop.UI.Hud
             PcMoneyPop.Create(hud.transform, Status);                // 돈이 바뀌면 카드 옆에 +$12 · -$5 (12-03 ④ 시안)
             KeyDock = PcKeyDock.Create(hud.transform);               // 화면 맨 아래 "지금 쓸 수 있는 키"
             NextStep = PcNextStepBar.Create(hud.transform, Objective, KeyDock); // 할 일 카드 자리에 "다음 할 일" 한 줄 (12-03 저녁)
-            PcIdleHintView.Create(hud.transform, NextStep, Objective);         // 3초 멈추면 다음 행동 대상 외곽선 + 단서 (12-03 밤)
             Subtitle = PcSubtitle.Create(subtitle.transform);
+            PcIdleHintView.Create(hud.transform, NextStep, Subtitle);          // 3초 멈추면 다음 행동 대상 외곽선 + 단서 (12-03 밤, 튜토리얼 중에는 안 나옴)
             // 손님 말풍선: 머리 위 작은 흰 말풍선, 왼쪽 위 카드 · 할 일 판은 비켜 감 (12-03 밤)
             PcTalkLayer.Create(subtitle.transform, Status.Card, Objective.Box, NextStep.Box);
             Notices = PcNoticeBar.Create(notice.transform);
             Notices.Subtitle = Subtitle;
+            PcTrashNag.Create(notice.transform, Subtitle);           // 바닥 쓰레기: 계산 · 20초 방치 · 퇴근 때만 사장님 경고 (12-04)
             PackResult = PcPackResultView.Create(transform);         // 화면 가운데 개봉 결과판 (12-03 UI 개편, 자기 캔버스 L4)
         }
 

@@ -55,7 +55,17 @@ namespace CardShop.Interaction.Pc
             c.hand = hand;
             c.canvas = canvas;
             var center = new Vector2(0.5f, 0.5f);
-            c.prompt = new HudBox(go.transform, "Prompt", center, new Vector2(0.5f, 1f), 22f, 560f, new Vector2(16f, 12f), true); // 이름 칩 + 설명 + 키 (PcHoverInfo)
+            // 이름 칩 + 설명 + 키 (PcHoverInfo). 커서 캔버스(맨 위)가 아니라 자기 층(HoverLabel)에 — 모달 판보다 늘 아래 (12-04)
+            var labelLayer = new GameObject("HoverLabelLayer", typeof(RectTransform));
+            labelLayer.transform.SetParent(go.transform, false);
+            var lr = (RectTransform)labelLayer.transform;
+            lr.anchorMin = Vector2.zero;
+            lr.anchorMax = Vector2.one;
+            lr.offsetMin = lr.offsetMax = Vector2.zero;
+            var labelCanvas = labelLayer.AddComponent<Canvas>();
+            labelCanvas.overrideSorting = true;
+            labelCanvas.sortingOrder = UI.Hud.PcUiLayers.HoverLabel;
+            c.prompt = new HudBox(labelLayer.transform, "Prompt", center, new Vector2(0.5f, 1f), 22f, 560f, new Vector2(16f, 12f), true);
             c.idleSprite = LoadSprite("Slime_Idle");
             c.hoverSprite = LoadSprite("Slime_Hover");
             c.holdSprite = LoadSprite("Slime_Hold");
@@ -116,7 +126,10 @@ namespace CardShop.Interaction.Pc
         void UpdatePrompt()
         {
             // 호버 카드: 분홍 이름 칩 + 짧은 설명 + 금색 키 뱃지 (옛 흰 글씨 이름표 대신, 12-03 저녁). 옵션 "가리킨 물건 안내"로 끔
-            PcHoverCard card = PcHudOptions.IsOn(PcHudOption.WorldHints) ? PcHoverInfo.Read(hand) : default;
+            // 모달이 열려 있으면 뒤쪽 물건 호버를 읽지 않고, 떠 있던 이름표도 바로 숨김 (12-04, PcModalRule)
+            PcHud hud = PcHud.Instance;
+            bool modal = hud != null && hud.KeyDock != null && PcModalRule.BlocksWorldHover(hud.KeyDock.Context);
+            PcHoverCard card = !modal && PcHudOptions.IsOn(PcHudOption.WorldHints) ? PcHoverInfo.Read(hand) : default;
             string want = card.Empty ? null : card.Title + "|" + card.Body;
             if (want != promptShown)
             {

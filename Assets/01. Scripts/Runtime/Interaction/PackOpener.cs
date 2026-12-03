@@ -74,6 +74,7 @@ namespace CardShop.Interaction
         /// </summary>
         public void TryClockOut()
         {
+            if (GameContext.Instance != null) GameContext.Instance.Events.RaiseHappened(GameMoment.ClockOutTried); // PC 쓰레기 경고 (PcTrashNag)
             if (revealer.IsBusy)
             {
                 Deny("카드를 다 확인한 뒤에 퇴근할 수 있어요.", revealer.AnchorPosition + Vector3.up * 0.1f, null);

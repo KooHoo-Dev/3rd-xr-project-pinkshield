@@ -152,8 +152,9 @@ namespace CardShop.UI
 
         void UpdateMemo(bool cleaningUp, int pending)
         {
-            memoText.gameObject.SetActive(cleaningUp);
-            if (!cleaningUp) return;
+            bool show = cleaningUp && !PlayerPlatform.IsPc; // PC는 쓰레기를 상시 메모 대신 조건부 사장님 경고로 (12-04, PcTrashNag)
+            memoText.gameObject.SetActive(show);
+            if (!show) return;
             string note = $"치울 곳\n<b>{pending}군데!</b>";
             if (note == shownMemo) return;
             shownMemo = note;
