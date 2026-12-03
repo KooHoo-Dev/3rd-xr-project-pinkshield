@@ -98,6 +98,13 @@ namespace CardShop.UI.Hud
 
         public void Hide() => Root.gameObject.SetActive(false);
 
+        /// <summary>판 바탕 · 글자 색을 바꿈 (PC 말풍선 = 흰 바탕 · 잉크 글자, <see cref="PcTalkStyle"/>)</summary>
+        public void Paint(Color fillColor, Color textColor)
+        {
+            fill.color = fillColor;
+            body.color = textColor;
+        }
+
         /// <summary>다시 톡 (놓쳤을 때 눈길 끌기)</summary>
         public void Nudge() => shownAt = Time.unscaledTime;
 

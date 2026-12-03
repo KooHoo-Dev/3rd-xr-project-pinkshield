@@ -14,6 +14,8 @@ namespace CardShop.Tutorial
     /// 단서가 "좋은 팩"이라는 사실은 직접 말하지 않습니다(확률 노출 금지). 뒤집힘 단서는 숨김 유지(9장 Q4)라 반응하지 않습니다.
     /// 안내가 아니라 발견 보상이라 튜토리얼을 꺼도 나옵니다. 씬이 열리면 스스로 생깁니다.
     /// PC (12-03 저녁): 시점 고정 대신 접힌 모서리에 포인터를 2초 올려 두기(<see cref="PcFoldHover"/>, 벗어나면 처음부터, 누르는 중엔 멈춤).
+    /// PC (12-03 밤 고침): 판정은 손에 든 팩의 접힌 조각을 화면에 투영해 봄(물리 레이가 다른 콜라이더에 막혀 안 셌음).
+    /// 대사는 월드 말풍선(눈앞 1.1m, 화면 절반을 덮는 팩 뒤) 대신 PC 자막 쪽 흰 말풍선(<see cref="UI.Hud.PcHud.TryAside"/>)으로.
     /// </summary>
     public sealed class FoldDiscoveryLine : MonoBehaviour
     {
@@ -78,7 +80,7 @@ namespace CardShop.Tutorial
             if (PlayerPlatform.IsPc)
             {
                 LookingAtFoldedPack(Camera.main.transform, out holding); // 들고 있나만 (귀띔용)
-                pcHover.Sample(out bool overFold, out bool pressing);
+                pcHover.Sample(grabs.Held, out bool overFold, out bool pressing);
                 pcHover.Tick(overFold, pressing, Time.unscaledDeltaTime);
                 looked = pcHover.Elapsed;
                 need = Interaction.Pc.PcFoldHover.Seconds;
@@ -90,13 +92,19 @@ namespace CardShop.Tutorial
             if (!nudged && held >= nudgeSeconds && looked < need)
             {
                 nudged = true;
-                bubble.Show(TutorialSpeaker.Boss, nudgeLine, null);
-                hideAt = Time.unscaledTime + showSeconds;
+                Say(nudgeLine);
             }
             if (looked < need) return;
 
             sharedThisGame = true;
-            bubble.Show(TutorialSpeaker.Boss, line, null);
+            Say(line);
+        }
+
+        // PC는 화면 말풍선(사장님 이름표), VR은 공중 말풍선
+        void Say(string message)
+        {
+            if (UI.Hud.PcHud.TryAside(true, message, showSeconds)) return;
+            bubble.Show(TutorialSpeaker.Boss, message, null);
             hideAt = Time.unscaledTime + showSeconds;
         }
 

@@ -15,6 +15,8 @@ namespace CardShop.Customers
     ///   글자 길이에 맞춰 크기가 바뀌어도 모양이 깨지지 않습니다(이미지 에셋 불필요).
     /// UI 개편 C안(3번 판): 왼쪽 위에 분홍 "손님" 이름표(NameTag), 대사는 한 글자씩(TypewriterText).
     /// 사라질 때는 투명해지지 않고 작아지며 사라집니다 (11-19 피드백: 겹친 원들이 반투명해지면 서로 비쳐 동그라미 자국이 보였음).
+    /// PC (12-03 밤): 이 구름 대신 화면의 작은 흰 말풍선(<see cref="CardShop.UI.Hud.PcTalkLayer"/>)을 머리 바로 위에 — 혼잣말과 같은 모양,
+    /// 왼쪽 위 SLIME PAY 카드 · 위쪽 띠를 피해 놓음. 대사 · 시간 · 일시정지 규칙은 여기 그대로.
     /// </summary>
     public sealed class SpeechBubble : MonoBehaviour
     {
@@ -137,6 +139,11 @@ namespace CardShop.Customers
             text.maxVisibleCharacters = 99999; // 구름 크기는 다 쓴 글자 기준
             duration = Mathf.Max(0.5f, seconds);
             left = duration;
+            if (CardShop.Core.PlayerPlatform.IsPc && CardShop.UI.Hud.PcTalkLayer.TrySay(this, Anchor, message, duration, IsPaused))
+            {
+                gameObject.SetActive(false); // 월드 구름은 끔 (PC 화면 말풍선이 시간을 셈)
+                return;
+            }
             gameObject.SetActive(true);
             Layout();
             typing.Restart();
@@ -148,7 +155,16 @@ namespace CardShop.Customers
         public void Hide()
         {
             left = 0f;
+            CardShop.UI.Hud.PcTalkLayer.Hide(this);
             gameObject.SetActive(false);
+        }
+
+        // PC 화면 말풍선의 꼬리 끝: 머리 위 (손님이 꺼지면 null → 말풍선도 숨김)
+        Vector3? Anchor()
+        {
+            if (this == null || body == null || !body.gameObject.activeInHierarchy) return null;
+            Vector3 top = head != null ? head.position : body.position + Vector3.up * 1.6f;
+            return top + Vector3.up * HeadClearance;
         }
 
         // 글자 크기에 맞춰 구름을 배치. 원점 = 꼬리 끝(머리 바로 위), 위로 꼬리 → 몸통

@@ -27,6 +27,12 @@ namespace CardShop.UI.Hud
         string shown;
         float nextRead;
 
+        /// <summary>판 자리 (PC 말풍선이 피해 감) · 마지막으로 모은 상태 · 지금 보이는 글 (3초 멈춤 안내 PcIdleHintView가 읽음)</summary>
+        public RectTransform Box => box.Root;
+        public bool Visible => box.Visible;
+        public PcNextState State { get; private set; }
+        public string Shown => shown;
+
         public static PcNextStepBar Create(Transform canvas, PcObjective objective, PcKeyDock dock)
         {
             var b = canvas.gameObject.AddComponent<PcNextStepBar>();
@@ -42,7 +48,8 @@ namespace CardShop.UI.Hud
             if (Time.unscaledTime >= nextRead)
             {
                 nextRead = Time.unscaledTime + Refresh;
-                string want = objective != null && objective.Visible || !PcHudOptions.IsOn(PcHudOption.NextStep) ? null : PcNextStep.Resolve(Read());
+                State = Read();
+                string want = objective != null && objective.Visible || !PcHudOptions.IsOn(PcHudOption.NextStep) ? null : PcNextStep.Resolve(State);
                 if (want != shown)
                 {
                     shown = want;

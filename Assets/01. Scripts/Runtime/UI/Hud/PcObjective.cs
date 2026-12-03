@@ -32,6 +32,8 @@ namespace CardShop.UI.Hud
         }
 
         public bool Visible => box.Visible;
+        /// <summary>판 자리 (PC 말풍선이 피해 감, PcTalkLayer)</summary>
+        public RectTransform Box => box.Root;
 
         /// <summary>지금 위에서의 자리 (상태 카드 아래). "다음 할 일"(PcNextStepBar)이 같은 자리를 씀</summary>
         public float Top => box.Root.anchoredPosition.y;
