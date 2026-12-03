@@ -14,7 +14,7 @@ namespace CardShop.EditorTools
     /// </summary>
     internal static class PhaseBoardBuilder
     {
-        public const string GameName = "슬라임 카드샵";
+        public const string GameName = TitleBoard.GameTitle;
         public const string Credit = "제작: PinkshieldStudio";
 
         static Color Gold => UiTheme.Gold;
@@ -41,9 +41,9 @@ namespace CardShop.EditorTools
             // 플레이어(인도)가 −Z를 보므로 판 앞면도 −Z 쪽에서 읽히게 180도
             GameObject canvas = Canvas(root, "TitleBoard", new Vector2(900f, 620f), ShopLayout.TitleBoardPos, Quaternion.Euler(0f, 180f, 0f));
             Transform c = canvas.transform.Find("Content");
-            TMP_Text heading = WorldUi.AddText(c, "Heading", GameName, new Vector2(0.04f, 0.68f), new Vector2(0.96f, 0.94f), 76f, Gold, font);
+            TMP_Text heading = WorldUi.AddText(c, "Heading", TitleBoard.HeadingText, new Vector2(0.04f, 0.68f), new Vector2(0.96f, 0.94f), 76f, Gold, font);
             heading.fontStyle = FontStyles.Bold;
-            TMP_Text body = WorldUi.AddText(c, "Sub", "7일 동안 카드샵을 지키고, 퇴근 후엔 카드팩을 뜯자!", new Vector2(0.04f, 0.58f), new Vector2(0.96f, 0.68f), 30f, UiTheme.Text, font);
+            TMP_Text body = WorldUi.AddText(c, "Sub", TitleBoard.Tagline, new Vector2(0.04f, 0.58f), new Vector2(0.96f, 0.68f), 28f, UiTheme.SubText, font);
             WorldUi.AddText(c, "Credit", Credit, new Vector2(0.04f, 0.03f), new Vector2(0.96f, 0.11f), 24f, UiTheme.SubText, font);
 
             // 버튼 높이 74mm(0.12) · 간격 37mm(0.06)
@@ -52,7 +52,7 @@ namespace CardShop.EditorTools
             Button recalibrate = WorldUi.AddButton(c, "눈높이 맞추기", new Vector2(0.25f, 0.20f), new Vector2(0.75f, 0.32f), font);
 
             var board = canvas.AddComponent<TitleBoard>();
-            canvas.AddComponent<TitleIntro>(); // 간판 점등 → 판 떠오름 (CanvasGroup은 RequireComponent로 붙음)
+            canvas.AddComponent<TitleIntro>(); // 판 떠오름(메뉴 먼저) → 간판 네온 점등 (CanvasGroup은 RequireComponent로 붙음)
             var so = Wire(board, canvas, heading, body, start);
             so.FindProperty("recalibrateButton").objectReferenceValue = recalibrate;
             so.ApplyModifiedPropertiesWithoutUndo();

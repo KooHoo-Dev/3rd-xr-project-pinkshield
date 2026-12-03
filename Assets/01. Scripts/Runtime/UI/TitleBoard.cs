@@ -17,6 +17,17 @@ namespace CardShop.UI
         /// <summary>시작 버튼 글자: 알바생 시점의 말 (예전 "영업 시작")</summary>
         public const string StartLabel = "출근하기";
 
+        /// <summary>메인 타이틀 (12-03: VR 표기 없음, PC · VR 공통)</summary>
+        public const string GameTitle = "슬라임 카드샵";
+        /// <summary>제목 바로 아래 작은 부제</summary>
+        public const string SubTitle = "시뮬레이터";
+        /// <summary>한 줄 소개 (예전 "7일 동안 카드샵을 지키고, 퇴근 후엔 카드팩을 뜯자!")</summary>
+        public const string Tagline = "7일간의 알바, 퇴근 후엔 한 팩";
+
+        /// <summary>제목 칸 글자: 큰 금색 제목 + 작은 연분홍 부제 (자간을 벌려 위계 차이)</summary>
+        public static string HeadingText =>
+            GameTitle + "\n<size=38%><color=#F3A7C9><cspace=0.5em>" + SubTitle + "</cspace></color></size>";
+
         protected override GamePhaseId Phase => GamePhaseId.Title;
 
         /// <summary>버튼 모양을 복제할 원본 (튜토리얼 켬/끔 버튼)</summary>
@@ -27,6 +38,7 @@ namespace CardShop.UI
         {
             // 가게 앞 칠판 입간판 (UI_개편_설계 C안 2번 판). 버튼을 복제하는 아래 컴포넌트보다 먼저 칠해야 복제본도 같은 모양
             if (content != null) UiSkin.ApplyPanel(content.transform, UiSurface.Chalkboard);
+            ApplyTitleText(); // 씬에 남은 옛 글자("슬라임 카드샵 VR")를 실행 중에 바꿈 — 씬 파일은 그대로
             if (AdvanceButton != null)
             {
                 UiSkin.StyleButton(AdvanceButton, UiButtonKind.Primary);
@@ -50,6 +62,23 @@ namespace CardShop.UI
         }
 
         protected override void Redraw() { } // 고정 글자
+
+        void ApplyTitleText()
+        {
+            if (heading != null)
+            {
+                heading.richText = true;
+                heading.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+                heading.lineSpacing = -18f; // 제목과 부제를 붙여 한 덩어리로
+                heading.text = HeadingText;
+            }
+            if (body != null)
+            {
+                body.text = Tagline;
+                body.color = UiTheme.SubText;
+                body.fontSize = Mathf.Min(body.fontSize, 28f);
+            }
+        }
 
         void OnRecalibrate()
         {
