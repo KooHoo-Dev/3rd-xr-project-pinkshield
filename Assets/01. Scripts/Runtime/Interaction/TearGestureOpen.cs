@@ -54,8 +54,8 @@ namespace CardShop.Interaction
         [Header("PC (마우스 · 키보드)")]
         [Tooltip("팩 가운데를 화면 가운데보다 세로로 이만큼(화면 높이 비율) 위에 둠. 0.06 = 정면에서 살짝 위 (BUG-026: 0.2는 화면 위쪽이라 어색했음)")]
         [SerializeField, Range(0f, 0.4f)] float pcScreenRaise = ScreenPose.PcRaise;
-        [Tooltip("Space를 이만큼 꾹 누르면 끝까지 잘림 (초)")]
-        [SerializeField] float pcCutSeconds = 0.8f;
+        [Tooltip("Space를 이만큼 꾹 누르면 끝까지 잘림 (초). 12-03: 0.8 → 0.5 (느릿한 느낌 줄이기)")]
+        [SerializeField] float pcCutSeconds = PcPackTear.DefaultCutSeconds;
         [Tooltip("중간에 떼면 이 시간에 걸쳐 되감김 (초)")]
         [SerializeField] float pcRewindSeconds = 0.25f;
 

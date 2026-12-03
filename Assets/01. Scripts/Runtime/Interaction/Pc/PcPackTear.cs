@@ -10,10 +10,15 @@ namespace CardShop.Interaction.Pc
     /// </summary>
     public sealed class PcPackTear
     {
-        public float CutSeconds = 0.8f;
+        /// <summary>12-03: 0.8 → 0.5초 (느릿하게 열리는 느낌 줄이기)</summary>
+        public const float DefaultCutSeconds = 0.5f;
+        /// <summary>12-03: 360 → 240px (끌기도 Space와 같은 비율로 빠르게)</summary>
+        public const float DefaultDragPixels = 240f;
+
+        public float CutSeconds = DefaultCutSeconds;
         public float RewindSeconds = 0.25f;
         /// <summary>끌어서 다 자르는 거리 (px)</summary>
-        public float DragPixels = 360f;
+        public float DragPixels = DefaultDragPixels;
 
         float space, drag, dragStartX;
         bool dragging;
