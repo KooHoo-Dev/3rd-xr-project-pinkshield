@@ -132,7 +132,8 @@ namespace CardShop.Interaction.Pc
             bool tool = keys.eKey.isPressed; // 스캐너를 든 동안은 왼쪽 클릭 = 스캔 (물건 담기 아님)
             bool ready = counter != null && counter.ReadyToPay;
             payLabel.SetActive(ready);
-            if (ready && keys.spaceKey.wasPressedThisFrame) counter.TryPay(); // 스캐너를 든 채여도 결제됨
+            // Space = 결제 시도. 덜 찍었거나 덜 담았으면 TryPay가 안내를 띄움 (스캐너를 든 채여도 됨)
+            if (keys.spaceKey.wasPressedThisFrame && counter != null) counter.TryPay();
 
             HandleItems(mouse, tool);
         }

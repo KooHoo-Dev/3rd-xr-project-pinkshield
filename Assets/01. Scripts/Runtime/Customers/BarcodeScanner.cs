@@ -72,8 +72,16 @@ namespace CardShop.Customers
         void OnReleased(SelectExitEventArgs _)
         {
             if (laser != null) laser.enabled = false;
+            if (ReturnSeconds(PlayerPlatform.IsPc, returnSeconds) <= 0f) // PC: 놓는 순간 거치대로 (BUG-047)
+            {
+                transform.SetPositionAndRotation(homePos, homeRot);
+                return;
+            }
             returnRoutine = StartCoroutine(ReturnHome());
         }
+
+        /// <summary>놓은 뒤 제자리까지 걸리는 시간. PC는 날아가는 연출 없이 바로 (0), VR은 설정값</summary>
+        public static float ReturnSeconds(bool isPc, float configured) => isPc ? 0f : configured;
 
         IEnumerator ReturnHome()
         {
