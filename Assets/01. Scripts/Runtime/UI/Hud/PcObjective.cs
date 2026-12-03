@@ -3,14 +3,16 @@ using UnityEngine;
 namespace CardShop.UI.Hud
 {
     /// <summary>
-    /// PC 할 일 카드 (L1, 화면 왼쪽 위 — PC 게임 퀘스트 표시 자리). PC_UI_전면개편_설계 3-5.
+    /// PC 할 일 카드 (L1, 화면 왼쪽 위 상태 카드 아래 — PC 게임 퀘스트 표시 자리). PC_UI_전면개편_설계 3-5.
     /// 튜토리얼 할 일 한 줄을 대사가 사라져도 마칠 때까지 남겨 둠. 마치면 초록 ✓, 튜토리얼 정지 중이면 "[시간 멈춤]" 줄.
     /// </summary>
     public sealed class PcObjective : MonoBehaviour
     {
         const float FontSize = 26f;
         const float MaxWidth = 560f;
-        static readonly Vector2 Margin = new Vector2(32f, -44f); // 왼쪽 위에서 (이름표 칩이 위로 걸치는 만큼 더 내림)
+        /// <summary>상태 카드가 없을 때 위에서 (이름표 칩이 위로 걸치는 만큼 더 내림)</summary>
+        public const float DefaultTop = -44f;
+        const float Left = 32f;
         static readonly Vector2 Padding = new Vector2(24f, 20f);
         const string TaskColor = "#FFD98A";   // 금빛 (조작 칠판 키 칩과 같은 계열)
         const string DoneColor = "#7FCFA8";   // UiTheme.SoftGreen
@@ -25,11 +27,14 @@ namespace CardShop.UI.Hud
             var o = canvas.gameObject.AddComponent<PcObjective>();
             var topLeft = new Vector2(0f, 1f);
             o.box = new HudBox(canvas, "Objective", topLeft, topLeft, FontSize, MaxWidth, Padding, true);
-            o.box.Root.anchoredPosition = Margin;
+            o.box.Root.anchoredPosition = new Vector2(Left, DefaultTop);
             return o;
         }
 
         public bool Visible => box.Visible;
+
+        /// <summary>위에서 얼마나 내려 둘지 (12-03 UI 개편: 왼쪽 위 상태 카드 PcStatusBar 바로 아래로)</summary>
+        public void SetTop(float y) => box.Root.anchoredPosition = new Vector2(Left, y);
 
         public void Show(string taskLine)
         {

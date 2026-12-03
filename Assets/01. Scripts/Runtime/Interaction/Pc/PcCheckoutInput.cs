@@ -214,7 +214,7 @@ namespace CardShop.Interaction.Pc
             return max.x > min.x && PcCheckoutRules.InExpandedRect(at, min, max);
         }
 
-        // 아래 가운데 안내: 평소 키 안내 한 줄 + 결제할 수 있을 때 큰 [Space] 결제 완료
+        // 아래 가운데 안내: 결제할 수 있을 때 큰 [Space] 결제 완료
         void BuildUi()
         {
             var go = new GameObject("PcCheckoutHint");
@@ -227,8 +227,7 @@ namespace CardShop.Interaction.Pc
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 1f;
 
-            Text(go.transform, "Keys", 28f, 40f, 60f, 1500f,
-                $"{PcAim.Key("E")} 누르면 스캐너(떼면 제자리) · {PcAim.Key("좌클릭")} 스캔 · 찍은 물건 {PcAim.Key("좌클릭")} 또는 봉투로 끌기");
+            // 평소 키 안내 한 줄은 화면 아래 키 줄(PcKeyDock · PcKeyGuide.Checkout)로 옮김 (12-03 UI 개편 1단계)
             payLabel = Text(go.transform, "Pay", 44f, 130f, 96f, 760f, $"{PcAim.Key("Space")} 결제 완료");
             payLabel.SetActive(false);
             canvas.enabled = false;

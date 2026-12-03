@@ -1,0 +1,121 @@
+using System.Linq;
+using CardShop.Core;
+using CardShop.Interaction.Pc;
+using CardShop.Tutorial;
+using NUnit.Framework;
+
+namespace CardShop.Tests
+{
+    /// <summary>12-03 UI 개편 1단계: 화면 아래 키 줄 — 자리 고르기 순서와 실제 조작 기준 문구</summary>
+    public class PcKeyGuideTests
+    {
+        static PcKeyContext R(bool paused = false, bool focus = false, bool station = false, bool scanner = false,
+            bool rack = false, bool binder = false, bool reveal = false, bool holding = false) =>
+            PcKeyGuide.Resolve(paused, focus, station, scanner, rack, binder, reveal, holding);
+
+        static string Keys(PcKeyContext c) => string.Join("|", PcKeyGuide.For(c).Select(h => h.Key + " " + h.Label));
+
+        [Test]
+        public void Resolve_PausedHidesEverything()
+        {
+            Assert.AreEqual(PcKeyContext.Hidden, R(paused: true, focus: true, station: true, scanner: true, holding: true));
+            Assert.AreEqual(0, PcKeyGuide.For(PcKeyContext.Hidden).Count);
+            Assert.AreEqual("", PcKeyGuide.Line(PcKeyContext.Hidden));
+        }
+
+        [Test]
+        public void Resolve_StationKindsFromFlags()
+        {
+            Assert.AreEqual(PcKeyContext.Checkout, R(focus: true, station: true, scanner: true, holding: true));
+            Assert.AreEqual(PcKeyContext.Rack, R(focus: true, station: true, rack: true));
+            Assert.AreEqual(PcKeyContext.PackTear, R(focus: true, station: true, holding: true));
+            Assert.AreEqual(PcKeyContext.Reveal, R(focus: true, station: true, reveal: true));
+        }
+
+        [Test]
+        public void Resolve_ScreensThenRevealThenHoldingThenWalk()
+        {
+            Assert.AreEqual(PcKeyContext.Binder, R(focus: true, binder: true));
+            Assert.AreEqual(PcKeyContext.Monitor, R(focus: true));
+            Assert.AreEqual(PcKeyContext.Reveal, R(reveal: true, holding: true));
+            Assert.AreEqual(PcKeyContext.Holding, R(holding: true));
+            Assert.AreEqual(PcKeyContext.Walk, R());
+        }
+
+        [Test]
+        public void Checkout_EHoldsScanner_SpacePays()
+        {
+            string s = Keys(PcKeyContext.Checkout);
+            StringAssert.Contains("E 꾹 스캐너", s);
+            StringAssert.Contains("Space 결제", s);
+            StringAssert.DoesNotContain("계산 완료", s, "옛 시안 'E = 계산 완료' 아님");
+        }
+
+        [Test]
+        public void PackTear_SpaceHoldOrDrag_NoPlainClick()
+        {
+            string s = Keys(PcKeyContext.PackTear);
+            StringAssert.Contains("Space 꾹 뜯기", s);
+            StringAssert.Contains("드래그", s);
+            Assert.IsFalse(PcKeyGuide.For(PcKeyContext.PackTear).Any(h => h.Key == "좌클릭"), "그냥 클릭은 뜯지 않음 (넘기기용)");
+            StringAssert.Contains("한 장 넘기기", Keys(PcKeyContext.Reveal));
+        }
+
+        [Test]
+        public void Binder_PagesWithAdAndArrows()
+        {
+            StringAssert.Contains("A/D · ←→ 쪽 넘기기", Keys(PcKeyContext.Binder));
+        }
+
+        [Test]
+        public void NoOldShortcuts_FEntryTabBinderCComputer()
+        {
+            foreach (PcKeyContext c in System.Enum.GetValues(typeof(PcKeyContext)))
+                foreach (PcKeyHint h in PcKeyGuide.For(c))
+                {
+                    Assert.AreNotEqual("F", h.Key, $"{c}: F는 작업 자리 진입 키가 아님");
+                    Assert.AreNotEqual("C", h.Key, $"{c}: C 컴퓨터 단축키 없음");
+                    if (h.Key.StartsWith("Tab")) Assert.AreEqual("지갑", h.Label, $"{c}: Tab은 지갑 (바인더 아님)");
+                }
+        }
+
+        [Test]
+        public void Line_UsesKeyChips()
+        {
+            string line = PcKeyGuide.Line(PcKeyContext.Rack);
+            StringAssert.Contains(PcAim.Key("좌클릭") + " 빈 칸에 꽂기", line);
+            StringAssert.Contains(PcAim.Key("Esc") + " 나가기", line);
+        }
+
+        // ---------------------------------------------------------------- 구버전 문구 정정 (12-03 UI 개편 1단계)
+        static TutorialStep Pc(string key) => TutorialPcText.ToPc(TutorialDefaults.Steps()).Find(s => s.key == key);
+
+        [Test]
+        public void Tutorial_Checkout_EnterByClick_EScanner_SpacePay()
+        {
+            StringAssert.Contains("계산대를 왼쪽 클릭", Pc("pay-grab").line + Pc("pay-grab").idleHint);
+            StringAssert.Contains("E", Pc("pay-grab").idleHint);
+            StringAssert.Contains("E를 누른 채", Pc("pay-scan").idleHint);
+            StringAssert.DoesNotContain("F", Pc("pay-scan").idleHint, "F는 안내하지 않음");
+            StringAssert.Contains("Space", Pc("pay-pay").line);
+            StringAssert.DoesNotContain("결제 버튼", Pc("pay-pay").line + Pc("pay-pay").idleHint);
+        }
+
+        [Test]
+        public void Tutorial_Tear_SpaceHoldOrDrag()
+        {
+            TutorialStep tear = Pc("intro-tear");
+            StringAssert.Contains("Space", tear.line);
+            StringAssert.Contains("오른쪽으로 끌", tear.line);
+            StringAssert.Contains("오른쪽으로 끌기", tear.idleHint);
+        }
+
+        [Test]
+        public void Wording_ScannerLabel_PosPay_OnPc()
+        {
+            Assert.AreEqual("스캐너\n(E 꾹)", PcWording.Convert("스캐너\n(잡고 트리거)"));
+            Assert.AreEqual("Space로 결제하세요", PcWording.Convert("결제 버튼을 눌러 주세요"));
+            Assert.AreEqual("Space 꾹, 또는 왼쪽 클릭한 채 오른쪽으로 쭉!", PcWording.Convert("오른손 검지 트리거를 누른 채 흰 선을 따라 옆으로!"));
+        }
+    }
+}

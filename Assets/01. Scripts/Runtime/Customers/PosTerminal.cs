@@ -33,7 +33,7 @@ namespace CardShop.Customers
                 if (line.Scanned) sb.Append(line.Name).Append("<pos=72%>").Append(MoneyText.Format(line.Price)).Append('\n');
 
             sb.Append("<size=120%><b>합계<pos=72%>").Append(MoneyText.Format(basket.ScannedTotal)).Append("</b></size>\n");
-            if (basket.AllBagged) sb.Append("<color=#7CFC9A>결제 버튼을 눌러 주세요</color>");
+            if (basket.AllBagged) sb.Append("<color=#7CFC9A>").Append(CardShop.Core.PcWording.Apply("결제 버튼을 눌러 주세요")).Append("</color>"); // PC: Space로 결제
             else if (basket.AllScanned) sb.Append("<color=#FFD24D>봉투에 담기 ").Append(basket.BaggedCount).Append(" / ").Append(basket.Count).Append("</color>");
             else sb.Append("<color=#FFD24D>바코드 ").Append(basket.ScannedCount).Append(" / ").Append(basket.Count).Append("</color>");
             screen.text = sb.ToString();

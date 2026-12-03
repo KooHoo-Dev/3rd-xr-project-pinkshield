@@ -57,6 +57,8 @@ namespace CardShop.Interaction.Pc
         PcStation station;
         /// <summary>지금 있는 작업 자리 (모니터 · 바인더 화면 보기나 밖이면 null)</summary>
         public PcStation Station => active ? station : null;
+        /// <summary>바인더 화면을 보는 중 (모니터 · 작업 자리면 false). 화면 아래 키 줄이 읽음</summary>
+        public bool ViewingBinder => active && station == null && binder != null;
         bool stationWatch;
         BinderView binder;                    // 지금 보는 바인더 (모니터면 null) — 쪽 넘기기 대상
         TextMeshProUGUI hintText;

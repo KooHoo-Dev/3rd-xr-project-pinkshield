@@ -1,0 +1,163 @@
+using CardShop.Core;
+using CardShop.Core.Phases;
+using CardShop.Interaction.Pc;
+using CardShop.Logic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace CardShop.UI.Hud
+{
+    /// <summary>
+    /// PC 화면 왼쪽 위 상태 카드 (L1, 12-03 UI 개편 1단계 — 시안 HUD의 SLIME PAY 카드 + 영업 시계).
+    /// - 돈 · 며칠째: 늘 보임 (타이틀 · 모니터/바인더 화면 보기 빼고). 돈은 MoneyChanged를 구독해 받음. Tab 꾹 = 전체 지갑(WristWallet)은 그대로
+    /// - 영업 중에만: 시계 · 마감 막대 (월드 시계판 ShopTimerBoard와 같은 값, <see cref="ShopClockFace"/>) · "치울 곳 N군데"
+    /// 카드 높이가 바뀌면 할 일 카드(<see cref="PcObjective"/>)를 바로 아래로 옮김.
+    /// 위 가운데 알림 줄(PcNoticeBar, 최대 900px)과 겹치지 않게 폭 340px 안에 둡니다.
+    /// </summary>
+    public sealed class PcStatusBar : MonoBehaviour
+    {
+        const float Width = 340f;
+        const float Left = 32f, Top = -24f;
+        const float Pad = 16f;
+        const float MoneyRow = 52f, ClockRow = 46f, BarRow = 14f, MemoRow = 32f;
+        const float GapBelow = 26f;   // 할 일 카드까지 (이름표 칩이 위로 걸치는 만큼)
+        const string WarnColor = "#FF8A94";
+
+        RectTransform root, clockGroup, barFill;
+        TextMeshProUGUI brand, money, clock, caption, memo;
+        Image barImage;
+        PcObjective objective;
+        GameContext context;
+        GameFlow flow;
+        System.IDisposable moneySub;
+        int moneyNow = int.MinValue, dayShown = -1, pendingShown = -1;
+        string clockShown, captionShown;
+        float heightShown = -1f;
+
+        public static PcStatusBar Create(Transform canvas, PcObjective objective)
+        {
+            var s = canvas.gameObject.AddComponent<PcStatusBar>();
+            s.objective = objective;
+            s.Build(canvas);
+            return s;
+        }
+
+        void Build(Transform canvas)
+        {
+            var topLeft = new Vector2(0f, 1f);
+            root = HudKit.Rect(canvas, "StatusCard", topLeft, topLeft);
+            root.anchoredPosition = new Vector2(Left, Top);
+            HudKit.Panel(root, UiTheme.CardBack, UiTheme.SoftGold, out _);
+
+            brand = Label(root, "Brand", 20f, UiTheme.SoftGold, TextAlignmentOptions.MidlineLeft, -Pad, MoneyRow);
+            money = Label(root, "Money", 38f, UiTheme.SoftText, TextAlignmentOptions.MidlineRight, -Pad, MoneyRow);
+
+            clockGroup = HudKit.Rect(root, "Clock", topLeft, topLeft);
+            clockGroup.anchoredPosition = new Vector2(0f, -Pad - MoneyRow);
+            clockGroup.sizeDelta = new Vector2(Width, ClockRow + BarRow + MemoRow);
+            clock = Label(clockGroup, "Time", 34f, UiTheme.Gold, TextAlignmentOptions.MidlineLeft, 0f, ClockRow);
+            caption = Label(clockGroup, "Caption", 20f, UiTheme.SoftSub, TextAlignmentOptions.MidlineRight, 0f, ClockRow);
+
+            RectTransform track = HudKit.Rect(clockGroup, "BarTrack", topLeft, topLeft);
+            track.anchoredPosition = new Vector2(Pad, -ClockRow);
+            track.sizeDelta = new Vector2(Width - Pad * 2f, 8f);
+            Image t = track.gameObject.AddComponent<Image>();
+            t.color = UiTheme.Ink;
+            t.raycastTarget = false;
+            barFill = HudKit.Fill(track, "BarFill");
+            barImage = barFill.gameObject.AddComponent<Image>();
+            barImage.color = UiTheme.Accent;
+            barImage.raycastTarget = false;
+
+            memo = Label(clockGroup, "Memo", 22f, UiTheme.SoftPink, TextAlignmentOptions.MidlineLeft, -(ClockRow + BarRow), MemoRow);
+        }
+
+        // 카드 폭 꽉 찬 한 줄 칸 (y = 부모 위에서, 아래로 음수)
+        static TextMeshProUGUI Label(RectTransform parent, string name, float size, Color color, TextAlignmentOptions align, float y, float height)
+        {
+            TextMeshProUGUI t = HudKit.Text(parent, name, size, color, align);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            RectTransform r = t.rectTransform;
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+            r.anchoredPosition = new Vector2(Pad, y);
+            r.sizeDelta = new Vector2(Width - Pad * 2f, height);
+            return t;
+        }
+
+        void Update()
+        {
+            if (context == null) Connect();
+            GamePhaseId phase = flow != null ? flow.CurrentPhase : GamePhaseId.None;
+            PcFocusView focus = PcFocusView.Current;
+            bool onScreen = focus != null && focus.Active && !focus.InStation; // 모니터 · 바인더 화면 보기: 화면을 가리지 않게 숨김 (돈은 작업 표시줄에 있음)
+            bool show = context != null && flow != null && !onScreen && phase != GamePhaseId.Title && phase != GamePhaseId.None;
+            if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
+            if (!show) { Layout(0f, false); return; }
+
+            int day = context.Session != null ? context.Session.Day : 1;
+            if (day != dayShown)
+            {
+                dayShown = day;
+                brand.text = $"SLIME PAY  <color=#CCC2EB>·</color>  {day}일차";
+            }
+
+            bool business = flow.Current is BusinessPhase;
+            clockGroup.gameObject.SetActive(business);
+            float extra = 0f;
+            if (business)
+            {
+                var bp = (BusinessPhase)flow.Current;
+                ShopClockFace face = ShopClockFace.Read(bp.Clock);
+                bool blink = face.Warn && Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f;
+                string c = blink ? $"<color={WarnColor}>{face.TimeText}</color>" : face.TimeText;
+                if (c != clockShown) { clockShown = c; clock.text = c; }
+                if (face.Caption != captionShown) { captionShown = face.Caption; caption.text = face.Caption; }
+                barFill.anchorMax = new Vector2(face.BarRatio, 1f);
+                barImage.color = face.Warn ? UiTheme.Danger : UiTheme.Accent;
+
+                int pending = flow.Cleanup?.PendingCount ?? 0;
+                if (pending != pendingShown)
+                {
+                    pendingShown = pending;
+                    memo.text = pending > 0 ? $"치울 곳 <b>{pending}군데!</b>" : "";
+                }
+                extra = ClockRow + BarRow + (pending > 0 ? MemoRow : 0f);
+            }
+            Layout(Pad * 2f + MoneyRow + extra, true);
+        }
+
+        // 카드 높이 맞추고, 할 일 카드를 그 아래로
+        void Layout(float height, bool visible)
+        {
+            float h = visible ? height : 0f;
+            if (Mathf.Approximately(h, heightShown)) return;
+            heightShown = h;
+            root.sizeDelta = new Vector2(Width, h);
+            if (objective != null) objective.SetTop(visible ? Top - h - GapBelow : PcObjective.DefaultTop);
+        }
+
+        void Connect()
+        {
+            context = GameContext.Instance;
+            if (context == null) return;
+            flow = context.GetComponent<GameFlow>();
+            moneySub = context.Bus.Subscribe<MoneyChanged>(OnMoney);
+            int now = context.Session != null ? context.Session.Wallet.Money : 0;
+            OnMoney(new MoneyChanged(now, now, true)); // 구독 전에 바뀐 돈도 맞춤
+        }
+
+        void OnMoney(MoneyChanged e)
+        {
+            if (e.After == moneyNow) return;
+            moneyNow = e.After;
+            money.text = MoneyText.Format(e.After);
+        }
+
+        void OnDestroy()
+        {
+            moneySub?.Dispose();
+            moneySub = null;
+        }
+    }
+}

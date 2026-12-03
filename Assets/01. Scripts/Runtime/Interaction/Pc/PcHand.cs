@@ -60,6 +60,8 @@ namespace CardShop.Interaction.Pc
         /// <summary>카드를 뜯고 넘기는 중 (PcRig가 매 프레임 넣음). 이때 왼쪽 클릭은 언제나 "넘기기" —
         /// 카드 뒤에 있는 누름 버튼을 조준해도 버튼 누르기로 빠지지 않게 (BUG-050)</summary>
         public bool Revealing { get; set; }
+        /// <summary>물건을 쥐고 있음 (화면 아래 키 줄 PcKeyDock이 읽음)</summary>
+        public bool Holding { get; private set; }
 
         /// <summary>카메라 밑에 손을 만듭니다.</summary>
         /// <param name="interactionLayers">VR 오른손과 같은 상호작용 레이어 (텔레포트 바닥 같은 것은 잡지 않게)</param>
@@ -219,6 +221,7 @@ namespace CardShop.Interaction.Pc
                 mouse.leftButton.wasReleasedThisFrame || (k && (keys.fKey.wasReleasedThisFrame || keys.spaceKey.wasReleasedThisFrame)),
                 wasBlocked, select, use);
 
+            Holding = holding;
             HoldControls(mouse, keys, holding);
             Prompt = PcAim.Prompt(aim);
         }
