@@ -88,6 +88,8 @@ namespace CardShop.UI
         public static readonly Color SoftGold = new Color(0.886f, 0.745f, 0.416f);
         /// <summary>채도 낮춘 분홍 #D9709F</summary>
         public static readonly Color SoftPink = new Color(0.851f, 0.439f, 0.624f);
+        /// <summary>노란 스티커 메모 #FFE98A (PC 상태 카드의 "치울 곳" 메모, 작은 밝은 쪽지라 밝게, 12-03 ④)</summary>
+        public static readonly Color Sticky = new Color(1f, 0.914f, 0.541f);
         /// <summary>노란 꼬리표 가격표 (작은 밝은 물건이라 그대로 밝게)</summary>
         public static readonly Color PriceTag = new Color(0.886f, 0.745f, 0.416f);
         /// <summary>바인더 표지 #222A45 · 속지 #2C3350</summary>
