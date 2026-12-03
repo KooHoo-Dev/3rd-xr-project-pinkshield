@@ -21,6 +21,10 @@ namespace CardShop.Interaction.Pc
         public string Hint;
         /// <summary>손 레이가 3D 물건(스캐너 · 팩 · 카드)도 가리킴. false면 화면 UI만 (모니터 · 바인더)</summary>
         public bool PhysicsRay = true;
+        /// <summary>E를 누르는 동안 스캐너를 손에 듦 (놓으면 거치대로). 이때 E는 집기 키로 쓰이지 않음 (계산 작업 자리)</summary>
+        public bool EHoldsScanner;
+        /// <summary>Space는 쓰기(누름 버튼 · 스캔)가 아니라 이 자리의 "결제"에 쓰임 (PcHand가 Space를 쓰기에서 뺌)</summary>
+        public bool SpaceIsPay;
         /// <summary>나올 때 한 번 (스캐너 되돌리기 같은 뒷정리)</summary>
         public Action Exited;
 

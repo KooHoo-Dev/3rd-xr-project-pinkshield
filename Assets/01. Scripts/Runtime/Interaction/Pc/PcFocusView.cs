@@ -55,6 +55,8 @@ namespace CardShop.Interaction.Pc
         public bool UiOnlyRay => (active || blend > 0f) && !PhysicsRay;
 
         PcStation station;
+        /// <summary>지금 있는 작업 자리 (모니터 · 바인더 화면 보기나 밖이면 null)</summary>
+        public PcStation Station => active ? station : null;
         bool stationWatch;
         BinderView binder;                    // 지금 보는 바인더 (모니터면 null) — 쪽 넘기기 대상
         TextMeshProUGUI hintText;

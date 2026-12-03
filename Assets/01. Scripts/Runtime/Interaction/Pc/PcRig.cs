@@ -79,6 +79,7 @@ namespace CardShop.Interaction.Pc
             crosshair = PcCrosshair.Create(transform, hand);
             focus = PcFocusView.Create(transform, origin.Camera != null ? origin.Camera : Camera.main, hand);
             hand.Focus = focus;
+            hand.Checkout = PcCheckoutInput.Create(transform, hand, focus, origin.Camera != null ? origin.Camera : Camera.main);
 
             move = GetComponentInChildren<ContinuousMoveProvider>(true);
             if (move != null)
