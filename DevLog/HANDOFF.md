@@ -30,7 +30,7 @@
   5. 팩: 우클릭 집기 → 시점 고정 → Space 꾹/드래그 뜯기 → Space/클릭 한 장씩 → 마지막에 결과판 닫고 자유 시점
   6. 바인더: 휠 · A/D · ←→ · 양 끝 클릭. 모니터 화면의 A/D 버튼 이동은 그대로
   7. 꽂이: 좌클릭 진입 → 팩 꽂기 → 우클릭 꺼내기 → Esc
-- **조정 손잡이**: `PcCheckoutInput.ViewPitchDeg` 40 · `PadMeters` 0.3 · `NearCounterMeters` 1.1 / `PcRackInput.ViewPitchDeg` 20 · `PadMeters` 0.25 / `PcCheckoutRules.BagExpand` 0.4 · `DragPixels` 10 / `PcPackTear` 0.8초 · 0.25초 · 360px / `PcBinderNav.EdgeFraction` 0.07
+- **조정 손잡이**: `PcCheckoutInput.ViewPitchDeg` 40 · `PadMeters` 0.3 · `NearCounterMeters` 1.1 / `PcRackInput.ViewPitchDeg` 20 · `PadMeters` 0.25 / `PcCheckoutRules.BagExpand` 0.4 · `DragPixels` 10 / `PcPackTear` 0.5초 · 0.25초 · 240px (12-03 집 PC: 0.8초 · 360px에서 줄임) / `PcBinderNav.EdgeFraction` 0.07
 - **알아 둘 것 · 남은 것**
   - 스캐너 즉시 복귀는 작업 자리 안만이 아니라 PC 전체에 적용 (`BarcodeScanner`가 작업 자리를 모름)
   - 손으로 끌어 옮긴 물건은 날아가는 연출 없이 봉투 자리에 놓임
@@ -62,7 +62,7 @@
 3. 손목 지갑(PC는 Tab) 숫자 굴림 · 진동 · +$ 표시
 4. 집 컴퓨터 작업 표시줄 돈 표시
 5. 상점 업그레이드 구매 · "모두 팔기"
-6. 팩 자르기: VR 레이로 긋기, PC Space · 클릭 꾹 → 자르기, 떼면 되감기
+6. 팩 자르기: VR 레이로 긋기 / PC는 Space 꾹(**0.5초**) 또는 좌클릭한 채 오른쪽으로 끌기(**240px**) → 자르기, 떼면 0.25초 되감기. **그냥 클릭은 안 잘림**(카드 넘기기용) — 12-03 합치기에서 바뀜 (`TearCut` = VR, `PcPackTear` = PC)
 7. 처음 여는 팩의 결과판이 Console 오류 없이 뜨는지
 8. 상자 10팩 연속 개봉
 9. 바인더 칸과 "내 자산" 갱신 (업그레이드를 사면 바로 바뀌어야 함)
