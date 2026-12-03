@@ -10,12 +10,16 @@ namespace CardShop.UI.Hud
     /// 카드 그림은 배경 · 캐릭터 · 앞그림 세 겹으로 그림 (BUG-046: 캐릭터만이 아니라 배경까지 함께 보이게).
     /// 배경이 없으면 속성 색. 테두리 = 등급 색, 아래에 슬라임 돔 등급 마크(◆★ 대신, UI는 카드 문양 기준) · 등급 이름, 새 카드면 NEW.
     /// 크기는 부모가 정함 (63:88 카드 비율 + 아래 등급 줄).
+    /// 12-03 저녁: "배경 · 그림이 카드 아래로 튀어나옴" → 안쪽을 네모(RectMask2D) 대신 둥근 모양(Mask)으로 잘라 둥근 테두리 모서리 밖으로
+    /// 그림 모서리가 나오지 않게, 캐릭터는 안쪽 칸보다 크지 않게, 등급 빛은 아래 등급 줄까지 번지지 않게(<see cref="GlowBelow"/>).
     /// </summary>
     public sealed class PcResultCardTile : MonoBehaviour
     {
         public const float Aspect = 63f / 88f;
         public const float ChipHeight = 40f;
         const float Border = 5f;
+        /// <summary>등급 빛이 카드 아래로 번지는 폭 (px). 옆 · 위(18px)보다 작게 해 아래 등급 줄과 겹치지 않게</summary>
+        public const float GlowBelow = 4f;
         const int MaxMarks = 3;
 
         RectTransform rt, card;
@@ -39,13 +43,17 @@ namespace CardShop.UI.Hud
         {
             card = HudKit.Rect(rt, "Face", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
             glow = Img(HudKit.Fill(card, "Glow"), UiSprites.Glow(), Color.clear);
-            glow.rectTransform.offsetMin = new Vector2(-18f, -18f);
+            glow.rectTransform.offsetMin = new Vector2(-18f, -GlowBelow);
             glow.rectTransform.offsetMax = new Vector2(18f, 18f);
             frame = Img(HudKit.Fill(card, "Frame"), UiSprites.Rounded(), Color.white);
             RectTransform inner = HudKit.Fill(card, "Inner");
             inner.offsetMin = new Vector2(Border, Border);
             inner.offsetMax = new Vector2(-Border, -Border);
-            inner.gameObject.AddComponent<RectMask2D>();
+            Image clip = inner.gameObject.AddComponent<Image>(); // 둥근 모양으로 자름 (네모로 자르면 둥근 테두리 모서리 밖으로 그림이 나옴)
+            clip.sprite = UiSprites.Rounded();
+            clip.type = Image.Type.Sliced;
+            clip.raycastTarget = false;
+            inner.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             fill = Img(HudKit.Fill(inner, "Element"), null, UiTheme.OsCard);
             background = Raw(inner, "Background");
             character = Raw(inner, "Character");
@@ -96,7 +104,7 @@ namespace CardShop.UI.Hud
             Texture2D bg = data != null ? data.background : null;
             SetArt(background, bg, (width - Border * 2f) / (h - Border * 2f), cover: true);
             SetArt(character, data != null ? data.character : null, 1f, cover: false,
-                side: (width - Border * 2f) * Mathf.Clamp(styles != null ? styles.Get(r).charScale : 1f, 0.5f, 1.4f));
+                side: CharacterSide(width - Border * 2f, h - Border * 2f, styles != null ? styles.Get(r).charScale : 1f));
             SetArt(foreground, data != null ? data.foreground : null, (width - Border * 2f) / (h - Border * 2f), cover: true);
 
             cardName.text = data != null ? data.displayName : "";
@@ -119,6 +127,10 @@ namespace CardShop.UI.Hud
             label.color = c;
             label.rectTransform.anchoredPosition = Vector2.zero;
         }
+
+        /// <summary>캐릭터 그림 한 변 (순수 계산): 등급 배율을 곱하되 안쪽 칸 너비 · 높이를 넘지 않음</summary>
+        public static float CharacterSide(float innerWidth, float innerHeight, float charScale) =>
+            Mathf.Min(innerWidth * Mathf.Clamp(charScale, 0.5f, 1.4f), innerWidth, innerHeight);
 
         // 그림 한 겹. cover: 칸을 꽉 채우게 잘라 냄 (배경 · 앞그림), 아니면 정사각 그림을 칸 너비에 맞춰 가운데 (캐릭터)
         static void SetArt(RawImage img, Texture2D tex, float boxAspect, bool cover, float side = 0f)

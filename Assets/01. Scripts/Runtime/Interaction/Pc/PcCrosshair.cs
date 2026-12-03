@@ -115,7 +115,9 @@ namespace CardShop.Interaction.Pc
         // 조준점 바로 아래 작은 판: 지금 할 수 있는 키 (설계 3-5 키 안내의 첫 부분)
         void UpdatePrompt()
         {
-            string want = CardShop.UI.Hud.PcHudOptions.IsOn(CardShop.UI.Hud.PcHudOption.WorldHints) ? hand.Prompt : null; // 옵션으로 끔 (12-03 ②)
+            // 닿은 물건의 이름(옛 흰 글씨 이름표 대신, PcWorldNames) + 키 안내. 옵션으로 끔 (12-03 ②)
+            string name = !hand.Interactor.hasSelection && hand.Interactor.TryGetCurrent3DRaycastHit(out RaycastHit hit) ? PcWorldNames.NameOf(hit.transform) : null;
+            string want = PcHudOptions.IsOn(PcHudOption.WorldHints) ? PcWorldNames.Compose(name, hand.Prompt) : null;
             if (want != promptShown)
             {
                 promptShown = want;

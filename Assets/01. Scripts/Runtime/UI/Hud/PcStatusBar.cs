@@ -15,13 +15,17 @@ namespace CardShop.UI.Hud
     /// 카드 높이가 바뀌면 할 일 카드(<see cref="PcObjective"/>)를 바로 아래로 옮김.
     /// 위 가운데 알림 줄(PcNoticeBar, 최대 900px)과 겹치지 않게 폭 340px 안에 둡니다.
     /// 12-03 ④ 시안 톤: 돈 줄은 분홍 띠(SLIME PAY 카드), "치울 곳" 메모는 살짝 기운 노란 스티커. 판 바탕은 어두운 중간톤 그대로.
+    /// 12-03 저녁 비율 정리: 한 줄에 브랜드 · 돈이 붙어 있던 것을 "SLIME PAY · N일차"(작은 줄) 위, 돈(큰 줄) 아래로 나눠 위계를 세우고,
+    /// 폭 360 · 안쪽 여백 18, 시계 칸은 분홍 띠 아래 8px 띄움. 높이는 <see cref="CardHeight"/>(순수 계산, PcHudSkinTests).
     /// </summary>
     public sealed class PcStatusBar : MonoBehaviour
     {
-        const float Width = 340f;
+        public const float Width = 360f;
         const float Left = 32f, Top = -24f;
-        const float Pad = 16f;
-        const float MoneyRow = 52f, ClockRow = 46f, BarRow = 14f, MemoRow = 32f;
+        const float Pad = 18f;
+        const float BrandRow = 24f, MoneyRow = 46f, ClockTop = 8f, ClockRow = 40f, BarRow = 16f, MemoRow = 34f;
+        /// <summary>분홍 띠(브랜드 + 돈) 칸 높이</summary>
+        public const float Header = Pad + BrandRow + MoneyRow + 10f;
         const float GapBelow = 26f;   // 할 일 카드까지 (이름표 칩이 위로 걸치는 만큼)
         const string WarnColor = "#FF8A94";
 
@@ -56,17 +60,18 @@ namespace CardShop.UI.Hud
             HudKit.Panel(root, UiTheme.CardBack, UiTheme.SoftGold, out _);
             RectTransform band = HudKit.Rect(root, "PayBand", topLeft, topLeft); // 시안 SLIME PAY 카드: 돈 줄만 분홍 띠 (테두리 안쪽)
             band.anchoredPosition = new Vector2(5f, -5f);
-            band.sizeDelta = new Vector2(Width - 10f, Pad * 2f + MoneyRow - 10f);
+            band.sizeDelta = new Vector2(Width - 10f, Header - 10f);
             HudKit.Panel(band, UiTheme.SoftPink, new Color(0f, 0f, 0f, 0f), out _);
 
-            brand = Label(root, "Brand", 20f, UiTheme.Text, TextAlignmentOptions.MidlineLeft, -Pad, MoneyRow);
-            money = Label(root, "Money", 38f, UiTheme.SoftText, TextAlignmentOptions.MidlineRight, -Pad, MoneyRow);
+            brand = Label(root, "Brand", 18f, UiTheme.Text, TextAlignmentOptions.MidlineLeft, -Pad, BrandRow);
+            money = Label(root, "Money", 40f, UiTheme.Text, TextAlignmentOptions.MidlineLeft, -(Pad + BrandRow), MoneyRow);
+            money.fontStyle = FontStyles.Bold;
 
             clockGroup = HudKit.Rect(root, "Clock", topLeft, topLeft);
-            clockGroup.anchoredPosition = new Vector2(0f, -Pad - MoneyRow);
+            clockGroup.anchoredPosition = new Vector2(0f, -(Header + ClockTop));
             clockGroup.sizeDelta = new Vector2(Width, ClockRow + BarRow + MemoRow);
-            clock = Label(clockGroup, "Time", 34f, UiTheme.Gold, TextAlignmentOptions.MidlineLeft, 0f, ClockRow);
-            caption = Label(clockGroup, "Caption", 20f, UiTheme.SoftSub, TextAlignmentOptions.MidlineRight, 0f, ClockRow);
+            clock = Label(clockGroup, "Time", 32f, UiTheme.Gold, TextAlignmentOptions.MidlineLeft, 0f, ClockRow);
+            caption = Label(clockGroup, "Caption", 18f, UiTheme.SoftSub, TextAlignmentOptions.MidlineRight, 0f, ClockRow);
 
             track = HudKit.Rect(clockGroup, "BarTrack", topLeft, topLeft);
             track.anchoredPosition = new Vector2(Pad, -ClockRow);
@@ -149,8 +154,11 @@ namespace CardShop.UI.Hud
                 extra = (clockOn ? ClockRow + BarRow : 0f) + (memoShown ? MemoRow : 0f);
             }
             SetActive(clockGroup.gameObject, business && extra > 0f);
-            Layout(Pad * 2f + MoneyRow + extra, true);
+            Layout(CardHeight(extra), true);
         }
+
+        /// <summary>카드 높이 (순수 계산): 분홍 띠 + (시계 · 메모 칸이 있으면 띄움 + 그 높이 + 아래 여백)</summary>
+        public static float CardHeight(float extra) => Header + (extra > 0f ? ClockTop + extra + 10f : 0f);
 
         static void SetActive(GameObject g, bool on) { if (g.activeSelf != on) g.SetActive(on); }
 

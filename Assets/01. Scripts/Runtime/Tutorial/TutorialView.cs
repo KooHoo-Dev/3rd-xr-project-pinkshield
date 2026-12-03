@@ -26,7 +26,8 @@ namespace CardShop.Tutorial
         {
             caption = PlayerPlatform.IsPc ? PcTutorialCaption.Create(transform) : (ITutorialCaption)TutorialCaption.Create(transform, font);
             highlighter = Child<TargetHighlighter>("TargetHighlighter");
-            arrow = Child<OffscreenArrow>("OffscreenArrow");
+            // PC: 분홍 화살표는 쓰지 않음 (조준점 · 할 일 카드 · 분홍 외곽선으로 충분, 12-03 저녁 옛 안내 정리)
+            if (!PlayerPlatform.IsPc) arrow = Child<OffscreenArrow>("OffscreenArrow");
             buttons = Child<ControllerButtonGlow>("ControllerButtonGlow");
         }
 
@@ -44,7 +45,7 @@ namespace CardShop.Tutorial
             Retarget();
             bool wantsAction = s.kind != TutorialStepKind.Say;
             caption.Show(s.speaker, text, wantsAction ? s.idleHint : null);
-            arrow.SetTarget(targets.Count > 0 ? (System.Func<Vector3?>)TargetCenter : null); // 말 안내도 대상이 있으면 (11-20 H1)
+            arrow?.SetTarget(targets.Count > 0 ? (System.Func<Vector3?>)TargetCenter : null); // 말 안내도 대상이 있으면 (11-20 H1)
             buttons.Show(wantsAction ? s.idleHint : null);
         }
 

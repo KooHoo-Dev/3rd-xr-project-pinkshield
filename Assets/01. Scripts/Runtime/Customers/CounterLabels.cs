@@ -43,8 +43,8 @@ namespace CardShop.Customers
         protected override void Refresh()
         {
             bool show = CurrentPhase == GamePhaseId.Business || CurrentPhase == GamePhaseId.None;
-            // PC 옵션 "물건 옆 안내"를 끄면 이름표만 숨김 (12-03 ②)
-            if (PlayerPlatform.IsPc && !CardShop.UI.Hud.PcHudOptions.IsOn(CardShop.UI.Hud.PcHudOption.WorldHints)) show = false;
+            // PC: 늘 떠 있는 이름표는 숨기고, 포인터가 닿을 때만 조준점 아래 판에 이름 (12-03 저녁, PcWorldNames)
+            if (PlayerPlatform.IsPc) show = false;
             foreach (GameObject g in labels)
                 if (g != null && g.activeSelf != show) g.SetActive(show);
         }

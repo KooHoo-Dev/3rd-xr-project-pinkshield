@@ -65,6 +65,7 @@ namespace CardShop.Tutorial
                 outlined[i] = outline.Mark(targets[i]);
                 // 납작한 버튼은 외곽선이 얇게만 보여 잘 안 보임 (11-20 F4) → 외곽선과 함께 ∨ 표시도
                 marked[i] = !outlined[i] || targets[i].GetComponentInParent<PokeButton>() != null;
+                if (CardShop.Core.PlayerPlatform.IsPc) marked[i] = false; // PC: 옛 분홍 ∨ 표시는 안 씀, 외곽선만 (12-03 저녁)
             }
             enabled = true;
             if (targets.Count == 0) HideMarkers();
