@@ -100,6 +100,13 @@ namespace CardShop.Interaction.Pc
             if (ray != null) ray.raycastMask = menu ? (LayerMask)0 : physicsMask;
         }
 
+        /// <summary>쥔 물건을 게임이 놓게 함 (Esc로 작업 자리를 나올 때). 집기 기억을 지우고 선택 값을 바로 꺼서 곧바로 다시 집지 않게</summary>
+        public void DropGrab()
+        {
+            grab.Drop();
+            ray.selectInput.QueueManualState(false, 0f);
+        }
+
         /// <summary>지금 누르고 있는 버튼 · 키를 뗄 때까지 입력을 무시 (커서를 다시 잠근 클릭)</summary>
         public void BlockUntilRelease() => blocked = true;
 

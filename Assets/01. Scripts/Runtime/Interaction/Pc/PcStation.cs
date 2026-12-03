@@ -17,6 +17,8 @@ namespace CardShop.Interaction.Pc
         public Transform Watch;
         /// <summary>오른쪽 클릭으로 나올지. 팩 꽂이는 오른쪽 클릭이 "꺼내기"라 false (Esc · [돌아가기]로만 나옴)</summary>
         public bool RightClickExits = true;
+        /// <summary>오른쪽 위 안내 문구. null이면 RightClickExits에 맞춰 기본 문구</summary>
+        public string Hint;
         /// <summary>손 레이가 3D 물건(스캐너 · 팩 · 카드)도 가리킴. false면 화면 UI만 (모니터 · 바인더)</summary>
         public bool PhysicsRay = true;
         /// <summary>나올 때 한 번 (스캐너 되돌리기 같은 뒷정리)</summary>

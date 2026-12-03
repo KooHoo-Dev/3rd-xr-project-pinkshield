@@ -208,7 +208,8 @@ namespace CardShop.Interaction.Pc
                 if (revealer == null && Time.frameCount % 30 == 0) revealer = FindAnyObjectByType<CardShop.Presentation.CardRevealer>();
                 // 상자 결과판이 채워지는 동안(IsBusy)도 고정: 결과판은 그 순간 보던 화면에 놓이므로,
                 // 채우는 사이 고개를 돌리면 엉뚱한 곳에 비스듬히 남았음 (BUG-052)
-                return revealer != null && revealer.IsBusy;
+                // 팩 결과판이 떠 있는 동안(Space · 클릭으로 확인할 때까지)도 고정 (12-03: 확인하면 자유 시점으로)
+                return (revealer != null && revealer.IsBusy) || CardShop.Presentation.PackResultConfirm.Waiting;
             }
         }
 

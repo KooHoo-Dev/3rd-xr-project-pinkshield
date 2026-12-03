@@ -1,5 +1,6 @@
 using System;
 using CardShop.Core;
+using CardShop.Interaction.Pc;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -56,8 +57,9 @@ namespace CardShop.Interaction
         [Tooltip("중간에 떼면 이 시간에 걸쳐 되감김 (초)")]
         [SerializeField] float pcRewindSeconds = 0.25f;
 
-        float pcProgress;        // 0~1 자른 정도
-        bool pcNeedRelease;      // 개봉이 거부된 뒤: Space를 한 번 뗄 때까지 다시 자르지 않음
+        float pcProgress;        // 0~1 자른 정도 (PcPackTear 결과)
+        readonly Pc.PcPackTear pcTear = new Pc.PcPackTear(); // Space 꾹 · 끌기 · 되감기 계산, 개봉 뒤에는 입력을 뗄 때까지 잠금
+        PcStation station;       // 12-03: PC에서 팩을 눈앞에 든 동안 시점 고정 + 커서 풀림
 
         /// <summary>PC: 눈앞(정면 살짝 위)에 띄운 상태 (조준점 키 안내용)</summary>
         public bool PcPresented => presented && PlayerPlatform.IsPc;
@@ -138,7 +140,8 @@ namespace CardShop.Interaction
             scaleBeforePresent = transform.localScale;
             transform.localScale = scaleBeforePresent * (pc ? PcPresentScale(cam) : presentScale);
             pcProgress = 0f;
-            pcNeedRelease = false;
+            pcTear.Reset();
+            if (pc) BeginStation(cam);
             if (body != null)
             {
                 // Transform만 옮기면 Rigidbody 보간이 손 위치로 되돌려 놓을 수 있습니다 (BUG-003과 같은 원인).
@@ -154,9 +157,36 @@ namespace CardShop.Interaction
             ShowLines(true);
         }
 
+        // PC: 지금 시점 그대로 고정하고 커서를 풂 (고개를 돌려도 팩이 따라다니는 어지럼 방지). Esc · 오른쪽 클릭으로 나오면 팩을 놓음
+        void BeginStation(Camera cam)
+        {
+            PcFocusView focus = PcFocusView.Current;
+            if (focus == null) return;
+            // 오른쪽 클릭은 평소처럼 "놓기"(PcGrabButton)가 받고, 놓이면 EndPresent가 작업 자리를 나옴 → RightClickExits는 끔
+            var s = new PcStation
+            {
+                ViewPosition = cam.transform.position, ViewRotation = cam.transform.rotation, Watch = transform,
+                RightClickExits = false, Hint = "돌아가기  <color=#E2BE6A>[Esc]</color> · <color=#E2BE6A>[우클릭]</color>",
+            };
+            s.Exited = () => { if (station == s) { station = null; ReleaseFromHand(); } };
+            if (focus.Begin(s)) station = s;
+        }
+
+        void ReleaseFromHand()
+        {
+            if (PcFocusView.Current != null) PcFocusView.Current.DropHeld();
+            if (grab != null && grab.isSelected && grab.interactionManager != null)
+                grab.interactionManager.SelectExit(grab.firstInteractorSelecting, grab);
+        }
+
         void EndPresent()
         {
             presented = false;
+            if (station != null)
+            {
+                station = null; // Exited가 다시 팩을 놓으려 하지 않게 먼저 비움
+                if (PcFocusView.Current != null) PcFocusView.Current.Exit();
+            }
             pcProgress = 0f;
             transform.localScale = scaleBeforePresent;
             grab.trackPosition = true;
@@ -213,13 +243,14 @@ namespace CardShop.Interaction
 
             var keys = UnityEngine.InputSystem.Keyboard.current;
             var mouse = UnityEngine.InputSystem.Mouse.current;
-            // Space 또는 왼쪽 클릭을 누르는 동안 자름 (BUG-055: 클릭으로도)
-            bool held = (keys != null && keys.spaceKey.isPressed) || (mouse != null && mouse.leftButton.isPressed);
-            if (!held) pcNeedRelease = false;
+            // 12-03: Space를 꾹 누르거나, 왼쪽 클릭을 누른 채 오른쪽으로 끌어 자름 (그냥 클릭은 자르지 않음 — 클릭은 카드 넘기기). 계산은 PcPackTear
             GameFlow flow = GameContext.Instance != null ? GameContext.Instance.GetComponent<GameFlow>() : null;
             float dt = flow != null && flow.IsPaused ? 0f : Time.deltaTime; // 일시정지 동안 멈춤 (닫으면 뗀 것이라 되감김)
-            if (held && !pcNeedRelease) pcProgress = Mathf.Min(1f, pcProgress + dt / Mathf.Max(0.05f, pcCutSeconds));
-            else pcProgress = Mathf.Max(0f, pcProgress - dt / Mathf.Max(0.05f, pcRewindSeconds));
+            pcTear.CutSeconds = pcCutSeconds;
+            pcTear.RewindSeconds = pcRewindSeconds;
+            pcProgress = pcTear.Step(keys != null && keys.spaceKey.isPressed,
+                mouse != null && mouse.leftButton.wasPressedThisFrame, mouse != null && mouse.leftButton.isPressed,
+                mouse != null ? mouse.position.ReadValue().x : 0f, dt);
 
             if (pcProgress <= 0f) { if (cutMax >= cutMin) ResetCut(); return; }
             cutMin = -width * 0.5f;
@@ -228,7 +259,7 @@ namespace CardShop.Interaction
             if (pcProgress < 1f) return;
 
             pcProgress = 0f;
-            pcNeedRelease = true;
+            pcTear.Complete();
             ResetCut();
             Requested?.Invoke(); // 개봉되면 팩이 사라지고, 거부되면(영업 중 · 돈 부족) 그대로 눈앞에
         }

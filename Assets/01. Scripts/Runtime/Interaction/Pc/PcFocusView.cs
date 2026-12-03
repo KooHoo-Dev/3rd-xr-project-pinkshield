@@ -61,6 +61,9 @@ namespace CardShop.Interaction.Pc
         const string HintBoth = "돌아가기  <color=#E2BE6A>[Esc]</color> · <color=#E2BE6A>[우클릭]</color>";
         const string HintEsc = "돌아가기  <color=#E2BE6A>[Esc]</color>";
 
+        /// <summary>PC 모드의 화면 보기 (PcRig가 만듦). 작업 자리(<see cref="Begin"/>)를 여는 쪽이 찾아 씀. VR이면 null</summary>
+        public static PcFocusView Current { get; private set; }
+
         public static PcFocusView Create(Transform parent, Camera camera, PcHand hand)
         {
             var go = new GameObject("PcFocusView");
@@ -72,6 +75,7 @@ namespace CardShop.Interaction.Pc
             f.screen = PcScreenInput.Create(go.transform, camera, f.hintCanvas, () => f.Paused);
             f.backHandler = () => { if (!f.active) return false; f.Exit(); return true; };
             UiBack.Register(f.backHandler);
+            Current = f;
             return f;
         }
 
@@ -131,7 +135,7 @@ namespace CardShop.Interaction.Pc
             viewPos = s.ViewPosition;
             viewRot = s.ViewRotation;
             active = true;
-            SetHint(s.RightClickExits ? HintBoth : HintEsc);
+            SetHint(s.Hint ?? (s.RightClickExits ? HintBoth : HintEsc));
             Sfx.Play(SoundId.PauseOpen);
             return true;
         }
@@ -150,6 +154,9 @@ namespace CardShop.Interaction.Pc
             station = null;
             s.Exited?.Invoke();
         }
+
+        /// <summary>손에 쥔 물건을 놓게 함 (작업 자리에서 Esc로 나올 때 — 곧바로 다시 집지 않게 손의 집기 기억도 지움)</summary>
+        public void DropHeld() { if (hand != null) hand.DropGrab(); }
 
         void SetHint(string text)
         {
@@ -334,6 +341,7 @@ namespace CardShop.Interaction.Pc
         void OnDestroy()
         {
             SetOcclusion(false);
+            if (Current == this) Current = null;
             if (backHandler != null) UiBack.Unregister(backHandler);
         }
     }
