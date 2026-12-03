@@ -64,10 +64,20 @@ namespace CardShop.Customers
             if (returnRoutine != null) { StopCoroutine(returnRoutine); returnRoutine = null; }
         }
 
-        void OnReleased(SelectExitEventArgs _)
+        void OnReleased(SelectExitEventArgs _) => ReleaseFromCode();
+
+        /// <summary>손에서 놓은 것으로 처리 (PC 계산 작업 자리가 클릭 · 끌기로 봉투에 담을 때). 봉투 판정은 받는 쪽(CheckoutCounter)이 함</summary>
+        public void ReleaseFromCode()
         {
             Released?.Invoke(this);
             if (!IsBagged && isActiveAndEnabled) returnRoutine = StartCoroutine(ReturnHome());
+        }
+
+        /// <summary>제자리로 바로 (끌다 놓은 물건을 되돌릴 때)</summary>
+        public void SnapHome()
+        {
+            if (returnRoutine != null) { StopCoroutine(returnRoutine); returnRoutine = null; }
+            transform.SetPositionAndRotation(homePos, homeRot);
         }
 
         IEnumerator ReturnHome()

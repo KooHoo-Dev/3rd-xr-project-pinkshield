@@ -79,6 +79,9 @@ namespace CardShop.Interaction.Pc
             crosshair = PcCrosshair.Create(transform, hand);
             focus = PcFocusView.Create(transform, origin.Camera != null ? origin.Camera : Camera.main, hand);
             hand.Focus = focus;
+            Camera eye = origin.Camera != null ? origin.Camera : Camera.main;
+            hand.Checkout = PcCheckoutInput.Create(transform, hand, focus, eye);
+            hand.Rack = new PcRackInput(hand, focus, eye);
 
             move = GetComponentInChildren<ContinuousMoveProvider>(true);
             if (move != null)
@@ -180,7 +183,8 @@ namespace CardShop.Interaction.Pc
             bool free = Cursor.lockState != CursorLockMode.Locked;
             Vector2 screen = new Vector2(Screen.width, Screen.height);
             Vector2 at = PcPointer.ScreenPosition(free, mouse != null ? mouse.position.ReadValue() : screen * 0.5f, screen);
-            hand.SetPointer(free ? PcPointer.LocalAim(origin.Camera, at) : Quaternion.identity, menu || Focusing);
+            // 화면 UI만 가리키는 때: 메뉴 · 모니터 · 바인더. 작업 자리(계산 · 개봉 · 꽂이)는 3D 물건도 가리킴
+            hand.SetPointer(free ? PcPointer.LocalAim(origin.Camera, at) : Quaternion.identity, menu || (focus != null && focus.UiOnlyRay));
             hand.PointerScreen = at;
             if (crosshair != null) crosshair.SetPointer(at);
             PcInputLog.SetPointer(at, free, menu || Focusing);
@@ -207,7 +211,8 @@ namespace CardShop.Interaction.Pc
                 if (revealer == null && Time.frameCount % 30 == 0) revealer = FindAnyObjectByType<CardShop.Presentation.CardRevealer>();
                 // 상자 결과판이 채워지는 동안(IsBusy)도 고정: 결과판은 그 순간 보던 화면에 놓이므로,
                 // 채우는 사이 고개를 돌리면 엉뚱한 곳에 비스듬히 남았음 (BUG-052)
-                return revealer != null && revealer.IsBusy;
+                // 팩 결과판이 떠 있는 동안(Space · 클릭으로 확인할 때까지)도 고정 (12-03: 확인하면 자유 시점으로)
+                return (revealer != null && revealer.IsBusy) || CardShop.Presentation.PackResultConfirm.Waiting;
             }
         }
 

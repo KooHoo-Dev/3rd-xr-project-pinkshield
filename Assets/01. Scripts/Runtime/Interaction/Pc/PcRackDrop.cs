@@ -68,6 +68,21 @@ namespace CardShop.Interaction.Pc
         }
 
         /// <summary>
+        /// 꽂이 작업 자리의 오른쪽 클릭: 가리킨 팩이 꽂혀 있으면 칸에서 빼 바로 손에 쥠 (12-03). 꺼냈으면 true.
+        /// 빼는 규칙(일시정지 중 거절 등)은 PackRack.TakeOut이 가짐
+        /// </summary>
+        public static bool TakeBack(XRRayInteractor ray)
+        {
+            if (ray == null || ray.hasSelection || !ray.TryGetCurrent3DRaycastHit(out RaycastHit hit)) return false;
+            RackPack pack = hit.collider.GetComponentInParent<RackPack>();
+            if (pack == null || pack.Rack == null || !pack.Rack.TakeOut(pack)) return false;
+            var grab = pack.GetComponent<XRGrabInteractable>();
+            if (grab == null || ray.interactionManager == null) return true;
+            ray.interactionManager.SelectEnter((IXRSelectInteractor)ray, grab);
+            return true;
+        }
+
+        /// <summary>
         /// 순수 계산 (PcRackDropTests). 빈 칸 중 ① hitPoint에서 NearHit 안의 가장 가까운 칸, 없으면 ② 레이 앞쪽 reach 안에서
         /// 레이와의 거리가 NearRay 안인 가장 가까운 칸 (hitPoint가 그 칸보다 확실히 앞이면 가려진 것으로 뺌). 없으면 -1
         /// </summary>

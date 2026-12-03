@@ -5,6 +5,7 @@
         "CardShop.Runtime",
         "Core.Pure",
         "Unity.TextMeshPro",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -142,6 +142,15 @@ namespace CardShop.Cleanup
             }
         }
 
+        /// <summary>꽂힌 팩을 칸에서 빼 잡을 수 있게 함 (PC 꽂이 작업 자리의 우클릭 "꺼내기", 12-03). 뺐으면 true</summary>
+        public bool TakeOut(RackPack pack)
+        {
+            if (pack == null || !pack.InRack || pack.Rack != this || (IsPaused != null && IsPaused())) return false;
+            pack.Slot = -1;
+            pack.Held.SetGrabbable(true);
+            return true;
+        }
+
         // ---- 칸 조회 (PC 조준 꽂기 PcRackDrop, BUG-038)
         public int SlotCount => slots != null ? slots.Length : 0;
         public bool IsEmptySlot(int slot) => slot >= 0 && slot < SlotCount && !Occupied(slot);

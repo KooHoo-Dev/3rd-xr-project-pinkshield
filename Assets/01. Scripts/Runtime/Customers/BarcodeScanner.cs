@@ -28,6 +28,8 @@ namespace CardShop.Customers
         [SerializeField] float returnSeconds = 0.15f;
         [Tooltip("PC: 조준점이 가리킨 물건을 찍는 최대 거리 (m)")]
         [SerializeField] float pcAimReach = 2.5f;
+        [Tooltip("PC: 조준점 판정 굵기 (반지름 m). 작업 자리에서 커서가 물건 가장자리를 비껴가도 찍히게 (12-03 널널하게)")]
+        [SerializeField] float pcScanRadius = 0.07f;
         [SerializeField] float beepVolume = 0.6f;
 
         /// <summary>레이저가 나가는 곳 (PC 손이 레이저를 조준점 쪽으로 맞출 때 씀)</summary>
@@ -70,8 +72,16 @@ namespace CardShop.Customers
         void OnReleased(SelectExitEventArgs _)
         {
             if (laser != null) laser.enabled = false;
+            if (ReturnSeconds(PlayerPlatform.IsPc, returnSeconds) <= 0f) // PC: 놓는 순간 거치대로 (BUG-047)
+            {
+                transform.SetPositionAndRotation(homePos, homeRot);
+                return;
+            }
             returnRoutine = StartCoroutine(ReturnHome());
         }
+
+        /// <summary>놓은 뒤 제자리까지 걸리는 시간. PC는 날아가는 연출 없이 바로 (0), VR은 설정값</summary>
+        public static float ReturnSeconds(bool isPc, float configured) => isPc ? 0f : configured;
 
         IEnumerator ReturnHome()
         {
@@ -102,8 +112,10 @@ namespace CardShop.Customers
             if (tip == null) return;
             if (!TryScanAlong(Physics.SphereCastAll(tip.position, radius, tip.forward, range, ~0, QueryTriggerInteraction.Collide)))
             {
-                Camera cam = PlayerPlatform.IsPc ? Camera.main : null;
-                if (cam == null || !TryScanAlong(Physics.RaycastAll(cam.transform.position, cam.transform.forward, pcAimReach, ~0, QueryTriggerInteraction.Collide)))
+                // PC: 손 레이(조준점 · 풀린 커서 자리)를 굵게 쏨 — 계산 작업 자리(12-03)에서 커서로 겨눌 때도 같은 자리
+                if (!PlayerPlatform.IsPc || args.interactorObject == null) return;
+                Transform aim = args.interactorObject.transform;
+                if (!TryScanAlong(Physics.SphereCastAll(aim.position, pcScanRadius, aim.forward, pcAimReach, ~0, QueryTriggerInteraction.Collide)))
                     return;
             }
 

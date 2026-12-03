@@ -42,6 +42,20 @@ namespace CardShop.Customers
         /// <summary>지금 장바구니의 물건 수 (인내 시간 계산용)</summary>
         public int ItemCount => basket != null ? basket.Count : 0;
 
+        /// <summary>손님이 있고 물건을 모두 찍어 봉투에 담음 — 지금 결제할 수 있음 (PC 작업 자리가 [Space] 결제 안내에 씀)</summary>
+        public bool ReadyToPay => basket != null && basket.AllScanned && basket.AllBagged;
+
+        /// <summary>이 계산대의 봉투 (PC 작업 자리가 담기 판정에 씀 — 씬의 다른 봉투와 헷갈리지 않게)</summary>
+        public PaperBag Bag => bag;
+
+        /// <summary>계산 작업 자리가 한눈에 보일 자리들 (물건 자리 · 봉투 · 포스기, 월드). PC 시점을 잡는 데 씀</summary>
+        public void CollectWorkPoints(List<Vector3> into)
+        {
+            if (itemSpots != null) foreach (Transform t in itemSpots) if (t != null) into.Add(t.position);
+            if (bag != null) into.Add(bag.transform.position);
+            if (pos != null) into.Add(pos.transform.position);
+        }
+
         /// <summary>지금 계산대에 올라온 판매 등록 카드 (없으면 null). 진열대 카드를 빼는 데 씀 (StandListedCards, 11-21 P1)</summary>
         public CardData CardOnCounter => basket != null ? basket.Card : null;
 

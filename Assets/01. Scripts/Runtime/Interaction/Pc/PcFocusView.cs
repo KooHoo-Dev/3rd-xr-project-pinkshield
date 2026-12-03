@@ -45,8 +45,26 @@ namespace CardShop.Interaction.Pc
         public bool Active => active;
         /// <summary>카메라가 화면 쪽으로 간 정도 (0 = 내 눈, 1 = 화면 앞)</summary>
         public float Blend => blend;
-        /// <summary>화면 UI를 마우스로 누르는 중 (이때 손 레이의 UI 누르기는 끔 — PcHand). 일시정지 메뉴가 위에 뜨면 false</summary>
-        public bool UsesMouse => active && !Paused;
+        /// <summary>화면 UI를 마우스로 누르는 중 (이때 손 레이의 UI 누르기는 끔 — PcHand). 일시정지 메뉴가 위에 뜨면 false. 작업 자리(<see cref="Begin"/>)는 UI 누르기가 아님</summary>
+        public bool UsesMouse => active && !Paused && !PhysicsRay;
+        /// <summary>작업 자리(계산 · 팩 개봉 · 꽂이)에 있어 손 레이가 3D 물건도 가리키는 중 (모니터 · 바인더는 false)</summary>
+        public bool PhysicsRay => active && station != null && station.PhysicsRay;
+        /// <summary>작업 자리에 있는 중 (모니터 · 바인더 화면 보기는 false)</summary>
+        public bool InStation => active && station != null;
+        /// <summary>손 레이를 화면 UI로만 제한할지 (보는 중 · 돌아오는 중이면서 작업 자리가 아닐 때). PcRig가 레이 대상을 정할 때 씀</summary>
+        public bool UiOnlyRay => (active || blend > 0f) && !PhysicsRay;
+
+        PcStation station;
+        /// <summary>지금 있는 작업 자리 (모니터 · 바인더 화면 보기나 밖이면 null)</summary>
+        public PcStation Station => active ? station : null;
+        bool stationWatch;
+        BinderView binder;                    // 지금 보는 바인더 (모니터면 null) — 쪽 넘기기 대상
+        TextMeshProUGUI hintText;
+        const string HintBoth = "돌아가기  <color=#E2BE6A>[Esc]</color> · <color=#E2BE6A>[우클릭]</color>";
+        const string HintEsc = "돌아가기  <color=#E2BE6A>[Esc]</color>";
+
+        /// <summary>PC 모드의 화면 보기 (PcRig가 만듦). 작업 자리(<see cref="Begin"/>)를 여는 쪽이 찾아 씀. VR이면 null</summary>
+        public static PcFocusView Current { get; private set; }
 
         public static PcFocusView Create(Transform parent, Camera camera, PcHand hand)
         {
@@ -59,6 +77,7 @@ namespace CardShop.Interaction.Pc
             f.screen = PcScreenInput.Create(go.transform, camera, f.hintCanvas, () => f.Paused);
             f.backHandler = () => { if (!f.active) return false; f.Exit(); return true; };
             UiBack.Register(f.backHandler);
+            Current = f;
             return f;
         }
 
@@ -71,8 +90,17 @@ namespace CardShop.Interaction.Pc
             if (Paused) return false; // 일시정지 메뉴가 위에 떠 있는 동안은 메뉴 클릭만
             if (active)
             {
-                bool click = UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame; // Space는 화면 버튼 누르기라 [돌아가기] 판정에서 뺌
+                var mouse = UnityEngine.InputSystem.Mouse.current;
+                bool click = mouse != null && mouse.leftButton.wasPressedThisFrame; // Space는 화면 버튼 누르기라 [돌아가기] 판정에서 뺌
                 bool onBack = click && backButton != null && RectTransformUtility.RectangleContainsScreenPoint(backButton, pointer, null);
+                if (station != null)
+                {
+                    // 작업 자리: E(집기 키)는 스캐너 등에 쓰이므로 나가기는 오른쪽 클릭(허용된 자리만) · [돌아가기]
+                    bool right = station.RightClickExits && mouse != null && mouse.rightButton.wasPressedThisFrame;
+                    if (!right && !onBack) return false;
+                    Exit();
+                    return true;
+                }
                 if (!grabDown && !onBack) return false;
                 Exit();
                 return true;
@@ -84,10 +112,32 @@ namespace CardShop.Interaction.Pc
         bool TryEnter()
         {
             CurrentHits(out GameObject ui, out Collider col);
+            binder = null;
             if (!FindMonitor(ui, col) && !FindBinder(ui, col)) return false;
+            station = null;
             active = true;
+            SetHint(HintBoth);
             SetOcclusion(true);
             screen.Begin(navRoots);
+            screen.ReserveHorizontal = binder != null; // 바인더: ←→ · A/D는 페이지 넘기기 (PcBinderNav)
+            Sfx.Play(SoundId.PauseOpen);
+            return true;
+        }
+
+        /// <summary>
+        /// 작업 자리에 들어감 (계산 · 팩 개봉 · 꽂이): 카메라를 station 자리로 옮기고 커서를 풂. 이미 보는 중이면 false.
+        /// 화면 UI 입력(<see cref="PcScreenInput"/>)은 켜지 않음 — 방향키 · A/D를 작업 자리 입력이 씀
+        /// </summary>
+        public bool Begin(PcStation s)
+        {
+            if (s == null || active || blend > 0f || Paused) return false;
+            station = s;
+            stationWatch = s.Watch != null;
+            target = null;
+            viewPos = s.ViewPosition;
+            viewRot = s.ViewRotation;
+            active = true;
+            SetHint(s.Hint ?? (s.RightClickExits ? HintBoth : HintEsc));
             Sfx.Play(SoundId.PauseOpen);
             return true;
         }
@@ -96,8 +146,23 @@ namespace CardShop.Interaction.Pc
         {
             if (!active) return;
             active = false;
-            SetOcclusion(false);
-            screen.End();
+            if (station == null)
+            {
+                SetOcclusion(false);
+                screen.End();
+                return;
+            }
+            PcStation s = station;
+            station = null;
+            s.Exited?.Invoke();
+        }
+
+        /// <summary>손에 쥔 물건을 놓게 함 (작업 자리에서 Esc로 나올 때 — 곧바로 다시 집지 않게 손의 집기 기억도 지움)</summary>
+        public void DropHeld() { if (hand != null) hand.DropGrab(); }
+
+        void SetHint(string text)
+        {
+            if (hintText != null) hintText.text = text;
         }
 
         Vector3 uiPoint, colPoint;
@@ -140,12 +205,13 @@ namespace CardShop.Interaction.Pc
         // 바인더 (BinderView): 월드 캔버스 그대로. 캔버스 글자는 -forward 쪽에서 읽힘
         bool FindBinder(GameObject ui, Collider col)
         {
-            BinderView binder = ui != null ? ui.GetComponentInParent<BinderView>() : null;
-            if (binder == null && col != null) binder = col.GetComponentInParent<BinderView>();
-            if (binder == null) return false;
-            Canvas canvas = binder.GetComponentInParent<Canvas>();
-            RectTransform rt = canvas != null ? (RectTransform)canvas.rootCanvas.transform : binder.transform as RectTransform;
+            BinderView found = ui != null ? ui.GetComponentInParent<BinderView>() : null;
+            if (found == null && col != null) found = col.GetComponentInParent<BinderView>();
+            if (found == null) return false;
+            Canvas canvas = found.GetComponentInParent<Canvas>();
+            RectTransform rt = canvas != null ? (RectTransform)canvas.rootCanvas.transform : found.transform as RectTransform;
             if (rt == null) return false;
+            binder = found;
 
             var c = new Vector3[4];
             rt.GetWorldCorners(c); // 왼아래 · 왼위 · 오른위 · 오른아래
@@ -161,11 +227,13 @@ namespace CardShop.Interaction.Pc
         void Frame(Transform t, Vector3 center, Vector3 facing, Vector3 up, Vector2 size)
         {
             target = t;
-            float tanV = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
-            float tanH = tanV * Mathf.Max(0.1f, cam.aspect);
-            float d = Mathf.Max(size.y * 0.5f / tanV, size.x * 0.5f / tanH) * FitMargin;
-            viewPos = center + facing.normalized * d;
-            viewRot = Quaternion.LookRotation(-facing, up);
+            PcStation.Fit(center, facing, up, size, cam.fieldOfView, cam.aspect, FitMargin, out viewPos, out viewRot);
+        }
+
+        /// <summary>작업 자리용: 판(가로 · 세로)이 화면에 꽉 차게 보이는 카메라 자리 (카메라 시야 · 비율 기준)</summary>
+        public void FitView(PcStation s, Vector3 center, Vector3 facing, Vector3 up, Vector2 size)
+        {
+            PcStation.Fit(center, facing, up, size, cam.fieldOfView, cam.aspect, FitMargin, out s.ViewPosition, out s.ViewRotation);
         }
 
         // 보는 동안은 콜라이더가 화면 앞을 막아도 UI가 눌리게 (나갈 때 되돌림)
@@ -193,6 +261,7 @@ namespace CardShop.Interaction.Pc
         void Update()
         {
             if (active && ShouldLeave()) Exit();
+            if (active && station == null && binder != null && !Paused) PcBinderNav.Tick(binder); // 휠 · A/D · ←→ · 양 끝 클릭 = 쪽 넘기기
             float step = Time.unscaledDeltaTime / BlendSeconds;
             blend = Mathf.Clamp01(blend + (active ? step : -step));
             if (hintCanvas != null) hintCanvas.enabled = active && !Paused;
@@ -200,6 +269,11 @@ namespace CardShop.Interaction.Pc
 
         bool ShouldLeave()
         {
+            if (station != null)
+            {
+                if (stationWatch && (station.Watch == null || !station.Watch.gameObject.activeInHierarchy)) return true;
+                return Flow != null && Flow.IsTransitioning;
+            }
             if (target == null || !target.gameObject.activeInHierarchy) return true;
             return Flow != null && Flow.IsTransitioning;
         }
@@ -261,13 +335,15 @@ namespace CardShop.Interaction.Pc
             text.alignment = TextAlignmentOptions.Center;
             text.color = UiTheme.SoftText;
             text.raycastTarget = false;
-            text.text = "돌아가기  <color=#E2BE6A>[Esc]</color> · <color=#E2BE6A>[우클릭]</color>";
+            text.text = HintBoth;
+            hintText = text;
             hintCanvas.enabled = false;
         }
 
         void OnDestroy()
         {
             SetOcclusion(false);
+            if (Current == this) Current = null;
             if (backHandler != null) UiBack.Unregister(backHandler);
         }
     }

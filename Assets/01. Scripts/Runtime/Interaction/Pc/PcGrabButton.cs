@@ -11,6 +11,14 @@ namespace CardShop.Interaction.Pc
     {
         bool latched, waitRelease, last;
 
+        /// <summary>게임이 손에서 물건을 놓게 했을 때(Esc로 작업 자리를 나옴 등): 쥐고 있다는 기억을 지워 곧바로 다시 집지 않게</summary>
+        public void Drop()
+        {
+            latched = false;
+            last = false;
+            waitRelease = true;
+        }
+
         /// <param name="pressedThisFrame">이번 프레임에 새로 눌림</param>
         /// <param name="held">지금 눌려 있음</param>
         /// <param name="holdingGrab">손이 지금 집는 물건을 쥐고 있음 (게임이 빼앗으면 false — 팩 개봉 · 소켓에 꽂힘 등)</param>

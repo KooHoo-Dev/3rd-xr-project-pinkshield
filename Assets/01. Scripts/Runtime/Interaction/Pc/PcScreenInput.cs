@@ -101,6 +101,9 @@ namespace CardShop.Interaction.Pc
 
         bool HasRange => roots.Count > 0;
 
+        /// <summary>true면 ←→ · A/D를 버튼 이동에 쓰지 않음 (바인더 페이지 넘기기가 씀 — <see cref="PcBinderNav"/>)</summary>
+        public bool ReserveHorizontal { get; set; }
+
         // 버튼 그림의 클릭 판정만 넓힘 (raycastPadding 음수 = 바깥으로). 모양은 그대로, 끝나면 되돌림
         void Widen()
         {
@@ -129,6 +132,7 @@ namespace CardShop.Interaction.Pc
                 EventSystem.current.SetSelectedGameObject(null);
             current = null;
             roots.Clear();
+            ReserveHorizontal = false;
             if (frame != null) frame.gameObject.SetActive(false);
         }
 
@@ -148,8 +152,8 @@ namespace CardShop.Interaction.Pc
             if (k == null) return;
             if (k.upArrowKey.wasPressedThisFrame || k.wKey.wasPressedThisFrame) Move(Vector2.up);
             else if (k.downArrowKey.wasPressedThisFrame || k.sKey.wasPressedThisFrame) Move(Vector2.down);
-            else if (k.leftArrowKey.wasPressedThisFrame || k.aKey.wasPressedThisFrame) Move(Vector2.left);
-            else if (k.rightArrowKey.wasPressedThisFrame || k.dKey.wasPressedThisFrame) Move(Vector2.right);
+            else if (!ReserveHorizontal && (k.leftArrowKey.wasPressedThisFrame || k.aKey.wasPressedThisFrame)) Move(Vector2.left);
+            else if (!ReserveHorizontal && (k.rightArrowKey.wasPressedThisFrame || k.dKey.wasPressedThisFrame)) Move(Vector2.right);
             if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame) Submit();
         }
 

@@ -38,6 +38,7 @@ namespace CardShop.Interaction.Pc
         float holdDistance = HoldDistance;
         bool pressingButton;                    // 쓰기 키로 누름 버튼을 누르는 중
         readonly PcMopSwing mopSwing = new PcMopSwing();
+        readonly PcScannerHold scannerHold = new PcScannerHold();
         bool mopScrubbing;                      // 얼룩을 보며 왼쪽 클릭을 누르는 중 (BUG-037 문지르기)
         bool blocked;                           // 커서를 다시 잠근 클릭: 버튼을 뗄 때까지 입력 무시
         bool pickingTrash;                      // 왼쪽 클릭으로 쓰레기를 줍는 중 (뗄 때까지 "집기"로 넘김)
@@ -48,6 +49,10 @@ namespace CardShop.Interaction.Pc
         public XRRayInteractor Interactor => ray;
         /// <summary>모니터 · 바인더 화면 보기 (PcRig가 넣음). 클릭을 XRI보다 먼저 받음</summary>
         public PcFocusView Focus { get; set; }
+        /// <summary>계산 작업 자리 (PcRig가 넣음). 계산대를 빈손으로 클릭하면 들어감</summary>
+        public PcCheckoutInput Checkout { get; set; }
+        /// <summary>팩 꽂이 작업 자리 (PcRig가 넣음). 꽂이를 클릭하면 들어감</summary>
+        public PcRackInput Rack { get; set; }
         /// <summary>슬라임 커서 화면 자리 (px, PcRig가 매 프레임 넣음)</summary>
         public Vector2 PointerScreen { get; set; }
         /// <summary>R을 누른 채 쥔 물건을 돌리는 중 (이때는 마우스로 둘러보지 않음)</summary>
@@ -100,6 +105,13 @@ namespace CardShop.Interaction.Pc
             if (ray != null) ray.raycastMask = menu ? (LayerMask)0 : physicsMask;
         }
 
+        /// <summary>쥔 물건을 게임이 놓게 함 (Esc로 작업 자리를 나올 때). 집기 기억을 지우고 선택 값을 바로 꺼서 곧바로 다시 집지 않게</summary>
+        public void DropGrab()
+        {
+            grab.Drop();
+            ray.selectInput.QueueManualState(false, 0f);
+        }
+
         /// <summary>지금 누르고 있는 버튼 · 키를 뗄 때까지 입력을 무시 (커서를 다시 잠근 클릭)</summary>
         public void BlockUntilRelease() => blocked = true;
 
@@ -115,6 +127,19 @@ namespace CardShop.Interaction.Pc
             // 한 프레임 안에 눌렀다 뗀 짧은 클릭도 한 프레임은 누른 것으로 (XRI는 넘긴 값을 다음 프레임에 읽음)
             bool grabHeld = grabDown || mouse.rightButton.isPressed || (k && keys.eKey.isPressed);
             bool useHeld = useDown || mouse.leftButton.isPressed || (k && (keys.fKey.isPressed || keys.spaceKey.isPressed));
+            // 계산 작업 자리(12-03): E = 스캐너 들기(집기 아님), Space = 결제(쓰기 아님). 우클릭 · 좌클릭 · F는 그대로
+            PcStation station = Focus != null ? Focus.Station : null;
+            bool eTool = k && station != null && station.EHoldsScanner;
+            if (eTool)
+            {
+                grabDown = mouse.rightButton.wasPressedThisFrame;
+                grabHeld = grabDown || mouse.rightButton.isPressed;
+            }
+            if (k && station != null && station.SpaceIsPay)
+            {
+                useDown = mouse.leftButton.wasPressedThisFrame || keys.fKey.wasPressedThisFrame;
+                useHeld = useDown || mouse.leftButton.isPressed || keys.fKey.isPressed;
+            }
             bool rawGrabDown = grabDown, rawUseDown = useDown, wasBlocked = blocked; // 진단 로그용 (막히기 전 값)
             if (blocked)
             {
@@ -122,9 +147,11 @@ namespace CardShop.Interaction.Pc
                 grabDown = grabHeld = useDown = useHeld = false;
             }
 
+            bool toolHeld = eTool && scannerHold.Update(ray, keys.eKey.isPressed && !blocked); // E 누르는 동안 스캐너 들기
+            if (station != null && station.RightClickTakesBack && mouse.rightButton.wasPressedThisFrame && !blocked) PcRackDrop.TakeBack(ray); // 꽂이: 우클릭 = 꺼내기
             bool holding = HoldingGrab();
             // 조준점이 지금 할 수 있는 일 — 왼쪽 클릭 처리와 조준점 안내가 같은 값을 씀 (PcAim, 12-01 키 통합)
-            PcAimKind aim = (Focus != null && Focus.Active) || Revealing ? PcAimKind.None : PcAim.Resolve(ray, holding);
+            PcAimKind aim = (Focus != null && Focus.Active && !Focus.PhysicsRay) || Revealing ? PcAimKind.None : PcAim.Resolve(ray, holding);
             // 자르는 중인 팩은 오른쪽 클릭으로 놓지 않음 (Space를 누른 채 실수로 놓침 방지)
             if (aim == PcAimKind.PackCutting) grabDown = false;
             // 쥔 물건을 조준점이 가리키는 봉투 · 쓰레기통 · 꽂이 빈 칸에 왼쪽 클릭으로 바로 넣음 (PcBagDrop · PcTrashDrop · PcRackDrop)
@@ -156,18 +183,32 @@ namespace CardShop.Interaction.Pc
             // 화면 보기 중에는 화면 UI를 마우스(GraphicRaycaster)로 누름 → 손 레이의 UI 누르기는 끔 (한 번 클릭이 두 번 눌리지 않게)
             bool mouseUi = (Focus != null && Focus.UsesMouse) || CardShop.UI.Hud.PcPauseScreen.Active; // 화면 고정 일시정지 메뉴도 마우스로
             if (ray.enableUIInteraction == mouseUi) ray.enableUIInteraction = !mouseUi;
+            // 계산대 작업 자리 들어가기(빈손 왼쪽 클릭)에 쓴 클릭도 XRI에 넘기지 않음 (12-03)
+            // 들어가기는 왼쪽 클릭만 (Space · F는 계산 결제 · 쓰기 키라 진입으로 쓰지 않음)
+            bool leftDown = useDown && mouse.leftButton.wasPressedThisFrame;
+            if (Checkout != null && Checkout.ConsumeClick(leftDown, holding))
+            {
+                blocked = true;
+                grabDown = grabHeld = useDown = useHeld = false;
+            }
+            // 팩 꽂이 작업 자리 들어가기 (꽂이 왼쪽 클릭, 12-03). 쥔 팩을 빈 칸에 꽂는 클릭은 위에서 이미 처리됨
+            if (Rack != null && Rack.ConsumeClick(leftDown, holding))
+            {
+                blocked = true;
+                grabDown = grabHeld = useDown = useHeld = false;
+            }
             // 화면 보기 들어가기 · 나가기에 쓴 클릭은 XRI에 넘기지 않음 (들어간 클릭이 화면 버튼까지 누르지 않게)
             if (Focus != null && Focus.ConsumeClick(useDown, grabDown, holding, PointerScreen))
             {
                 blocked = true;
                 grabDown = grabHeld = useDown = useHeld = false;
             }
-            if (Focus != null && Focus.Active) grabDown = grabHeld = false; // 보는 중 오른쪽 클릭 = 돌아가기
+            if (Focus != null && Focus.Active && !Focus.InStation) grabDown = grabHeld = false; // 보는 중 오른쪽 클릭 = 돌아가기 (작업 자리는 E · 우클릭을 각 자리가 씀)
             // 누름 버튼은 "쓰기"로 누름: 버튼을 가리키고 누르기 시작해야 함 (누른 채 쓸고 지나가며 눌리지 않게)
             if (!useHeld || holding || Revealing) pressingButton = false;
             else if (useDown && PointingAtButton()) pressingButton = true;
 
-            bool select = grab.Update(grabDown, grabHeld, holding) || pressingButton;
+            bool select = grab.Update(grabDown, grabHeld, holding && !toolHeld) || pressingButton || toolHeld;
             ray.selectInput.QueueManualState(select, select ? 1f : 0f);
 
             bool use = useHeld && !pressingButton;

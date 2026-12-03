@@ -98,6 +98,14 @@ namespace CardShop.Logic
             return true;
         }
 
+        /// <summary>PC: 다른 곳(PcPackTear)에서 잰 진행 0~1을 선으로 — 왼쪽 끝부터 그만큼. 0 이하면 지움</summary>
+        public void ShowProgress(float progress)
+        {
+            if (progress <= 0f) { Reset(); return; }
+            Min = -width * 0.5f;
+            Max = Min + width * Clamp01(progress);
+        }
+
         static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
     }
 }

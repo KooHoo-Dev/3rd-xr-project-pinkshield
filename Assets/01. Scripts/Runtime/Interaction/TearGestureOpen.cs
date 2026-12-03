@@ -1,5 +1,6 @@
 using System;
 using CardShop.Core;
+using CardShop.Interaction.Pc;
 using CardShop.Logic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -17,9 +18,10 @@ namespace CardShop.Interaction
     /// 3) 왼손 그립을 놓으면 고정이 풀리고 자르던 진행도도 초기화됩니다.
     /// 오른손으로 잡은 팩은 일반 물건처럼 들기만 합니다.
     /// PC (PC_UI_전면개편_설계 3-4b, 12-01 긴급 수정): 열 수 있을 때(퇴근 후 · 1일차 선물 팩) 오른쪽 클릭으로 집으면
-    /// 화면 가운데보다 세로 pcScreenRaise(6%, BUG-026에서 20% → 6%) 위에 카메라를 따라 고정 → **Space를 꾹 누르는 동안** 윗부분이 스르륵 잘리고
-    /// (pcCutSeconds), 중간에 떼면 되감김. 다 잘리면 개봉 요청. 뜯긴 뒤 넘기기는 RevealInput(Space · 왼쪽 클릭, 뗀 뒤부터 셈).
-    /// 열 수 없을 때(영업 중 진열)는 다른 물건처럼 들기만 함. 예전 "왼쪽 클릭으로 고정 → 좌우로 끌어 자르기"는 없앰.
+    /// 화면 가운데보다 세로 pcScreenRaise(6%, BUG-026에서 20% → 6%) 위에 고정(PcStation으로 시점 고정 · 커서 풀림) →
+    /// **Space를 꾹 누르거나(pcCutSeconds) 왼쪽 클릭을 누른 채 오른쪽으로 끌면** 윗부분이 잘리고, 중간에 떼면 되감김. 그냥 클릭은 안 자름(카드 넘기기용).
+    /// 다 잘리면 개봉 요청. 뜯긴 뒤 넘기기는 RevealInput(Space · 왼쪽 클릭, 뗀 뒤부터 셈). 열 수 없을 때(영업 중 진열)는 다른 물건처럼 들기만 함.
+    /// 진행 계산: VR 긋기 = TearCut, PC 꾹 · 끌기 = PcPackTear (12-03 합치기 결정). 자른 선은 둘 다 TearCut의 Min/Max로 그림.
     /// </summary>
     [RequireComponent(typeof(XRGrabInteractable), typeof(BoxCollider))]
     public sealed class TearGestureOpen : MonoBehaviour, IPackOpenMethod
@@ -57,12 +59,15 @@ namespace CardShop.Interaction
         [Tooltip("중간에 떼면 이 시간에 걸쳐 되감김 (초)")]
         [SerializeField] float pcRewindSeconds = 0.25f;
 
-        TearCut cut;             // 자른 정도 · PC 되감기 · 거부 뒤 뗄 때까지 기다림 (순수 C#)
+        TearCut cut;             // VR 긋기 진행 · 자른 선 구간 (순수 C#)
+        float pcProgress;        // 0~1 자른 정도 (PcPackTear 결과)
+        readonly PcPackTear pcTear = new PcPackTear(); // Space 꾹 · 끌기 · 되감기 계산, 개봉 뒤에는 입력을 뗄 때까지 잠금
+        PcStation station;       // 12-03: PC에서 팩을 눈앞에 든 동안 시점 고정 + 커서 풀림
 
         /// <summary>PC: 눈앞(정면 살짝 위)에 띄운 상태 (조준점 키 안내용)</summary>
         public bool PcPresented => presented && PlayerPlatform.IsPc;
         /// <summary>PC: 자른 정도 0~1 (0보다 크면 오른쪽 클릭으로 놓지 않음 — PcHand가 읽음)</summary>
-        public float PcProgress => PlayerPlatform.IsPc && presented && cut != null ? cut.HoldProgress : 0f;
+        public float PcProgress => PlayerPlatform.IsPc && presented ? pcProgress : 0f;
 
         XRGrabInteractable grab;
         Rigidbody body;
@@ -136,7 +141,10 @@ namespace CardShop.Interaction
             transform.SetPositionAndRotation(p.position, p.rotation);
             scaleBeforePresent = transform.localScale;
             transform.localScale = scaleBeforePresent * (pc ? PcPresentScale(cam) : presentScale);
-            cut.Begin();
+            cut.Reset();
+            pcProgress = 0f;
+            pcTear.Reset();
+            if (pc) BeginStation(cam);
             if (body != null)
             {
                 // Transform만 옮기면 Rigidbody 보간이 손 위치로 되돌려 놓을 수 있습니다 (BUG-003과 같은 원인).
@@ -152,10 +160,38 @@ namespace CardShop.Interaction
             ShowLines(true);
         }
 
+        // PC: 지금 시점 그대로 고정하고 커서를 풂 (고개를 돌려도 팩이 따라다니는 어지럼 방지). Esc · 오른쪽 클릭으로 나오면 팩을 놓음
+        void BeginStation(Camera cam)
+        {
+            PcFocusView focus = PcFocusView.Current;
+            if (focus == null) return;
+            // 오른쪽 클릭은 평소처럼 "놓기"(PcGrabButton)가 받고, 놓이면 EndPresent가 작업 자리를 나옴 → RightClickExits는 끔
+            var s = new PcStation
+            {
+                ViewPosition = cam.transform.position, ViewRotation = cam.transform.rotation, Watch = transform,
+                RightClickExits = false, Hint = "돌아가기  <color=#E2BE6A>[Esc]</color> · <color=#E2BE6A>[우클릭]</color>",
+            };
+            s.Exited = () => { if (station == s) { station = null; ReleaseFromHand(); } };
+            if (focus.Begin(s)) station = s;
+        }
+
+        void ReleaseFromHand()
+        {
+            if (PcFocusView.Current != null) PcFocusView.Current.DropHeld();
+            if (grab != null && grab.isSelected && grab.interactionManager != null)
+                grab.interactionManager.SelectExit(grab.firstInteractorSelecting, grab);
+        }
+
         void EndPresent()
         {
             presented = false;
-            cut.Begin();
+            if (station != null)
+            {
+                station = null; // Exited가 다시 팩을 놓으려 하지 않게 먼저 비움
+                if (PcFocusView.Current != null) PcFocusView.Current.Exit();
+            }
+            pcProgress = 0f;
+            pcTear.Reset();
             transform.localScale = scaleBeforePresent;
             grab.trackPosition = true;
             grab.trackRotation = true;
@@ -202,13 +238,23 @@ namespace CardShop.Interaction
 
             var keys = UnityEngine.InputSystem.Keyboard.current;
             var mouse = UnityEngine.InputSystem.Mouse.current;
-            // Space 또는 왼쪽 클릭을 누르는 동안 자름 (BUG-055: 클릭으로도)
-            bool held = (keys != null && keys.spaceKey.isPressed) || (mouse != null && mouse.leftButton.isPressed);
+            // 12-03: Space를 꾹 누르거나, 왼쪽 클릭을 누른 채 오른쪽으로 끌어 자름 (그냥 클릭은 자르지 않음 — 클릭은 카드 넘기기). 계산은 PcPackTear
             GameFlow flow = GameContext.Instance != null ? GameContext.Instance.GetComponent<GameFlow>() : null;
             float dt = flow != null && flow.IsPaused ? 0f : Time.deltaTime; // 일시정지 동안 멈춤 (닫으면 뗀 것이라 되감김)
-            bool done = cut.Hold(held, dt, pcCutSeconds, pcRewindSeconds);
+            pcTear.CutSeconds = pcCutSeconds;
+            pcTear.RewindSeconds = pcRewindSeconds;
+            pcProgress = pcTear.Step(keys != null && keys.spaceKey.isPressed,
+                mouse != null && mouse.leftButton.wasPressedThisFrame, mouse != null && mouse.leftButton.isPressed,
+                mouse != null ? mouse.position.ReadValue().x : 0f, dt);
+
+            cut.ShowProgress(pcProgress); // 왼쪽 끝부터 자른 만큼 (0이면 지움)
             UpdateCutLine();
-            if (done) Requested?.Invoke(); // 개봉되면 팩이 사라지고, 거부되면(영업 중 · 돈 부족) 그대로 눈앞에
+            if (pcProgress < 1f) return;
+
+            pcProgress = 0f;
+            pcTear.Complete();
+            ResetCut();
+            Requested?.Invoke(); // 개봉되면 팩이 사라지고, 거부되면(영업 중 · 돈 부족) 그대로 눈앞에
         }
 
         // 화면 가운데보다 세로 pcScreenRaise 위 (시야각 기준), 앞면(-Z)이 카메라 쪽 · 카메라를 따라감
