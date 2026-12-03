@@ -8,8 +8,9 @@ namespace CardShop.UI.Hud
     /// - 대사 줄: 튜토리얼 대사. 다음 대사 · 단계 끝까지 남음. 이름표 = 사장님(금) / 혼잣말(하늘)
     /// - 혼잣말 줄: 퇴근 · 아침 · 가게 밖 혼잣말. 글자 수만큼 떠 있다 흐려짐(WorldToast와 같은 시간). 대사 줄이 있으면 그 위에
     /// VR은 공중 판(TutorialCaption · WorldToast) 그대로이고, 이 클래스는 PC에서만 만들어집니다.
-    /// 12-03 밤: 혼잣말 줄은 손님 말풍선과 같은 작은 흰 말풍선(<see cref="PcTalkStyle"/>). 몸이 없는 사장님 한마디(접힌 팩 시크릿 대사)도
-    /// 같은 줄에 "사장님" 이름표로 (<see cref="ShowAside"/>, 혼잣말 끄기 옵션과 상관없이 나옴).
+    /// 12-03 밤: 혼잣말 줄은 손님 말풍선과 같은 작은 흰 말풍선(<see cref="PcTalkStyle"/>).
+    /// 12-04: 몸이 없는 사장님 한마디(접힌 팩 시크릿 대사)는 혼잣말 줄을 빌리지 않고 자기 줄(같은 흰 모양, 혼잣말 위)에 —
+    /// 혼잣말 줄은 늘 "혼잣말"만, 서로 덮거나 이름표가 바뀌지 않음 (<see cref="PcTalkChannel"/>, 혼잣말 끄기 옵션과 상관없이 나옴).
     /// </summary>
     public sealed class PcSubtitle : MonoBehaviour
     {
@@ -21,12 +22,10 @@ namespace CardShop.UI.Hud
         static readonly Vector2 Padding = new Vector2(30f, 22f);
 
         HudBox line;
-        HudBox talk;
-        PcTalker talkWho = PcTalker.Self;
-        float talkLeft;                  // 혼잣말 남은 시간 (초, 일시정지 동안 멈춤)
-        string pendingTalk;              // 대사가 막 나와 기다리는 혼잣말 (하나만, 새 것이 오면 바꿈)
-        PcTalker pendingWho = PcTalker.Self;
-        float pendingSeconds = -1f;      // 0보다 크면 이 시간만큼 (사장님 한마디)
+        HudBox talk;                     // 혼잣말 줄 (늘 "혼잣말")
+        HudBox aside;                    // 사장님 한마디 줄 (늘 "사장님")
+        readonly PcTalkChannel selfChan = new PcTalkChannel(PcTalker.Self);
+        readonly PcTalkChannel bossChan = new PcTalkChannel(PcTalker.Boss);
         readonly CardShop.Logic.RepeatMemory talkMemory = new CardShop.Logic.RepeatMemory();
 
         /// <summary>대사 줄이 떠 있는가 · 지금 대사가 나온 때 · 대사 · 혼잣말이 마지막으로 새로 나온 때 (PcNoticeBar가 "한 번에 한 마디"에 씀)</summary>
@@ -43,6 +42,7 @@ namespace CardShop.UI.Hud
             var bottom = new Vector2(0.5f, 0f);
             s.line = new HudBox(canvas, "Line", bottom, bottom, FontSize, MaxWidth, Padding, true);
             s.talk = PcTalkStyle.NewBox(canvas, "SelfTalk", bottom, bottom);
+            s.aside = PcTalkStyle.NewBox(canvas, "BossAside", bottom, bottom);
             s.line.Root.anchoredPosition = new Vector2(0f, Bottom);
             return s;
         }
@@ -67,30 +67,24 @@ namespace CardShop.UI.Hud
         public void ShowSelfTalk(string text)
         {
             if (!talkMemory.TryUse(text, Time.unscaledTime)) return;
-            pendingTalk = text;
-            pendingWho = PcTalker.Self;
-            pendingSeconds = -1f;
+            selfChan.Queue(text);
         }
 
-        /// <summary>몸이 없는 한마디 (사장님 · 혼잣말)를 혼잣말 줄에 seconds 동안. 사장님 말은 혼잣말 끄기 옵션과 상관없이 나옴</summary>
-        public void ShowAside(bool boss, string text, float seconds)
+        /// <summary>몸이 없는 한마디를 seconds 동안. 사장님은 사장님 줄, 혼잣말은 혼잣말 줄 (화자끼리 섞이지 않음)</summary>
+        public void ShowAside(bool fromBoss, string text, float seconds)
         {
             if (string.IsNullOrEmpty(text)) return;
-            pendingTalk = text;
-            pendingWho = boss ? PcTalker.Boss : PcTalker.Self;
-            pendingSeconds = seconds;
+            (fromBoss ? bossChan : selfChan).Queue(text, seconds);
         }
 
-        void ShowPendingTalk()
+        void ShowPending(PcTalkChannel c, HudBox box)
         {
             float now = Time.unscaledTime;
-            bool boss = pendingWho == PcTalker.Boss;
-            if (!boss && !PcHudOptions.IsOn(PcHudOption.SelfTalk)) pendingTalk = null; // 옵션으로 끔: 기다리던 혼잣말도 버림 (쌓지 않음, 12-03 ②)
-            if (pendingTalk == null || Paused || !CardShop.Logic.MessageGate.CanShow(boss, now, LastTextAt, line.Visible, LineShownAt, false)) return;
-            talkWho = pendingWho;
-            PcTalkStyle.Show(talk, talkWho, CardShop.UI.PaperBubble.EmphasisByColor(pendingTalk));
-            talkLeft = pendingSeconds > 0f ? pendingSeconds : WorldToast.SecondsFor(pendingTalk);
-            pendingTalk = null;
+            bool urgent = c.Who == PcTalker.Boss; // 사장님 말은 혼잣말 끄기 옵션 · 간격과 상관없이
+            if (!urgent && !PcHudOptions.IsOn(PcHudOption.SelfTalk)) c.Drop(); // 옵션으로 끔: 기다리던 혼잣말도 버림 (쌓지 않음, 12-03 ②)
+            if (!c.HasPending || Paused || !CardShop.Logic.MessageGate.CanShow(urgent, now, LastTextAt, line.Visible, LineShownAt, false)) return;
+            string text = c.Take(WorldToast.SecondsFor(c.Pending));
+            PcTalkStyle.Show(box, c.Who, CardShop.UI.PaperBubble.EmphasisByColor(text));
             LastTextAt = now;
         }
 
@@ -100,14 +94,22 @@ namespace CardShop.UI.Hud
         void LateUpdate()
         {
             if (line.Visible) line.Tick(1f);
-            ShowPendingTalk();
-            if (!talk.Visible) return;
-            if (talkWho == PcTalker.Self && !PcHudOptions.IsOn(PcHudOption.SelfTalk)) { talk.Hide(); return; }
-            if (!Paused) talkLeft -= Time.unscaledDeltaTime;
-            if (talkLeft <= 0f) { talk.Hide(); return; }
+            ShowPending(bossChan, aside);
+            ShowPending(selfChan, talk);
+            if (talk.Visible && !PcHudOptions.IsOn(PcHudOption.SelfTalk)) { selfChan.End(); talk.Hide(); }
             float y = line.Visible ? Bottom + line.Size.y + Gap : Bottom;
-            talk.Root.anchoredPosition = new Vector2(0f, y);
-            talk.Tick(talkLeft / FadeSeconds);
+            y = Place(selfChan, talk, y);
+            Place(bossChan, aside, y);
+        }
+
+        /// <summary>줄 하나를 y에 놓고 시간을 흘림. 다음 줄이 놓일 y를 돌려줌 (혼잣말 → 그 위 사장님 한마디)</summary>
+        float Place(PcTalkChannel c, HudBox box, float y)
+        {
+            if (!box.Visible) return y;
+            if (!c.Tick(Paused ? 0f : Time.unscaledDeltaTime)) { box.Hide(); return y; }
+            box.Root.anchoredPosition = new Vector2(0f, y);
+            box.Tick(c.Left / FadeSeconds);
+            return y + box.Size.y + Gap;
         }
 
         static string Label(bool boss) => boss ? "사장님" : "혼잣말";
