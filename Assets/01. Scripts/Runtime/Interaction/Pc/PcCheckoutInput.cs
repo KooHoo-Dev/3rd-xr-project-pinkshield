@@ -22,6 +22,7 @@ namespace CardShop.Interaction.Pc
     {
         const float ViewPitchDeg = 40f;   // 계산대를 내려다보는 각도
         const float PadMeters = 0.3f;     // 계산대 둘레 여유
+        const float NearCounterMeters = 1.1f; // 계산대 원점에서 이 안을 가리키면 계산대 (상판 포함)
 
         PcHand hand;
         PcFocusView focus;
@@ -55,10 +56,18 @@ namespace CardShop.Interaction.Pc
             GameFlow flow = GameContext.Instance != null ? GameContext.Instance.GetComponent<GameFlow>() : null;
             if (flow == null || flow.CurrentPhase != GamePhaseId.Business || flow.IsPaused) return false;
             var ray = hand.Interactor;
-            if (!ray.TryGetCurrent3DRaycastHit(out RaycastHit hit) || !IsCheckoutPart(hit.collider)) return false;
+            if (!ray.TryGetCurrent3DRaycastHit(out RaycastHit hit) || !(IsCheckoutPart(hit.collider) || NearCounter(hit.point))) return false;
             // 포스기의 [결제] 같은 누름 버튼은 그대로 누르게 둠
             if (ray.interactablesHovered.Count > 0 && !(ray.interactablesHovered[0] is XRGrabInteractable)) return false;
             return Enter();
+        }
+
+        // 계산대 상판 · 둘레도 계산대로 봄 (물건 · 포스기 · 봉투만이 아니라 "계산대를 눌렀을 때" 들어가게)
+        static bool NearCounter(Vector3 point)
+        {
+            foreach (CheckoutCounter c in FindObjectsByType<CheckoutCounter>(FindObjectsSortMode.None))
+                if (c.isActiveAndEnabled && (c.transform.position - point).sqrMagnitude <= NearCounterMeters * NearCounterMeters) return true;
+            return false;
         }
 
         static bool IsCheckoutPart(Collider c) =>

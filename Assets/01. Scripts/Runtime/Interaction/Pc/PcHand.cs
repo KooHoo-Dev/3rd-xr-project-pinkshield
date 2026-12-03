@@ -184,13 +184,15 @@ namespace CardShop.Interaction.Pc
             bool mouseUi = (Focus != null && Focus.UsesMouse) || CardShop.UI.Hud.PcPauseScreen.Active; // 화면 고정 일시정지 메뉴도 마우스로
             if (ray.enableUIInteraction == mouseUi) ray.enableUIInteraction = !mouseUi;
             // 계산대 작업 자리 들어가기(빈손 왼쪽 클릭)에 쓴 클릭도 XRI에 넘기지 않음 (12-03)
-            if (Checkout != null && Checkout.ConsumeClick(useDown, holding))
+            // 들어가기는 왼쪽 클릭만 (Space · F는 계산 결제 · 쓰기 키라 진입으로 쓰지 않음)
+            bool leftDown = useDown && mouse.leftButton.wasPressedThisFrame;
+            if (Checkout != null && Checkout.ConsumeClick(leftDown, holding))
             {
                 blocked = true;
                 grabDown = grabHeld = useDown = useHeld = false;
             }
             // 팩 꽂이 작업 자리 들어가기 (꽂이 왼쪽 클릭, 12-03). 쥔 팩을 빈 칸에 꽂는 클릭은 위에서 이미 처리됨
-            if (Rack != null && Rack.ConsumeClick(useDown, holding))
+            if (Rack != null && Rack.ConsumeClick(leftDown, holding))
             {
                 blocked = true;
                 grabDown = grabHeld = useDown = useHeld = false;
