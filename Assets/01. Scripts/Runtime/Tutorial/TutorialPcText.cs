@@ -10,6 +10,7 @@ namespace CardShop.Tutorial
     /// - 표에 없는 단계는 낱말만 바꿈(<see cref="PcWording"/>) → 새 단계가 생겨도 VR 말이 남지 않게
     /// - PC에만 있는 단계: intro-move (걷기 · 둘러보기, intro-menu 다음),
     ///   pay-enter (첫 계산: 계산대를 왼쪽 클릭해 계산 자리로, pay-hold 다음 · 12-03 저녁) → E 스캐너 → 봉투 → Space 결제
+    /// - after-wallet: 손목 대신 왼쪽 위 SLIME PAY 카드 (말하기 단계, 강조 테는 PcWalletHighlight)
     /// 시퀀스 에셋(SO)의 단계를 그대로 고치면 에디터 Play 중 에셋이 바뀌어 저장되므로 복사본에만 바꿉니다.
     /// </summary>
     public static class TutorialPcText
@@ -20,6 +21,9 @@ namespace CardShop.Tutorial
         public const string EnterKey = "pay-enter";
         const string EnterLine = "계산은 계산 자리에서!\n계산대를 왼쪽 클릭해 봐.";
         const string EnterHint = "계산대를 보고 왼쪽 클릭 (나올 땐 Esc · 오른쪽 클릭)";
+        /// <summary>일당 뒤 "지갑 보기" 단계. PC는 손목 지갑이 없어 왼쪽 위 상태 카드를 강조하며 말하고 몇 초 뒤 끝 (12-03 밤)</summary>
+        public const string WalletKey = "after-wallet";
+        public const float WalletSeconds = 5f;
 
         // key → (말풍선, 힌트). null이면 그 칸은 낱말 바꾸기로
         static readonly Dictionary<string, (string line, string hint)> Lines = new Dictionary<string, (string, string)>
@@ -41,7 +45,7 @@ namespace CardShop.Tutorial
             ["stain-1"] = (null, "얼룩을 보며 왼쪽 클릭을 꾹!"),
             ["thief-hold"] = ("저 복면, 도둑이야!\n대걸레를 집고 한 대 쳐!", "카운터 옆 대걸레에 오른쪽 클릭! 도둑을 보며 왼쪽 클릭으로 휘둘러!"),
             // 정산 뒤 · 집
-            ["after-wallet"] = ("오늘 일당 들어왔다!\nTab을 꾹 눌러 지갑을 봐.", null),
+            [WalletKey] = ("오늘 일당 들어왔다!\n왼쪽 위 SLIME PAY 카드가 내 지갑이야.", null),
             ["home-market"] = ("모니터 ▶를 누르면 슬라임 홈쇼핑.\n가구를 사면 오늘 밤 바로 와!", null),
             ["decor-lamp"] = ("새 조명은 왼쪽 클릭하면\n켜고 끌 수 있네.", null),
             ["decor-aircon"] = ("에어컨도 왼쪽 클릭으로 켜고 꺼.\n아, 시원하다~", null),
@@ -59,6 +63,7 @@ namespace CardShop.Tutorial
                 Lines.TryGetValue(copy.key ?? "", out var pc);
                 copy.line = pc.line ?? PcWording.Convert(copy.line);
                 copy.idleHint = pc.hint ?? PcWording.Convert(copy.idleHint);
+                if (copy.key == WalletKey) { copy.doneOn = TutorialSignal.None; copy.seconds = WalletSeconds; copy.timeout = 0f; } // 손목을 돌릴 일이 없음
                 result.Add(copy);
 
                 if (copy.key == MoveAfter) result.Add(MoveStep(copy));

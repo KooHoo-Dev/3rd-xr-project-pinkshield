@@ -30,7 +30,7 @@ namespace CardShop.Tests
         public void Default_AllOn()
         {
             foreach (PcHudOption o in PcHudOptions.All) Assert.IsTrue(PcHudOptions.IsOn(o), o.ToString());
-            Assert.AreEqual(7, PcHudOptions.All.Length);
+            Assert.AreEqual(6, PcHudOptions.All.Length, "시계 옵션은 12-03 밤에 뺌");
         }
 
         [Test]
@@ -40,7 +40,7 @@ namespace CardShop.Tests
             Assert.IsFalse(PcHudOptions.IsOn(PcHudOption.KeyDock));
             PcHudOptions.UseStore(store); // 껐다 켠 셈 (기억을 비우고 저장소에서 다시 읽음)
             Assert.IsFalse(PcHudOptions.IsOn(PcHudOption.KeyDock), "저장된 값이 남음");
-            Assert.IsTrue(PcHudOptions.IsOn(PcHudOption.Clock), "다른 옵션은 그대로");
+            Assert.IsTrue(PcHudOptions.IsOn(PcHudOption.SelfTalk), "다른 옵션은 그대로");
         }
 
         [Test]

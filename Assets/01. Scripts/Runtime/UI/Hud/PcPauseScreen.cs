@@ -63,6 +63,7 @@ namespace CardShop.UI.Hud
             root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
             root.anchoredPosition3D = Vector3.zero;
             root.localRotation = Quaternion.identity;
+            PcMockupDress.Pause(root); // 시안 톤: 잉크 테 · 제목 옆 N일차 · 보라 버튼 → 크림 종이 버튼
             Vector2 size = root.rect.size;
             float scale = Mathf.Min(HudKit.Reference.y * FitHeight / Mathf.Max(1f, size.y), HudKit.Reference.x * FitWidth / Mathf.Max(1f, size.x));
             root.localScale = Vector3.one * scale;

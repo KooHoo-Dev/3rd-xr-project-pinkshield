@@ -33,7 +33,8 @@ namespace CardShop.Interaction.Pc
 
     /// <summary>
     /// PC 호버 안내 (12-03 저녁 보완, DEC-050 이어서): 옛 흰 글씨 이름표 · 화살표를 끈 자리를 "가리키면 이름 + 할 일 + 키" 카드로 채움.
-    /// - 이름: 옛 이름표 글(<see cref="PcWorldNames"/>) → 없으면 조준 종류(<see cref="PcAimKind"/>)에서 ("쓰레기", "봉투" …)
+    /// - 이름: 가리킨 물건 종류 · 버튼 글씨(<see cref="PcWorldNames.NameOf"/>) → 없으면 조준 종류(<see cref="PcAimKind"/>)에서 ("쓰레기", "봉투" …).
+    ///   "물건" · "버튼" 같은 뭉뚱그린 이름은 쓰지 않음 (12-03 밤 사용자 지적) — 모르면 이름 칩 없이 키만
     /// - 설명: 이름표 괄호 설명 → 없으면 아래 표 → 조준 종류 설명
     /// - 키: 조준 안내(<see cref="PcAim.Prompt"/>, 실제 입력과 같은 값) → 없으면 작업 자리 들어가기 안내(계산대 · 꽂이 · 바인더 · 컴퓨터)
     /// 글 만들기는 순수 계산(<see cref="Build"/>, PcHoverInfoTests). 그리는 곳은 <see cref="PcCrosshair"/>, 옵션 "가리킨 물건 안내"로 끔.
@@ -48,13 +49,13 @@ namespace CardShop.Interaction.Pc
             { "결제", "계산 자리에서는 Space로도 결제" },
             { "퇴근", "영업이 끝나면 눌러서 퇴근" },
             { "상자 열기", "돈을 내고 10팩 상자 열기" },
+            { "스캐너", "계산 자리에서 E를 꾹 누르면 들어요" },
+            { "카드 팩", "집어서 살펴보거나 꽂이에 꽂아요" },
         };
 
         public static string TitleFor(PcAimKind kind) => kind switch
         {
-            PcAimKind.Grabbable => "물건",
             PcAimKind.Trash or PcAimKind.CarryTrash => "쓰레기",
-            PcAimKind.Button => "버튼",
             PcAimKind.PackReady or PcAimKind.PackCutting => "카드팩",
             PcAimKind.BagTarget => "봉투",
             PcAimKind.BinTarget => "쓰레기통",
@@ -109,7 +110,7 @@ namespace CardShop.Interaction.Pc
             {
                 PcHoverCard e = EnterCard(enter);
                 string keys = aim == PcAimKind.Grabbable && enter != PcEnterHint.Counter && !string.IsNullOrEmpty(aimKeys) ? e.Keys + "   " + aimKeys : e.Keys;
-                return new PcHoverCard(title ?? e.Title, note ?? e.Note, keys);
+                return new PcHoverCard(title ?? e.Title, note ?? NoteFor(title) ?? e.Note, keys);
             }
             if (!string.IsNullOrEmpty(aimKeys))
             {
@@ -131,7 +132,7 @@ namespace CardShop.Interaction.Pc
             PcEnterHint enter = PcEnterHint.None;
             if (!holding && hand.Interactor.TryGetCurrent3DRaycastHit(out RaycastHit hit))
             {
-                name = PcWorldNames.NameOf(hit.transform);
+                name = PcWorldNames.NameOf(hit.collider);
                 if (focus == null || !focus.Active) enter = EnterAt(hit.collider);
             }
             return Build(name, hand.Aim, hand.Prompt, enter);

@@ -70,6 +70,7 @@ namespace CardShop.Presentation
             Button prev = FindButton(page, "Prev"), next = FindButton(page, "Next");
             if (prev != null) UiSkin.StyleButton(prev, UiButtonKind.Normal);
             if (next != null) UiSkin.StyleButton(next, UiButtonKind.Normal);
+            PcMockupDress.Binder(page); // PC만: 12-03 시안 톤 (남색 표지 · 밝은 속지 · 잉크 테)
         }
 
         // 속성 탭(Tab_All …) + 정렬(Tab_Sort)을 판 오른쪽 바깥에 세로로, 속성 색으로

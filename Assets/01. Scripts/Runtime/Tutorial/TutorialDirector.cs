@@ -56,6 +56,7 @@ namespace CardShop.Tutorial
         public bool IntroDone => !sessionOn || progress == null || progress.Skipped || !progress.HasPendingIn(GamePhaseId.Intro, Day);
         int Day => ctx != null && ctx.Session != null ? ctx.Session.Day : 1;
         bool Running => sessionOn && progress != null && !progress.Skipped;
+        public string ActiveKey => Running ? progress.Active?.key : null; // 지금 단계 key (PcWalletHighlight가 읽음)
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()

@@ -96,6 +96,7 @@ namespace CardShop.UI
             UiFonts.Apply(label);
 
             foreach (Button b in panelRoot.GetComponentsInChildren<Button>(true)) UiSkin.StyleButton(b, UiButtonKind.Normal);
+            PcMockupDress.OsWindow(panelRoot); // PC만: 시안처럼 잉크 테
         }
 
         /// <summary>어두운 판 위 글자(버튼 글자 제외)를 눈 편한 색으로: 흰 · 크림 → 미색, 금색 → 낮은 채도 금색, 연보라 → 보조색</summary>

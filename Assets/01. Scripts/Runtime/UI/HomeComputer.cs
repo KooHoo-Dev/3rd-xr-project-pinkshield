@@ -86,7 +86,7 @@ namespace CardShop.UI
             desk.localPosition = ScreenCenter + forward * 0.002f;
             desk.localRotation = rot;
             SetSort(desk, SortDesktop);
-            WorldUiKit.AddImage(deskContent.transform, "Wallpaper", Vector2.zero, Vector2.one, UiTheme.OsDesktop).raycastTarget = false;
+            WorldUiKit.AddImage(deskContent.transform, "Wallpaper", Vector2.zero, Vector2.one, PcMockupDress.On ? PcMockupDress.Wallpaper : UiTheme.OsDesktop).raycastTarget = false; // PC: 시안 하늘색
             TMP_Text mark = WorldUiKit.AddText(deskContent.transform, "Mark", "SlimeOS", new Vector2(0f, 0.4f), new Vector2(1f, 0.6f), 120f, new Color(1f, 1f, 1f, 0.07f), font);
             mark.alignment = TextAlignmentOptions.Center;
 

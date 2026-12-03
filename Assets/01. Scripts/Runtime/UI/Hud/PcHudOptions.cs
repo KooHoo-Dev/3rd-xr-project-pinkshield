@@ -11,8 +11,8 @@ namespace CardShop.UI.Hud
         CleanupMemo = 1,  // 왼쪽 위 "치울 곳 N군데" 메모 (PcStatusBar)
         Notices = 2,      // 위 알림 쪽지 (PcNoticeBar) — 꺼도 경고는 보임
         SelfTalk = 3,     // 혼잣말 자막 (PcSubtitle) — 튜토리얼 대사 · 할 일 카드는 그대로
-        WorldHints = 4,   // 조준점 아래 키 안내 · 계산대 이름표 · "여기에 놓으세요" (PC만)
-        Clock = 5,        // 왼쪽 위 시계 · 마감 막대 (월드 전광판 시계는 그대로)
+        WorldHints = 4,   // 조준점 아래 호버 카드(이름 · 설명 · 키) · "여기에 놓으세요" (PC만)
+        // 5 = 옛 "시계 · 마감 막대": 12-03 밤 상태 카드에서 시계를 빼며 없앰 (벽 시계와 겹침). 번호는 비워 둠
         NextStep = 6,     // 왼쪽 위 "다음 할 일" 한 줄 (PcNextStepBar, 12-03 저녁) — 튜토리얼 할 일 카드는 그대로
     }
 
@@ -62,7 +62,7 @@ namespace CardShop.UI.Hud
         public static readonly PcHudOption[] All =
         {
             PcHudOption.KeyDock, PcHudOption.CleanupMemo, PcHudOption.Notices,
-            PcHudOption.SelfTalk, PcHudOption.WorldHints, PcHudOption.Clock, PcHudOption.NextStep,
+            PcHudOption.SelfTalk, PcHudOption.WorldHints, PcHudOption.NextStep,
         };
 
         /// <summary>테스트용: 저장소를 바꾸고 기억을 비움 (null = PlayerPrefs로 되돌림)</summary>
@@ -102,7 +102,6 @@ namespace CardShop.UI.Hud
                 case PcHudOption.Notices: return "알림 (경고는 늘 보임)";
                 case PcHudOption.SelfTalk: return "혼잣말 자막";
                 case PcHudOption.WorldHints: return "가리킨 물건 안내";
-                case PcHudOption.Clock: return "시계 · 마감 막대";
                 case PcHudOption.NextStep: return "다음 할 일 안내";
                 default: return option.ToString();
             }

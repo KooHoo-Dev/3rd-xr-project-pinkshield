@@ -45,7 +45,7 @@ namespace CardShop.Interaction.Pc
             [PcKeyContext.Walk] = new[]
             {
                 new PcKeyHint("WASD", "걷기"), new PcKeyHint("Shift", "달리기"), new PcKeyHint("우클릭 · E", "집기"),
-                new PcKeyHint("좌클릭", "누르기 · 작업 자리 들어가기"), new PcKeyHint("Tab 꾹", "지갑"), new PcKeyHint("Esc", "휴식"),
+                new PcKeyHint("좌클릭", "누르기 · 작업 자리 들어가기"), new PcKeyHint("Esc", "휴식"),
             },
             [PcKeyContext.Holding] = new[]
             {

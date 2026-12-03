@@ -26,10 +26,10 @@ namespace CardShop.Tests
 
         // ---------------------------------------------------------------- 상태 카드
         [Test]
-        public void StatusCard_HeaderOnly_WhenNoClock_AndGrowsWithClock()
+        public void StatusCard_HeaderOnly_WhenNoMemo_AndGrowsWithMemo()
         {
-            Assert.AreEqual(PcStatusBar.Header, PcStatusBar.CardHeight(0f), 1e-4f);
-            Assert.Greater(PcStatusBar.CardHeight(56f), PcStatusBar.Header + 56f, "시계 칸은 띠 아래 띄우고 아래 여백");
+            Assert.AreEqual(PcStatusBar.Header, PcStatusBar.CardHeight(0f), 1e-4f, "시계는 없음: 평소엔 SLIME PAY · N일차 · 금액만");
+            Assert.Greater(PcStatusBar.CardHeight(34f), PcStatusBar.Header + 34f, "청소 메모 칸은 띠 아래 띄우고 아래 여백");
             Assert.LessOrEqual(PcStatusBar.Width, 400f, "위 가운데 알림 줄(최대 900px)과 겹치지 않게");
         }
 

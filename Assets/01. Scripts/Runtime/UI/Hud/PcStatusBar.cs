@@ -4,14 +4,14 @@ using CardShop.Interaction.Pc;
 using CardShop.Logic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace CardShop.UI.Hud
 {
     /// <summary>
     /// PC 화면 왼쪽 위 상태 카드 (L1, 12-03 UI 개편 1단계 — 시안 HUD의 SLIME PAY 카드 + 영업 시계).
-    /// - 돈 · 며칠째: 늘 보임 (타이틀 · 모니터/바인더 화면 보기 빼고). 돈은 MoneyChanged를 구독해 받음. Tab 꾹 = 전체 지갑(WristWallet)은 그대로
-    /// - 영업 중에만: 시계 · 마감 막대 (월드 시계판 ShopTimerBoard와 같은 값, <see cref="ShopClockFace"/>) · "치울 곳 N군데"
+    /// - 돈 · 며칠째: 늘 보임 (타이틀 · 모니터/바인더 화면 보기 빼고). 돈은 MoneyChanged를 구독해 받음.
+    ///   PC는 손목 지갑(WristWallet)이 없고 이 카드가 지갑 (12-03 밤). 튜토리얼 "지갑 보기"는 <see cref="Highlight"/>로 이 카드를 강조
+    /// - 영업 중에만: "치울 곳 N군데" 스티커. 시계 · 마감 막대는 12-03 밤에 뺌 — 벽 시계(ShopTimerBoard)와 겹쳐서 (사용자 요청)
     /// 카드 높이가 바뀌면 할 일 카드(<see cref="PcObjective"/>)를 바로 아래로 옮김.
     /// 위 가운데 알림 줄(PcNoticeBar, 최대 900px)과 겹치지 않게 폭 340px 안에 둡니다.
     /// 12-03 ④ 시안 톤: 돈 줄은 분홍 띠(SLIME PAY 카드), "치울 곳" 메모는 살짝 기운 노란 스티커. 판 바탕은 어두운 중간톤 그대로.
@@ -23,32 +23,36 @@ namespace CardShop.UI.Hud
         public const float Width = 360f;
         const float Left = 32f, Top = -24f;
         const float Pad = 18f;
-        const float BrandRow = 24f, MoneyRow = 46f, ClockTop = 8f, ClockRow = 40f, BarRow = 16f, MemoRow = 34f;
+        const float BrandRow = 24f, MoneyRow = 46f, ClockTop = 8f, MemoRow = 34f;
         /// <summary>분홍 띠(브랜드 + 돈) 칸 높이</summary>
         public const float Header = Pad + BrandRow + MoneyRow + 10f;
         const float GapBelow = 26f;   // 할 일 카드까지 (이름표 칩이 위로 걸치는 만큼)
-        const string WarnColor = "#FF8A94";
 
-        RectTransform root, clockGroup, barFill, track, sticky;
-        TextMeshProUGUI brand, money, clock, caption, memo;
-        Image barImage;
+        RectTransform root, clockGroup, sticky;
+        TextMeshProUGUI brand, money, memo;
+        PcCardHighlight highlight;
         PcObjective objective;
         GameContext context;
         GameFlow flow;
         System.IDisposable moneySub;
         int moneyNow = int.MinValue, dayShown = -1, pendingShown = -1;
-        string clockShown, captionShown;
         float heightShown = -1f;
 
         /// <summary>상태 카드가 보이는가 (돈 증감 표시 PcMoneyPop이 따라 숨음)</summary>
         public bool Visible => root != null && root.gameObject.activeSelf;
         public RectTransform Card => root;
+        /// <summary>마지막으로 만든 상태 카드 (튜토리얼이 강조할 때 찾음)</summary>
+        public static PcStatusBar Current { get; private set; }
+
+        /// <summary>카드 둘레에 깜빡이는 금 테 (튜토리얼 "지갑 보기"). 그리기만</summary>
+        public void Highlight(bool on) => highlight.Set(on);
 
         public static PcStatusBar Create(Transform canvas, PcObjective objective)
         {
             var s = canvas.gameObject.AddComponent<PcStatusBar>();
             s.objective = objective;
             s.Build(canvas);
+            Current = s;
             return s;
         }
 
@@ -69,27 +73,16 @@ namespace CardShop.UI.Hud
 
             clockGroup = HudKit.Rect(root, "Clock", topLeft, topLeft);
             clockGroup.anchoredPosition = new Vector2(0f, -(Header + ClockTop));
-            clockGroup.sizeDelta = new Vector2(Width, ClockRow + BarRow + MemoRow);
-            clock = Label(clockGroup, "Time", 32f, UiTheme.Gold, TextAlignmentOptions.MidlineLeft, 0f, ClockRow);
-            caption = Label(clockGroup, "Caption", 18f, UiTheme.SoftSub, TextAlignmentOptions.MidlineRight, 0f, ClockRow);
-
-            track = HudKit.Rect(clockGroup, "BarTrack", topLeft, topLeft);
-            track.anchoredPosition = new Vector2(Pad, -ClockRow);
-            track.sizeDelta = new Vector2(Width - Pad * 2f, 8f);
-            Image t = track.gameObject.AddComponent<Image>();
-            t.color = UiTheme.Ink;
-            t.raycastTarget = false;
-            barFill = HudKit.Fill(track, "BarFill");
-            barImage = barFill.gameObject.AddComponent<Image>();
-            barImage.color = UiTheme.Accent;
-            barImage.raycastTarget = false;
+            clockGroup.sizeDelta = new Vector2(Width, MemoRow);
 
             sticky = HudKit.Rect(clockGroup, "Sticky", topLeft, topLeft); // 노란 스티커 (메모 글 뒤)
             sticky.sizeDelta = new Vector2(220f, MemoRow - 2f);
             sticky.localRotation = Quaternion.Euler(0f, 0f, 2f);
             HudKit.Panel(sticky, UiTheme.Sticky, UiTheme.Ink, out _);
-            memo = Label(clockGroup, "Memo", 22f, UiTheme.Ink, TextAlignmentOptions.MidlineLeft, -(ClockRow + BarRow), MemoRow);
+            memo = Label(clockGroup, "Memo", 22f, UiTheme.Ink, TextAlignmentOptions.MidlineLeft, 0f, MemoRow);
             memo.margin = new Vector4(10f, 0f, 0f, 0f);
+            sticky.anchoredPosition = memo.rectTransform.anchoredPosition - new Vector2(0f, 1f);
+            highlight = PcCardHighlight.Create(root);
         }
 
         // 카드 폭 꽉 찬 한 줄 칸 (y = 부모 위에서, 아래로 음수)
@@ -125,21 +118,7 @@ namespace CardShop.UI.Hud
             float extra = 0f;
             if (business)
             {
-                // 옵션 (12-03 ②): 시계 · 마감 막대 / 청소 메모를 따로 끔. 값 계산은 그대로, 그리기만
-                bool clockOn = PcHudOptions.IsOn(PcHudOption.Clock);
-                bool memoOn = PcHudOptions.IsOn(PcHudOption.CleanupMemo);
-                SetActive(clock.gameObject, clockOn);
-                SetActive(caption.gameObject, clockOn);
-                SetActive(track.gameObject, clockOn);
-                var bp = (BusinessPhase)flow.Current;
-                ShopClockFace face = ShopClockFace.Read(bp.Clock);
-                bool blink = face.Warn && Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f;
-                string c = blink ? $"<color={WarnColor}>{face.TimeText}</color>" : face.TimeText;
-                if (c != clockShown) { clockShown = c; clock.text = c; }
-                if (face.Caption != captionShown) { captionShown = face.Caption; caption.text = face.Caption; }
-                barFill.anchorMax = new Vector2(face.BarRatio, 1f);
-                barImage.color = face.Warn ? UiTheme.Danger : UiTheme.Accent;
-
+                bool memoOn = PcHudOptions.IsOn(PcHudOption.CleanupMemo); // 옵션 (12-03 ②): 그리기만 끔
                 int pending = flow.Cleanup?.PendingCount ?? 0;
                 if (pending != pendingShown)
                 {
@@ -149,15 +128,13 @@ namespace CardShop.UI.Hud
                 bool memoShown = memoOn && pending > 0;
                 SetActive(memo.gameObject, memoShown);
                 SetActive(sticky.gameObject, memoShown);
-                memo.rectTransform.anchoredPosition = new Vector2(Pad, clockOn ? -(ClockRow + BarRow) : 0f);
-                sticky.anchoredPosition = memo.rectTransform.anchoredPosition - new Vector2(0f, 1f);
-                extra = (clockOn ? ClockRow + BarRow : 0f) + (memoShown ? MemoRow : 0f);
+                extra = memoShown ? MemoRow : 0f;
             }
             SetActive(clockGroup.gameObject, business && extra > 0f);
             Layout(CardHeight(extra), true);
         }
 
-        /// <summary>카드 높이 (순수 계산): 분홍 띠 + (시계 · 메모 칸이 있으면 띄움 + 그 높이 + 아래 여백)</summary>
+        /// <summary>카드 높이 (순수 계산): 분홍 띠 + (메모 칸이 있으면 띄움 + 그 높이 + 아래 여백)</summary>
         public static float CardHeight(float extra) => Header + (extra > 0f ? ClockTop + extra + 10f : 0f);
 
         static void SetActive(GameObject g, bool on) { if (g.activeSelf != on) g.SetActive(on); }

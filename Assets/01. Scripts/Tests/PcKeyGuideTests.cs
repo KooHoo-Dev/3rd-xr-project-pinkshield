@@ -87,7 +87,7 @@ namespace CardShop.Tests
                 {
                     Assert.AreNotEqual("F", h.Key, $"{c}: F는 작업 자리 진입 키가 아님");
                     Assert.AreNotEqual("C", h.Key, $"{c}: C 컴퓨터 단축키 없음");
-                    if (h.Key.StartsWith("Tab")) Assert.AreEqual("지갑", h.Label, $"{c}: Tab은 지갑 (바인더 아님)");
+                    Assert.IsFalse(h.Key.StartsWith("Tab"), $"{c}: Tab 없음 (바인더 아님 · PC 손목 지갑은 12-03 밤에 뺌, 왼쪽 위 카드가 지갑)");
                 }
         }
 
