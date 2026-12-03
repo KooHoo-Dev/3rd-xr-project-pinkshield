@@ -4,7 +4,7 @@
 |---|---|
 | 날짜 | 2026-12-04 |
 | 상태 | 채택 · 구현됨 (Play 확인 전) |
-| 관련 | DEC-050(다음 할 일 한 줄), DEC-053(흰 말풍선 · 12-04 보탬), BUG-009(가게 밖 혼잣말) |
+| 관련 | [BUG-071](../bugs/BUG-071-오브젝트-UI-보임-현상.md)(모달 위 호버 이름표) · [BUG-072](../bugs/BUG-072-UI-정보가-여기서-너무-튀어나옴.md)(안내 중첩), DEC-050(다음 할 일 한 줄), DEC-053(흰 말풍선 · 12-04 보탬) |
 | 포트폴리오 | 여러 곳에서 오던 안내를 차례 하나(우선순위 큐)로 모아 "한 번에 한 마디" — VR과 같은 신호를 쓰고 PC 쪽 그리기만 바꿈 |
 
 ## 문제
@@ -29,6 +29,7 @@
 - 새 파일: `UI/Hud/PcBossQueue` · `UI/Hud/PcTrashNag` · `Logic/TrashNagRule` · `Interaction/Pc/PcModalRule` · `UI/PcDebugPanelToggle` · 테스트 `PcBossChannelTests`
 - 고친 파일: `PcSubtitle`(사장님 말풍선 차례, DEC-053 보탬의 사장님 한마디 줄 `BossAside`는 이 말풍선으로 합침) · `PcTutorialCaption` · `PcNoticeBar` · `PcHud` · `PcStatusBar` · `PcNextStepBar` · `PcIdleHintView` · `PcHudOptions` · `PcCrosshair` · `PcUiLayers` · `CleanupDirector`(알림 상수 · `PendingTrash`) · `GameMoment`(`ClockOutTried`) · `PackOpener` · `ShopTimerBoard` · `PhaseDebugPanel`
 - VR 그리기 · 씬 · 프리팹 · 조작은 그대로. 퇴근 버튼은 신호만 하나 더 냄
+- 보탬 (`793bf542`): 쓰레기 경고는 튜토리얼 시간 멈춤 · 일시정지 동안 세지도 말하지도 않음 (튜토리얼 쓰레기 단계와 겹침 방지)
 
 ## 치른 대가 (Trade-off)
 - 계산 자리에서도 호버 이름표가 꺼져 "[좌클릭] 봉투에 담기" 같은 조준점 아래 키 안내가 안 보입니다. 키는 아래 키 줄이 보여 줌. 불편하면 `PcModalRule`에서 `Checkout`만 빼면 됨.
