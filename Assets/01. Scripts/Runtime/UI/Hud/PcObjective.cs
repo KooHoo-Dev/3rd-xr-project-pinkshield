@@ -33,6 +33,9 @@ namespace CardShop.UI.Hud
 
         public bool Visible => box.Visible;
 
+        /// <summary>지금 위에서의 자리 (상태 카드 아래). "다음 할 일"(PcNextStepBar)이 같은 자리를 씀</summary>
+        public float Top => box.Root.anchoredPosition.y;
+
         /// <summary>위에서 얼마나 내려 둘지 (12-03 UI 개편: 왼쪽 위 상태 카드 PcStatusBar 바로 아래로)</summary>
         public void SetTop(float y) => box.Root.anchoredPosition = new Vector2(Left, y);
 

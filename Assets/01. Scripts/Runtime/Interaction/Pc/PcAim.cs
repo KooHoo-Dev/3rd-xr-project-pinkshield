@@ -31,8 +31,10 @@ namespace CardShop.Interaction.Pc
         const string KeyColor = "#FFD98A";
         static readonly UnityEngine.RaycastHit[] hits = new UnityEngine.RaycastHit[16];
 
-        /// <summary>키 이름을 안내 색으로 (예: [좌클릭])</summary>
-        public static string Key(string name) => $"<color={KeyColor}>[{name}]</color>";
+        const string BadgeColor = "#FFD98A2E"; // 금색 반투명 뱃지 바탕 (12-03 저녁: 키를 뱃지처럼)
+
+        /// <summary>키 이름을 금색 뱃지로 (예: [좌클릭]). 호버 카드 · 아래 키 줄 · 다음 할 일이 같이 씀</summary>
+        public static string Key(string name) => $"<mark={BadgeColor}><color={KeyColor}>[{name}]</color></mark>";
 
         public static PcAimKind Resolve(XRRayInteractor ray, bool holding)
         {

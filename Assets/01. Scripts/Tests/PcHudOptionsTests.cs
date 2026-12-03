@@ -30,7 +30,7 @@ namespace CardShop.Tests
         public void Default_AllOn()
         {
             foreach (PcHudOption o in PcHudOptions.All) Assert.IsTrue(PcHudOptions.IsOn(o), o.ToString());
-            Assert.AreEqual(6, PcHudOptions.All.Length);
+            Assert.AreEqual(7, PcHudOptions.All.Length);
         }
 
         [Test]

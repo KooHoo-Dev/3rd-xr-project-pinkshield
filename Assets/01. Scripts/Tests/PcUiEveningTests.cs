@@ -44,18 +44,13 @@ namespace CardShop.Tests
         }
 
         [Test]
-        public void WorldNames_SplitAndCompose()
+        public void WorldNames_Split()
         {
             var (title, note) = PcWorldNames.Split("대걸레 (청소 · 도둑 잡기)");
             Assert.AreEqual("대걸레", title);
             Assert.AreEqual("청소 · 도둑 잡기", note);
             Assert.AreEqual(("쓰레기통", (string)null), PcWorldNames.Split("쓰레기통"));
-
-            string s = PcWorldNames.Compose("쓰레기통", "[좌클릭] 버리기");
-            StringAssert.Contains("<b>쓰레기통</b>", s);
-            StringAssert.EndsWith("\n[좌클릭] 버리기", s, "이름 아래에 키 안내");
-            Assert.AreEqual("[좌클릭] 버리기", PcWorldNames.Compose(null, "[좌클릭] 버리기"), "이름 없으면 키 안내만");
-            Assert.IsNull(PcWorldNames.Compose(null, null));
+            Assert.AreEqual(((string)null, (string)null), PcWorldNames.Split(null));
         }
 
         // ---------------------------------------------------------------- 접힌 팩 호버

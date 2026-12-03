@@ -34,6 +34,9 @@ namespace CardShop.Interaction.Pc
         /// <summary>PC 화면 보기로 이 바인더를 보고 있는가 (Tick이 지난 프레임까지 불렸나). 바인더 옆 판매 판(BinderSellBar)이 씀</summary>
         public static bool IsViewing(BinderView binder) => binder != null && binder == viewing && Time.frameCount - viewedFrame <= 1;
 
+        /// <summary>지금 PC 화면 보기로 보는 바인더 (없으면 null). "다음 할 일"(PcNextStepBar)이 고른 카드를 봄</summary>
+        public static BinderView Current => IsViewing(viewing) ? viewing : null;
+
         /// <summary>이번 프레임의 입력으로 바인더 쪽을 넘김. 넘겼으면 true</summary>
         public static bool Tick(BinderView binder)
         {

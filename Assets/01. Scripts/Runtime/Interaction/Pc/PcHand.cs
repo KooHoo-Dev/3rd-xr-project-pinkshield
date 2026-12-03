@@ -218,10 +218,13 @@ namespace CardShop.Interaction.Pc
             Holding = holding;
             HoldControls(mouse, keys, holding);
             Prompt = PcAim.Prompt(aim);
+            Aim = aim;
         }
 
         /// <summary>조준점 아래 키 안내 (PcCrosshair가 보여 줌, 문구는 PcAim 한 곳에서). 없으면 null</summary>
         public string Prompt { get; private set; }
+        /// <summary>지금 조준 종류 (호버 카드 이름 · 설명, PcHoverInfo)</summary>
+        public PcAimKind Aim { get; private set; }
 
         bool HoldingGrab() => ray.hasSelection && ray.interactablesSelected[0] is XRGrabInteractable;
 

@@ -51,7 +51,7 @@ namespace CardShop.Cleanup
             if (on) ApplyColor();
         }
 
-        // PC 옵션 "물건 옆 안내"를 끄면 표시만 숨김 (12-03 ②). 놓는 판정 · 들어가는 범위는 그대로
+        // PC 옵션 "가리킨 물건 안내"를 끄면 표시만 숨김 (12-03 ②). 놓는 판정 · 들어가는 범위는 그대로
         static bool Allowed() => !Core.PlayerPlatform.IsPc || UI.Hud.PcHudOptions.IsOn(UI.Hud.PcHudOption.WorldHints);
 
         public void SetReady(bool on)

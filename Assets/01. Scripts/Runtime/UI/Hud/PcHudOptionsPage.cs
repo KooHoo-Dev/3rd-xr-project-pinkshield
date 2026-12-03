@@ -15,7 +15,7 @@ namespace CardShop.UI.Hud
     public sealed class PcHudOptionsPage : MonoBehaviour
     {
         const float RowTop = 0.74f;     // 판 높이 비율 (메뉴 버튼 줄과 비슷하게)
-        const float RowStep = 0.095f;   // 7줄이 판 안에 들어가게 메뉴(0.105)보다 조금 촘촘히
+        const float RowStep = 0.085f;   // 8줄(옵션 7 + 돌아가기)이 판 안에 들어가게 메뉴(0.105)보다 촘촘히
 
         PauseMenu menu;
         GameObject page;

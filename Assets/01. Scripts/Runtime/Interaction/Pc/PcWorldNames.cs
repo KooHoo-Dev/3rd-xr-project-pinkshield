@@ -9,13 +9,12 @@ namespace CardShop.Interaction.Pc
     /// PC: 늘 떠 있던 옛 흰 글씨 월드 이름표("쓰레기통" · "대걸레 (청소 · 도둑 잡기)" · "스캐너" · "봉투" · "판매 진열대" · "오늘 무료 팩" ·
     /// 계산대 버튼 글씨)를 숨기고, 포인터가 그 물건에 닿았을 때만 조준점 아래 안내 판에 이름을 보여 줍니다 (12-03 저녁, UI 통합).
     /// 씬은 고치지 않음: 씬이 열리면 이름표를 찾아 끄고 "물건 → 이름"을 기억해 둡니다. VR은 그대로.
-    /// 글 만들기는 <see cref="Split"/> · <see cref="Compose"/>(순수 계산, PcWorldNamesTests).
+    /// 이름 나누기는 <see cref="Split"/>(순수 계산), 호버 카드 글은 <see cref="PcHoverInfo"/>.
     /// </summary>
     public sealed class PcWorldNames : MonoBehaviour
     {
         /// <summary>숨길 이름표 글의 앞부분 (빌더가 씬에 구운 이름표)</summary>
         public static readonly string[] Known = { "판매 진열대", "쓰레기통", "대걸레", "오늘 무료 팩", "스캐너", "봉투" };
-        const string NameColor = "#FFB3D1"; // 분홍 이름 (안내 판 테두리는 금색, 바탕은 딥 퍼플)
 
         static readonly Dictionary<Transform, string> names = new Dictionary<Transform, string>();
 
@@ -78,15 +77,6 @@ namespace CardShop.Interaction.Pc
             int close = label.LastIndexOf(')');
             if (open <= 0 || close < open) return (label.Trim(), null);
             return (label.Substring(0, open).Trim(), label.Substring(open + 1, close - open - 1).Trim());
-        }
-
-        /// <summary>안내 판 글: 분홍 굵은 이름 + 흐린 설명, 그 아래 키 안내. 둘 다 없으면 null</summary>
-        public static string Compose(string label, string action)
-        {
-            (string title, string note) = Split(label);
-            if (string.IsNullOrEmpty(title)) return string.IsNullOrEmpty(action) ? null : action;
-            string head = $"<color={NameColor}><b>{title}</b></color>" + (string.IsNullOrEmpty(note) ? "" : $"  <size=80%><color=#CCC2EB>{note}</color></size>");
-            return string.IsNullOrEmpty(action) ? head : head + "\n" + action;
         }
     }
 }

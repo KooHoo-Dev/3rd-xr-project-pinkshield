@@ -55,7 +55,7 @@ namespace CardShop.Interaction.Pc
             c.hand = hand;
             c.canvas = canvas;
             var center = new Vector2(0.5f, 0.5f);
-            c.prompt = new HudBox(go.transform, "Prompt", center, new Vector2(0.5f, 1f), 22f, 560f, new Vector2(14f, 8f), false);
+            c.prompt = new HudBox(go.transform, "Prompt", center, new Vector2(0.5f, 1f), 22f, 560f, new Vector2(16f, 12f), true); // 이름 칩 + 설명 + 키 (PcHoverInfo)
             c.idleSprite = LoadSprite("Slime_Idle");
             c.hoverSprite = LoadSprite("Slime_Hover");
             c.holdSprite = LoadSprite("Slime_Hold");
@@ -115,17 +115,17 @@ namespace CardShop.Interaction.Pc
         // 조준점 바로 아래 작은 판: 지금 할 수 있는 키 (설계 3-5 키 안내의 첫 부분)
         void UpdatePrompt()
         {
-            // 닿은 물건의 이름(옛 흰 글씨 이름표 대신, PcWorldNames) + 키 안내. 옵션으로 끔 (12-03 ②)
-            string name = !hand.Interactor.hasSelection && hand.Interactor.TryGetCurrent3DRaycastHit(out RaycastHit hit) ? PcWorldNames.NameOf(hit.transform) : null;
-            string want = PcHudOptions.IsOn(PcHudOption.WorldHints) ? PcWorldNames.Compose(name, hand.Prompt) : null;
+            // 호버 카드: 분홍 이름 칩 + 짧은 설명 + 금색 키 뱃지 (옛 흰 글씨 이름표 대신, 12-03 저녁). 옵션 "가리킨 물건 안내"로 끔
+            PcHoverCard card = PcHudOptions.IsOn(PcHudOption.WorldHints) ? PcHoverInfo.Read(hand) : default;
+            string want = card.Empty ? null : card.Title + "|" + card.Body;
             if (want != promptShown)
             {
                 promptShown = want;
-                if (string.IsNullOrEmpty(want)) prompt.Hide();
-                else prompt.Show(want, null, default, UiTheme.SoftGold);
+                if (want == null) prompt.Hide();
+                else prompt.Show(card.Body, card.Title, UiTheme.SoftPink, UiTheme.SoftGold);
             }
             if (!prompt.Visible) return;
-            prompt.Root.anchoredPosition = pointerAt + new Vector2(0f, -36f);
+            prompt.Root.anchoredPosition = pointerAt + new Vector2(0f, -52f); // 이름 칩이 위로 걸치는 만큼 더 내림
             prompt.Tick(1f);
         }
 

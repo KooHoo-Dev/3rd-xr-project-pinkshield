@@ -13,6 +13,7 @@ namespace CardShop.UI.Hud
         SelfTalk = 3,     // 혼잣말 자막 (PcSubtitle) — 튜토리얼 대사 · 할 일 카드는 그대로
         WorldHints = 4,   // 조준점 아래 키 안내 · 계산대 이름표 · "여기에 놓으세요" (PC만)
         Clock = 5,        // 왼쪽 위 시계 · 마감 막대 (월드 전광판 시계는 그대로)
+        NextStep = 6,     // 왼쪽 위 "다음 할 일" 한 줄 (PcNextStepBar, 12-03 저녁) — 튜토리얼 할 일 카드는 그대로
     }
 
     /// <summary>설정 저장소 (테스트는 메모리 저장소로 바꿔 끼움)</summary>
@@ -61,7 +62,7 @@ namespace CardShop.UI.Hud
         public static readonly PcHudOption[] All =
         {
             PcHudOption.KeyDock, PcHudOption.CleanupMemo, PcHudOption.Notices,
-            PcHudOption.SelfTalk, PcHudOption.WorldHints, PcHudOption.Clock,
+            PcHudOption.SelfTalk, PcHudOption.WorldHints, PcHudOption.Clock, PcHudOption.NextStep,
         };
 
         /// <summary>테스트용: 저장소를 바꾸고 기억을 비움 (null = PlayerPrefs로 되돌림)</summary>
@@ -100,8 +101,9 @@ namespace CardShop.UI.Hud
                 case PcHudOption.CleanupMemo: return "청소 메모";
                 case PcHudOption.Notices: return "알림 (경고는 늘 보임)";
                 case PcHudOption.SelfTalk: return "혼잣말 자막";
-                case PcHudOption.WorldHints: return "물건 옆 안내";
+                case PcHudOption.WorldHints: return "가리킨 물건 안내";
                 case PcHudOption.Clock: return "시계 · 마감 막대";
+                case PcHudOption.NextStep: return "다음 할 일 안내";
                 default: return option.ToString();
             }
         }

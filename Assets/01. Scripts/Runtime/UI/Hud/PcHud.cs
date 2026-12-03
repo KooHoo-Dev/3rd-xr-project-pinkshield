@@ -58,6 +58,7 @@ namespace CardShop.UI.Hud
             Status = PcStatusBar.Create(hud.transform, Objective);   // 12-03 UI 개편: 왼쪽 위 돈 · 날짜 · 시계 (할 일 카드를 그 아래로)
             PcMoneyPop.Create(hud.transform, Status);                // 돈이 바뀌면 카드 옆에 +$12 · -$5 (12-03 ④ 시안)
             KeyDock = PcKeyDock.Create(hud.transform);               // 화면 맨 아래 "지금 쓸 수 있는 키"
+            PcNextStepBar.Create(hud.transform, Objective, KeyDock); // 할 일 카드 자리에 "다음 할 일" 한 줄 (12-03 저녁)
             Subtitle = PcSubtitle.Create(subtitle.transform);
             Notices = PcNoticeBar.Create(notice.transform);
             Notices.Subtitle = Subtitle;
