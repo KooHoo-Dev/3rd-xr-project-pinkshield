@@ -180,7 +180,8 @@ namespace CardShop.Interaction.Pc
             bool free = Cursor.lockState != CursorLockMode.Locked;
             Vector2 screen = new Vector2(Screen.width, Screen.height);
             Vector2 at = PcPointer.ScreenPosition(free, mouse != null ? mouse.position.ReadValue() : screen * 0.5f, screen);
-            hand.SetPointer(free ? PcPointer.LocalAim(origin.Camera, at) : Quaternion.identity, menu || Focusing);
+            // 화면 UI만 가리키는 때: 메뉴 · 모니터 · 바인더. 작업 자리(계산 · 개봉 · 꽂이)는 3D 물건도 가리킴
+            hand.SetPointer(free ? PcPointer.LocalAim(origin.Camera, at) : Quaternion.identity, menu || (focus != null && focus.UiOnlyRay));
             hand.PointerScreen = at;
             if (crosshair != null) crosshair.SetPointer(at);
             PcInputLog.SetPointer(at, free, menu || Focusing);

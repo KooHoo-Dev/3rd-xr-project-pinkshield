@@ -124,7 +124,7 @@ namespace CardShop.Interaction.Pc
 
             bool holding = HoldingGrab();
             // 조준점이 지금 할 수 있는 일 — 왼쪽 클릭 처리와 조준점 안내가 같은 값을 씀 (PcAim, 12-01 키 통합)
-            PcAimKind aim = (Focus != null && Focus.Active) || Revealing ? PcAimKind.None : PcAim.Resolve(ray, holding);
+            PcAimKind aim = (Focus != null && Focus.Active && !Focus.PhysicsRay) || Revealing ? PcAimKind.None : PcAim.Resolve(ray, holding);
             // 자르는 중인 팩은 오른쪽 클릭으로 놓지 않음 (Space를 누른 채 실수로 놓침 방지)
             if (aim == PcAimKind.PackCutting) grabDown = false;
             // 쥔 물건을 조준점이 가리키는 봉투 · 쓰레기통 · 꽂이 빈 칸에 왼쪽 클릭으로 바로 넣음 (PcBagDrop · PcTrashDrop · PcRackDrop)
@@ -162,7 +162,7 @@ namespace CardShop.Interaction.Pc
                 blocked = true;
                 grabDown = grabHeld = useDown = useHeld = false;
             }
-            if (Focus != null && Focus.Active) grabDown = grabHeld = false; // 보는 중 오른쪽 클릭 = 돌아가기
+            if (Focus != null && Focus.Active && !Focus.InStation) grabDown = grabHeld = false; // 보는 중 오른쪽 클릭 = 돌아가기 (작업 자리는 E · 우클릭을 각 자리가 씀)
             // 누름 버튼은 "쓰기"로 누름: 버튼을 가리키고 누르기 시작해야 함 (누른 채 쓸고 지나가며 눌리지 않게)
             if (!useHeld || holding || Revealing) pressingButton = false;
             else if (useDown && PointingAtButton()) pressingButton = true;
