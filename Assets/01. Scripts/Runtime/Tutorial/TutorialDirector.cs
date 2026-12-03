@@ -216,6 +216,9 @@ namespace CardShop.Tutorial
             bool checkWrong = s != null && s.kind != TutorialStepKind.Say;
             bool wrong = grabs.Scan(grabSignals, checkWrong ? isTarget : null);
             foreach (TutorialSignal g in grabSignals) progress.Notify(g);
+            // PC 첫 계산 "계산 자리로 들어가기" 단계: 그 단계가 떠 있는 동안 계산 자리 안이면 끝 (이미 들어와 있어도 바로 넘어감)
+            if (s != null && s.doneOn == TutorialSignal.CheckoutStationEntered && Interaction.Pc.PcFocusView.Current?.Station?.Kind == Interaction.Pc.PcStationKind.Checkout)
+                progress.Notify(TutorialSignal.CheckoutStationEntered);
             if (wrong) SayWrong(); // 알려 주기 모드. 잠그기 모드는 InteractionLock이 놓게 한 뒤 Denied로 부름
         }
 

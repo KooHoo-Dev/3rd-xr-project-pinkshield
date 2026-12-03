@@ -39,6 +39,7 @@ namespace CardShop.Tutorial
         ThiefCaught = 42,
         ThiefEscaped = 43,
         ScannerGrabbed = 44,
+        CheckoutStationEntered = 45, // PC: 계산대를 왼쪽 클릭해 계산 자리로 들어감 (12-03 저녁, pay-enter)
 
         // 정산 · 퇴근 · 집
         SettlementConfirmed = 60,

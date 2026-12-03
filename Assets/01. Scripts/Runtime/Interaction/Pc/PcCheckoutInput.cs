@@ -93,6 +93,7 @@ namespace CardShop.Interaction.Pc
             if (scanner != null) renderers.AddRange(scanner.GetComponentsInChildren<Renderer>());
             Bounds b = PcCheckoutFraming.Gather(points, renderers);
             Vector3 facing = PcCheckoutFraming.Facing(cam.transform.position - b.center, -counter.transform.forward);
+            b = PcCheckoutFraming.WithFace(b, facing, counter.transform.position.y); // 손님 얼굴까지 화면 안에 (12-03 저녁)
             var s = new PcStation
             {
                 Watch = counter.transform, Kind = PcStationKind.Checkout, RightClickExits = true,

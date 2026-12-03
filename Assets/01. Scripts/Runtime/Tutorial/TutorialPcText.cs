@@ -8,7 +8,8 @@ namespace CardShop.Tutorial
     /// PC판이면 튜토리얼 단계의 대사 · 힌트를 PC 문구로 바꾼 복사본을 돌려줍니다 (PC_튜토리얼_문구_초안, 12-01 확정).
     /// - 조작을 가르치는 단계는 단계 key로 찾은 PC 전용 문구(<see cref="Lines"/>)로 통째로 바꿈
     /// - 표에 없는 단계는 낱말만 바꿈(<see cref="PcWording"/>) → 새 단계가 생겨도 VR 말이 남지 않게
-    /// - PC에만 있는 단계: intro-move (걷기 · 둘러보기, intro-menu 다음)
+    /// - PC에만 있는 단계: intro-move (걷기 · 둘러보기, intro-menu 다음),
+    ///   pay-enter (첫 계산: 계산대를 왼쪽 클릭해 계산 자리로, pay-hold 다음 · 12-03 저녁) → E 스캐너 → 봉투 → Space 결제
     /// 시퀀스 에셋(SO)의 단계를 그대로 고치면 에디터 Play 중 에셋이 바뀌어 저장되므로 복사본에만 바꿉니다.
     /// </summary>
     public static class TutorialPcText
@@ -16,6 +17,9 @@ namespace CardShop.Tutorial
         public const string MoveKey = "intro-move";
         const string MoveAfter = "intro-menu";
         const string MoveLine = "마우스로 둘러보고 WASD로 걸어 봐.\nShift는 달리기!";
+        public const string EnterKey = "pay-enter";
+        const string EnterLine = "계산은 계산 자리에서!\n계산대를 왼쪽 클릭해 봐.";
+        const string EnterHint = "계산대를 보고 왼쪽 클릭 (나올 땐 Esc · 오른쪽 클릭)";
 
         // key → (말풍선, 힌트). null이면 그 칸은 낱말 바꾸기로
         static readonly Dictionary<string, (string line, string hint)> Lines = new Dictionary<string, (string, string)>
@@ -27,7 +31,7 @@ namespace CardShop.Tutorial
             ["intro-flip"] = ("Space나 왼쪽 클릭 한 번에 한 장씩.\n꾹 누르면 빨리 넘어가.", "Space나 왼쪽 클릭을 눌러 봐."),
             // 첫 계산
             // 12-03: 계산대 왼쪽 클릭 = 계산 자리 (들어가자마자 계산 안내) · E 꾹 = 스캐너 · Space = 결제
-            ["pay-grab"] = ("계산대를 왼쪽 클릭하고\nE를 꾹 눌러 스캐너를 들어.", "계산대를 왼쪽 클릭 → E를 누르고 있으면 스캐너!"),
+            ["pay-grab"] = ("좋아! 이제 E를 꾹 눌러\n스캐너를 들어.", "E를 누르고 있으면 스캐너! 떼면 제자리로."),
             ["pay-scan"] = ("E를 누른 채 빨간 빛을\n바코드에 대고 왼쪽 클릭!", "E를 누른 채 바코드에 맞추고 왼쪽 클릭!"),
             ["pay-bag"] = ("찍은 물건을 왼쪽 클릭하면\n봉투에 쏙 들어가.", "E를 떼면 스캐너는 제자리. 찍은 물건을 왼쪽 클릭 (또는 봉투로 끌기)!"),
             ["pay-pay"] = ("다 담았으면\nSpace로 결제!", "Space를 누르면 바로 결제!"),
@@ -58,12 +62,33 @@ namespace CardShop.Tutorial
                 result.Add(copy);
 
                 if (copy.key == MoveAfter) result.Add(MoveStep(copy));
+                if (copy.key == TutorialDefaults.PayHoldKey) result.Add(EnterStep(copy));
             }
+            // 원래 pay-hold 뒤에 오던 단계(pay-grab)는 pay-enter 뒤로
+            if (result.Exists(s => s.key == EnterKey))
+                foreach (TutorialStep s in result)
+                    if (s.key != EnterKey && s.after == TutorialDefaults.PayHoldKey) s.after = EnterKey;
             // 원래 intro-menu 뒤에 오던 단계는 intro-move 뒤로
             if (result.Exists(s => s.key == MoveKey))
                 foreach (TutorialStep s in result)
                     if (s.key != MoveKey && s.after == MoveAfter) s.after = MoveKey;
             return result;
+        }
+
+        // 첫 계산 정지(pay-hold)를 복제: 계산 자리에 들어가면 끝나는 정지 단계
+        static TutorialStep EnterStep(TutorialStep hold)
+        {
+            TutorialStep enter = Clone(hold);
+            enter.key = EnterKey;
+            enter.after = TutorialDefaults.PayHoldKey;
+            enter.startOn = TutorialSignal.None;
+            enter.doneOn = TutorialSignal.CheckoutStationEntered;
+            enter.kind = TutorialStepKind.Hold;
+            enter.seconds = 1.5f;
+            enter.timeout = TutorialDefaults.SafetySeconds;
+            enter.line = EnterLine;
+            enter.idleHint = EnterHint;
+            return enter;
         }
 
         // intro-menu와 같은 말하기 단계(1일차 인트로)를 복제해 문구만 바꿈

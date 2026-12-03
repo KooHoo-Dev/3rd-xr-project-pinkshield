@@ -121,7 +121,9 @@ namespace CardShop.Tests
         [Test]
         public void Tutorial_Checkout_EnterByClick_EScanner_SpacePay()
         {
-            StringAssert.Contains("계산대를 왼쪽 클릭", Pc("pay-grab").line + Pc("pay-grab").idleHint);
+            StringAssert.Contains("계산대를 왼쪽 클릭", Pc(TutorialPcText.EnterKey).line + Pc(TutorialPcText.EnterKey).idleHint);
+            Assert.AreEqual(TutorialSignal.CheckoutStationEntered, Pc(TutorialPcText.EnterKey).doneOn);
+            Assert.AreEqual(TutorialPcText.EnterKey, Pc("pay-grab").after, "계산 자리에 들어간 뒤 스캐너");
             StringAssert.Contains("E", Pc("pay-grab").idleHint);
             StringAssert.Contains("E를 누른 채", Pc("pay-scan").idleHint);
             StringAssert.DoesNotContain("F", Pc("pay-scan").idleHint, "F는 안내하지 않음");
