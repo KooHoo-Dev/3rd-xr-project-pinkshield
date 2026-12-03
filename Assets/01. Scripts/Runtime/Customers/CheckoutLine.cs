@@ -45,12 +45,15 @@ namespace CardShop.Customers
 
         public IReadOnlyList<CustomerAgent> Members => queue.Members;
 
-        /// <summary>줄 끝에 섭니다. pathTo(줄 끝 자리) = 지금 자리에서 그곳까지의 길.</summary>
-        public void Join(CustomerAgent agent, Func<Vector3, Vector3[]> pathTo)
+        /// <summary>줄 끝 칸을 잡습니다 (선착순). 앞사람이 줄에 닿은 뒤 beforeWalk를 부르고 pathTo 길로 걸어 들어감.</summary>
+        public void Join(CustomerAgent agent, Func<Vector3, Vector3[]> pathTo, Action beforeWalk = null)
         {
             agent.QueueSeconds = 0f;
-            queue.Join(agent, pathTo);
+            queue.Join(agent, pathTo, beforeWalk);
         }
+
+        /// <summary>칸은 잡았지만 앞사람을 기다리며 아직 구매 자리에 있는가</summary>
+        public bool IsHeld(CustomerAgent agent) => queue.IsHeld(agent);
 
         /// <summary>매 프레임 (일시정지 중에는 부르지 않음): 인내 시간 대사 · 넘으면 화내고 떠남 (감점 없음, 설계서 Q2).</summary>
         public void Tick()

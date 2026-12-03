@@ -218,15 +218,14 @@ namespace CardShop.Customers
 
         bool Chance(float p) => context != null && context.Random.NextDouble() < p;
 
-        // 구경을 마침: 구매 자리를 비우고(대기 손님이 들어옴) 계산대 줄 끝으로.
-        // 구매 대기 줄이 없으면 진열대 오른쪽으로 바로, 있으면 대기 줄을 피해 왼쪽으로 돌아감. 계산대 줄이 비었으면 결제 자리로 곧장
+        // 구경을 마침: 계산대 줄 칸을 바로 잡고(선착순), 앞사람이 줄에 닿으면 구매 자리를 비우고(대기 손님이 들어옴) 걸어감.
+        // 구매 대기 줄이 없으면 진열대 오른쪽으로 바로, 있으면 대기 줄을 피해 왼쪽으로 돌아감. 맨 앞 칸이면 결제 자리로 곧장
         void JoinQueue(CustomerAgent agent)
         {
-            Vector3 from = agent.transform.position;
-            bool shortcut = browse.Waiting == 0;
-            bool lineEmpty = checkout.Members.Count == 0;
-            browse.Release(agent);
-            checkout.Join(agent, tail => aisleLow != null ? Routes.BrowseToQueue(from, tail, shortcut, lineEmpty) : new[] { tail }); // 예전 씬(통로 지점 없음): 곧장
+            Vector3 from = default;
+            bool shortcut = false, lineEmpty = false; // 출발할 때 정함 (예전 씬(통로 지점 없음)은 곧장)
+            checkout.Join(agent, tail => aisleLow != null ? Routes.BrowseToQueue(from, tail, shortcut, lineEmpty) : new[] { tail },
+                () => { from = agent.transform.position; shortcut = browse.Waiting == 0; lineEmpty = checkout.Members[0] == agent; browse.Release(agent); });
         }
 
         // 줄 칸 위치 · 방향. 준비된 칸보다 줄이 길면 마지막 두 칸 간격대로 이어서 섭니다.
