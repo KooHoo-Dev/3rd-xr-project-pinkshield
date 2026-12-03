@@ -56,6 +56,7 @@ namespace CardShop.Interaction.Pc
 
         PcStation station;
         bool stationWatch;
+        BinderView binder;                    // 지금 보는 바인더 (모니터면 null) — 쪽 넘기기 대상
         TextMeshProUGUI hintText;
         const string HintBoth = "돌아가기  <color=#E2BE6A>[Esc]</color> · <color=#E2BE6A>[우클릭]</color>";
         const string HintEsc = "돌아가기  <color=#E2BE6A>[Esc]</color>";
@@ -105,12 +106,14 @@ namespace CardShop.Interaction.Pc
         bool TryEnter()
         {
             CurrentHits(out GameObject ui, out Collider col);
+            binder = null;
             if (!FindMonitor(ui, col) && !FindBinder(ui, col)) return false;
             station = null;
             active = true;
             SetHint(HintBoth);
             SetOcclusion(true);
             screen.Begin(navRoots);
+            screen.ReserveHorizontal = binder != null; // 바인더: ←→ · A/D는 페이지 넘기기 (PcBinderNav)
             Sfx.Play(SoundId.PauseOpen);
             return true;
         }
@@ -193,12 +196,13 @@ namespace CardShop.Interaction.Pc
         // 바인더 (BinderView): 월드 캔버스 그대로. 캔버스 글자는 -forward 쪽에서 읽힘
         bool FindBinder(GameObject ui, Collider col)
         {
-            BinderView binder = ui != null ? ui.GetComponentInParent<BinderView>() : null;
-            if (binder == null && col != null) binder = col.GetComponentInParent<BinderView>();
-            if (binder == null) return false;
-            Canvas canvas = binder.GetComponentInParent<Canvas>();
-            RectTransform rt = canvas != null ? (RectTransform)canvas.rootCanvas.transform : binder.transform as RectTransform;
+            BinderView found = ui != null ? ui.GetComponentInParent<BinderView>() : null;
+            if (found == null && col != null) found = col.GetComponentInParent<BinderView>();
+            if (found == null) return false;
+            Canvas canvas = found.GetComponentInParent<Canvas>();
+            RectTransform rt = canvas != null ? (RectTransform)canvas.rootCanvas.transform : found.transform as RectTransform;
             if (rt == null) return false;
+            binder = found;
 
             var c = new Vector3[4];
             rt.GetWorldCorners(c); // 왼아래 · 왼위 · 오른위 · 오른아래
@@ -248,6 +252,7 @@ namespace CardShop.Interaction.Pc
         void Update()
         {
             if (active && ShouldLeave()) Exit();
+            if (active && station == null && binder != null && !Paused) PcBinderNav.Tick(binder); // 휠 · A/D · ←→ · 양 끝 클릭 = 쪽 넘기기
             float step = Time.unscaledDeltaTime / BlendSeconds;
             blend = Mathf.Clamp01(blend + (active ? step : -step));
             if (hintCanvas != null) hintCanvas.enabled = active && !Paused;
