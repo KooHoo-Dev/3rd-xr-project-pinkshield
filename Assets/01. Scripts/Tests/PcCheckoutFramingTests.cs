@@ -36,9 +36,25 @@ namespace CardShop.Tests
         }
 
         [Test]
+        public void Place_NeverFartherThanMaximumDistance()
+        {
+            // 넓은 계산대 (BUG-065: 멀리 물러나 손님 얼굴이 잘림) → 위한도에서 멈춤
+            Vector3 facing = PcCheckoutFraming.Facing(new Vector3(0f, 0f, -1f), Vector3.back);
+            PcCheckoutFraming.Place(Box(Vector3.zero, new Vector3(3f, 0.3f, 0.8f)), facing, 60f, 16f / 9f, out Vector3 pos, out _, out float d);
+            Assert.AreEqual(PcCheckoutFraming.MaxDistance, d, 1e-4f);
+            Assert.AreEqual(d, pos.magnitude, 1e-3f);
+        }
+
+        [Test]
+        public void Facing_IsNearEyeLevel()
+        {
+            Assert.LessOrEqual(PcCheckoutFraming.PitchDeg, 30f, "위에서 내려다보지 않음 (손님 얼굴까지 보이게)");
+        }
+
+        [Test]
         public void Place_PartsFitInsideView()
         {
-            var parts = Box(new Vector3(0f, 1f, 0f), new Vector3(1.4f, 0.4f, 0.8f));
+            var parts = Box(new Vector3(0f, 1f, 0f), new Vector3(1.2f, 0.3f, 0.5f));
             Vector3 facing = PcCheckoutFraming.Facing(new Vector3(0f, 0f, -2f), Vector3.back);
             PcCheckoutFraming.Place(parts, facing, 60f, 16f / 9f, out Vector3 pos, out Quaternion rot, out _);
             float tanV = Mathf.Tan(30f * Mathf.Deg2Rad), tanH = tanV * 16f / 9f;
