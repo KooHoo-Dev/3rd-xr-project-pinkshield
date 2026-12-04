@@ -61,9 +61,12 @@ namespace CardShop.Interaction
             routine = null;
             if (CurrentPhase != GamePhaseId.AfterHours || Context == null || Context.Session.FreePacksLeft <= 0) yield break;
             if (shelf == null || shelf.PackPrefab == null || shelf.Opener == null) yield break;
-            if (thief == null || !thief.TryGetFreePackHome(out home)) yield break;
+            // BUG-075: 도둑 쪽 받침 자리를 못 얻는다고 무료 팩을 아예 안 놓으면 팩이 사라진 것처럼 보임 → 계산대 기본 자리에 놓음 (선물 팩과 같은 방식)
+            if (thief == null) thief = FindAnyObjectByType<ThiefDirector>();
+            if (thief == null || !thief.TryGetFreePackHome(out home))
+                home = new Pose(ShopLayout.FreePackPos + Vector3.up * 0.05f, Quaternion.identity);
 
-            thief.ShowFreePackStand(true);
+            if (thief != null) thief.ShowFreePackStand(true);
             pack = Instantiate(shelf.PackPrefab, home.position, home.rotation);
             pack.name = "FreePack_Openable";
             pack.Init(PackClue.None, false, null, isFree: true);
@@ -75,6 +78,14 @@ namespace CardShop.Interaction
         // 열렸으면(잡기가 꺼짐) 받침도 끔. 팩 오브젝트는 뜯김 연출이 지움
         void Update()
         {
+            // BUG-075: 열리지 않았는데 팩이 다른 곳에서 지워졌으면(전환 정리 등) 다시 올림 — 무료 팩 몫이 남아 있으면 팩은 반드시 있어야 함
+            if (ReferenceEquals(pack, null) == false && pack == null)
+            {
+                pack = null;
+                if (CurrentPhase == GamePhaseId.AfterHours && Context != null && Context.Session.FreePacksLeft > 0 && routine == null)
+                    routine = StartCoroutine(OfferNextFrame());
+                return;
+            }
             if (pack == null || pack.Grab.enabled) return;
             pack = null;
             if (thief != null) thief.ShowFreePackStand(false);

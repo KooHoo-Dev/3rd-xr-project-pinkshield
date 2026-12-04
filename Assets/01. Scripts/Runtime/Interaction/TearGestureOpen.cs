@@ -122,7 +122,7 @@ namespace CardShop.Interaction
             GameFlow flow = GameContext.Instance != null ? GameContext.Instance.GetComponent<GameFlow>() : null;
             if (flow == null) return true;
             var view = GetComponent<PackView>();
-            return flow.CurrentPhase == GamePhaseId.AfterHours || (view != null && view.IsGift && flow.CurrentPhase == GamePhaseId.Intro);
+            return PackOpenRules.CanOpen(flow.CurrentPhase, view != null && view.IsGift);
         }
 
         void OnSelectExited(SelectExitEventArgs args)
@@ -216,6 +216,8 @@ namespace CardShop.Interaction
         {
             // 12-04 안전 가드: 놓였다는 소식 없이 손에서 빠졌으면 띄움을 끝냄 (화면 · 조준점을 계속 따라오지 않게)
             if (PackHoldRules.IsStalePresent(presented, HeldPackGuard.HeldByHand(grab))) { EndPresent(); return; }
+            // BUG-075: 영업 중에 집은 팩을 쥔 채 정산 · 퇴근 전으로 넘어오면 집을 때만 띄우던 탓에 영영 못 열었음 → 열 수 있는 때가 되면 띄움
+            if (PackOpenRules.ShouldPresentHeld(PlayerPlatform.IsPc, HeldPackGuard.HeldByHand(grab), presented, PcCanOpenNow())) BeginPresent();
             if (!presented || cutter == null) return;
             if (PlayerPlatform.IsPc) { PcUpdate(); return; }
 

@@ -10,7 +10,7 @@ namespace CardShop.Interaction
 {
     /// <summary>
     /// 개봉 요청을 받아 규칙(PackOpeningService)을 실행하고, 결과를 연출(CardRevealer)에 넘깁니다.
-    /// 개봉 가능 시점: 퇴근 전(AfterHours). 사장님 선물 팩은 1일차 인트로에서도 가능.
+    /// 개봉 가능 시점: 정산 · 퇴근 전(PackOpenRules, BUG-075). 사장님 선물 팩은 1일차 인트로에서도 가능.
     /// 열 수 없을 때는 말풍선 + 거부 진동(짧게 2번)으로 알립니다. 디버그 패널용 Notice도 그대로 보냅니다.
     /// </summary>
     public sealed class PackOpener : MonoBehaviour
@@ -32,9 +32,7 @@ namespace CardShop.Interaction
             XRBaseInputInteractor hand = HandHolding(pack);
             Vector3 toastPos = pack.transform.position + Vector3.up * 0.12f;
 
-            bool allowed = flow.CurrentPhase == GamePhaseId.AfterHours ||
-                           (pack.IsGift && flow.CurrentPhase == GamePhaseId.Intro);
-            if (!allowed) { Deny("팩은 영업이 끝난 뒤에 열 수 있어요.", toastPos, hand); return; }
+            if (!PackOpenRules.CanOpen(flow.CurrentPhase, pack.IsGift)) { Deny("팩은 영업이 끝난 뒤에 열 수 있어요.", toastPos, hand); return; }
             if (revealer.IsBusy) { Deny("아직 카드를 여는 중이에요.", toastPos, hand); return; }
 
             int cost = pack.IsGift || pack.IsFree ? 0 : ctx.Economy.packPrice;
