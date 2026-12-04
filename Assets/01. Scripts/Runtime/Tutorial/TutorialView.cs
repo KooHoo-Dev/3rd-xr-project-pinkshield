@@ -65,6 +65,19 @@ namespace CardShop.Tutorial
                 if (!string.IsNullOrEmpty(key)) HighlightTarget.Find(key, targets);
             if (targets.Count > 0) highlighter.Show(targets);
             else highlighter.Hide();
+            SyncPcHighlight();
+        }
+
+        // PC: 단계 대상 중 첫 번째 위에 금색 ▼ + 화면 밖이면 가장자리 화살표 (PcTargetHighlightSystem, 12-04). 분홍 외곽선은 그대로
+        void SyncPcHighlight()
+        {
+            if (!PlayerPlatform.IsPc) return;
+            CardShop.UI.Hud.PcHud hud = CardShop.UI.Hud.PcHud.Instance;
+            if (hud == null || hud.Highlight == null) return;
+            Transform first = null;
+            foreach (HighlightTarget t in targets)
+                if (t != null) { first = t.transform; break; }
+            hud.Highlight.SetTutorialTarget(step != null ? first : null);
         }
 
         /// <param name="now">✓를 보여 주는 중이어도 바로 숨김 (안내 건너뛰기)</param>
@@ -76,6 +89,7 @@ namespace CardShop.Tutorial
             if (highlighter != null) highlighter.Hide();
             if (arrow != null) arrow.SetTarget(null);
             if (buttons != null) buttons.Clear();
+            SyncPcHighlight();
         }
 
         /// <summary>엉뚱한 물건을 잡았을 때: 대상을 한 번 크게 깜빡임</summary>

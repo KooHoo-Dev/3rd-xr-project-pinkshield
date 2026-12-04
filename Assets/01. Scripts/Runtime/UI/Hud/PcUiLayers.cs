@@ -8,6 +8,8 @@ namespace CardShop.UI.Hud
     {
         /// <summary>L1: 할 일 · 키 안내 · 지갑 · 게이지 (클릭을 막지 않음)</summary>
         public const int Hud = 100;
+        /// <summary>대상 하이라이트 ▼ · 가장자리 화살표 (12-04, PcTargetHighlightSystem): 상태 카드 위, 호버 이름표 · 자막 아래</summary>
+        public const int TargetHighlight = 120;
         /// <summary>월드 물건 호버 이름표 (조준점 아래 카드, 12-04): 자막 · 컴퓨터 화면 · 결과판 · 모달보다 늘 아래 — 결과판 위로 뚫고 나오지 않게</summary>
         public const int HoverLabel = 150;
         /// <summary>L2: 튜토리얼 자막 · 혼잣말 (아래 가운데)</summary>
