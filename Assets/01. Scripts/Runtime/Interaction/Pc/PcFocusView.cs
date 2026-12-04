@@ -193,7 +193,14 @@ namespace CardShop.Interaction.Pc
                     && (((col.transform.IsChildOf(p)) && (colPoint - center).sqrMagnitude < near * near)
                         || col.bounds.SqrDistance(center) < 0.1f * 0.1f));
             if (!hit) return false;
+            FrameMonitor(pc);
+            return true;
+        }
 
+        void FrameMonitor(HomeComputer pc)
+        {
+            Transform p = pc.ScreenParent;
+            Vector3 center = p.TransformPoint(pc.ScreenCenter);
             // BUG-036: 화면 캔버스는 HomeComputer 아래가 아니라 화면 부모 아래에 있음 → HomeComputer가 모아 준 목록 (화면 밖 ◀▶는 PcScreenInput이 뺌)
             navRoots.Clear();
             pc.CollectScreenRoots(navRoots);
@@ -201,8 +208,33 @@ namespace CardShop.Interaction.Pc
             float scale = p.lossyScale.x;
             Frame(p, center, rot * Vector3.back, rot * Vector3.up,
                 new Vector2(HomeComputer.ScreenW, HomeComputer.ScreenH) * 0.001f * scale);
+        }
+
+        /// <summary>
+        /// 바인더 보기 → 집 모니터 보기로 바로 옮김 (바인더에서 카드를 고르면 판매 창으로, <see cref="PcBinderSalesJump"/>).
+        /// 화면 입력 범위 · 클릭 넓히기(PcScreenInput.End → Begin)와 가림 검사를 모니터 쪽으로 바꾸고, 카메라는 바인더 앞에서 모니터 앞으로 미끄러짐.
+        /// 바인더를 보는 중이 아니거나 모니터가 없으면(집이 아님) false
+        /// </summary>
+        public bool SwitchToMonitor()
+        {
+            var pc = FindAnyObjectByType<HomeComputer>();
+            if (!ViewingBinder || Paused || pc == null || !pc.IsHome) return false;
+            SetOcclusion(false);
+            screen.End();
+            swapFromPos = viewPos;
+            swapFromRot = viewRot;
+            swap = 0f;
+            binder = null;
+            FrameMonitor(pc);
+            SetOcclusion(true);
+            screen.Begin(navRoots);
+            screen.ReserveHorizontal = false;
             return true;
         }
+
+        Vector3 swapFromPos;
+        Quaternion swapFromRot;
+        float swap = 1f; // 바인더 → 모니터로 옮겨 가는 정도 (1 = 다 옮김)
 
         // 바인더 (BinderView): 월드 캔버스 그대로. 캔버스 글자는 -forward 쪽에서 읽힘
         bool FindBinder(GameObject ui, Collider col)
@@ -265,6 +297,7 @@ namespace CardShop.Interaction.Pc
             if (active && ShouldLeave()) Exit();
             if (active && station == null && binder != null && !Paused) PcBinderNav.Tick(binder); // 휠 · A/D · ←→ · 양 끝 클릭 = 쪽 넘기기
             float step = Time.unscaledDeltaTime / BlendSeconds;
+            swap = Mathf.Min(1f, swap + step);
             blend = Mathf.Clamp01(blend + (active ? step : -step));
             if (hintCanvas != null) hintCanvas.enabled = active && !Paused;
         }
@@ -296,7 +329,10 @@ namespace CardShop.Interaction.Pc
         {
             if (blend <= 0f) return;
             float s = blend * blend * (3f - 2f * blend); // 부드럽게 출발 · 도착
-            camera.SetPositionAndRotation(Vector3.Lerp(camera.position, viewPos, s), Quaternion.Slerp(camera.rotation, viewRot, s));
+            float w = swap * swap * (3f - 2f * swap);
+            Vector3 pos = Vector3.Lerp(swapFromPos, viewPos, w);
+            Quaternion rot = Quaternion.Slerp(swapFromRot, viewRot, w);
+            camera.SetPositionAndRotation(Vector3.Lerp(camera.position, pos, s), Quaternion.Slerp(camera.rotation, rot, s));
         }
 
         // 오른쪽 위 [돌아가기 Esc · 우클릭]: 어두운 중간톤 판 + 미색 글자 (VR 눈 편한 색 기준과 같게)

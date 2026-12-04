@@ -27,7 +27,7 @@ namespace CardShop.UI
         const float ButtonH = 0.095f, ConfirmSeconds = 4f, MinConfirmGap = 0.3f;
         /// <summary>여유분 정리 대상: 이 등급 이하 (판매 등록은 수퍼레어 이상만 되므로 그 아래를 묶어 파는 버튼, SalesPanel과 같음)</summary>
         public const CardRarity SpareMax = CardRarity.Rare;
-        const string PcHint = "카드를 누르면 옆에서 바로 판매 · 진열";
+        const string PcHint = "카드를 누르면 컴퓨터 판매 창으로"; // 12-04: 고르면 판매 · 진열 창으로 넘어감 (PcBinderSalesJump)
 
         BinderView binder;
         RectTransform panel;
