@@ -76,7 +76,8 @@ namespace CardShop.UI.Hud
             Subtitle = PcSubtitle.Create(subtitle.transform);
             PcIdleHintView.Create(hud.transform, NextStep, Subtitle);          // 3초 멈추면 다음 행동 대상 외곽선 + 단서 (12-03 밤, 튜토리얼 중에는 안 나옴)
             // 손님 말풍선: 머리 위 작은 흰 말풍선, 왼쪽 위 카드 · 할 일 판은 비켜 감 (12-03 밤)
-            PcTalkLayer.Create(subtitle.transform, Status.Card, Objective.Box, NextStep.Box, Subtitle.LineBox); // 사장님 말풍선도 비켜 감 (BUG-076: 계산 자리에선 왼쪽 아래)
+            Subtitle.StackBelow(Status.Card, NextStep.Box); // 계산 자리: 사장님 말풍선을 이 판들 아래로 (BUG-076)
+            PcTalkLayer.Create(subtitle.transform, Status.Card, Objective.Box, NextStep.Box, Subtitle.LineBox); // 사장님 말풍선도 비켜 감 (BUG-076)
             Notices = PcNoticeBar.Create(notice.transform);
             Notices.Subtitle = Subtitle;
             Highlight = PcTargetHighlightSystem.Create(transform, this); // 튜토리얼 · 경고 대상 위 ▼ + 화면 밖이면 가장자리 화살표 (12-04, 자기 캔버스)

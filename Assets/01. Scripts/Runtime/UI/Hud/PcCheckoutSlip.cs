@@ -31,6 +31,9 @@ namespace CardShop.UI.Hud
         string shown;
         readonly List<Line> lines = new List<Line>();
 
+        /// <summary>쪽지 아래 가장자리가 화면 위에서 얼마인가 (px, 숨었으면 쪽지 윗줄) — 결제 완료 판이 그 밑에 붙음 (BUG-076)</summary>
+        public float BottomFromTop => -Top + (box.Visible ? box.Size.y : 0f);
+
         public static PcCheckoutSlip Create(Transform parent)
         {
             Canvas canvas = HudKit.NewCanvas(parent, "L1 CheckoutSlip", PcUiLayers.Hud);

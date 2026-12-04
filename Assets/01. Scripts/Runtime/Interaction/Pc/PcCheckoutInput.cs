@@ -146,6 +146,7 @@ namespace CardShop.Interaction.Pc
 
             bool ready = counter != null && counter.ReadyToPay;
             payLabel.SetActive(ready);
+            if (ready) ((RectTransform)payLabel.transform).anchoredPosition = PcSubtitleLayout.PayPosition(slip.BottomFromTop); // 주문 쪽지 바로 아래 (BUG-076)
             // Space = 결제 시도. 덜 찍었거나 덜 담았으면 TryPay가 안내를 띄움 (스캐너를 든 채여도 됨)
             if (steps.WantsPay(keys.spaceKey.wasPressedThisFrame) && counter != null) counter.TryPay();
 
@@ -223,7 +224,7 @@ namespace CardShop.Interaction.Pc
             return max.x > min.x && PcCheckoutRules.InExpandedRect(at, min, max);
         }
 
-        // 오른쪽 아래 안내: 결제할 수 있을 때 [Space] 결제 완료 (BUG-076: 아래 가운데 큰 판이 사장님 말풍선 · 스캔 시야와 겹쳐 구석으로)
+        // 오른쪽 위 주문 쪽지 아래 안내: 결제할 수 있을 때 [Space] 결제 완료 (BUG-076: 아래 가운데 큰 판이 사장님 말풍선 · 계산대를 덮어 옮김)
         void BuildUi()
         {
             var go = new GameObject("PcCheckoutHint");
@@ -248,7 +249,7 @@ namespace CardShop.Interaction.Pc
             box.transform.SetParent(parent, false);
             var rt = (RectTransform)box.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = PcSubtitleLayout.PayAnchor;
-            rt.anchoredPosition = PcSubtitleLayout.PayPosition;
+            rt.anchoredPosition = PcSubtitleLayout.PayPosition(0f);
             rt.sizeDelta = new Vector2(PcSubtitleLayout.PayWidth, PcSubtitleLayout.PayHeight);
             var bg = box.AddComponent<Image>();
             bg.color = UiTheme.CardBack;

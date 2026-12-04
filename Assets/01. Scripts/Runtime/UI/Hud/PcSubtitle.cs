@@ -11,7 +11,7 @@ namespace CardShop.UI.Hud
     ///   혼잣말 튜토리얼(집)은 같은 줄에 "혼잣말" 이름표로.
     /// - 혼잣말 줄: 퇴근 · 아침 · 가게 밖 혼잣말. 사장님 말풍선과 따로(<see cref="PcTalkChannel"/>), 떠 있으면 그 위에. 글자 수만큼 떠 있다 흐려짐.
     /// 사장님 말풍선은 보라 판 · 금 테(<see cref="PcBossLineStyle"/>, 12-04), 혼잣말 줄도 같은 보라 판(BUG-077). SLIME PAY 카드 · 시계와 떨어진 화면 아래.
-    /// 계산 자리에서는 두 줄 다 왼쪽 아래 구석으로 조금 작게 (BUG-076, 자리는 <see cref="PcSubtitleLayout"/>).
+    /// 계산 자리에서는 두 줄 다 왼쪽 위 SLIME PAY 카드 아래로 조금 작게 — 화면 아래 포스기 · 바코드 · 봉투를 가리지 않게 (BUG-076, 자리는 <see cref="PcSubtitleLayout"/>).
     /// </summary>
     public sealed class PcSubtitle : MonoBehaviour
     {
@@ -25,6 +25,7 @@ namespace CardShop.UI.Hud
         string lineShown;
         bool lineWasTimed;
         bool atCheckout;
+        RectTransform[] above;           // 계산 자리에서 말풍선이 그 아래로 가는 판들
 
         /// <summary>사장님 말풍선 판 (손님 말풍선이 비켜 갈 자리)</summary>
         public RectTransform LineBox => line.Root;
@@ -48,10 +49,13 @@ namespace CardShop.UI.Hud
             s.line = new HudBox(canvas, "BossLine", bottom, bottom,
                 PcBossLineStyle.FontSize, PcBossLineStyle.MaxWidth, PcBossLineStyle.Padding, true);
             s.line.Paint(PcBossLineStyle.Fill, PcBossLineStyle.Text);
-            s.line.Root.anchoredPosition = PcSubtitleLayout.LinePosition(false);
+            s.line.Root.anchoredPosition = PcSubtitleLayout.LinePosition(false, 0f);
             s.talk = PcBossLineStyle.NewBox(canvas, "SelfTalk", bottom, bottom);
             return s;
         }
+
+        /// <summary>계산 자리에서 말풍선을 이 판들(왼쪽 위 기준 · 피벗: SLIME PAY 카드 · 다음 할 일 줄) 아래에 둠 (BUG-076)</summary>
+        public void StackBelow(params RectTransform[] panels) => above = panels;
 
         static bool AtCheckout()
         {
@@ -59,7 +63,7 @@ namespace CardShop.UI.Hud
             return st != null && st.Kind == PcStationKind.Checkout;
         }
 
-        /// <summary>계산 자리에 들고 날 때 두 줄의 자리 · 크기를 바꿈 (BUG-076)</summary>
+        /// <summary>계산 자리에 들고 날 때 두 줄의 기준점 · 크기를 바꿈 (BUG-076)</summary>
         void PlaceFor(bool checkout)
         {
             atCheckout = checkout;
@@ -69,7 +73,17 @@ namespace CardShop.UI.Hud
                 b.Root.anchorMin = b.Root.anchorMax = b.Root.pivot = a;
                 b.Restyle(PcSubtitleLayout.FontSize(checkout), PcSubtitleLayout.MaxWidth(checkout));
             }
-            line.Root.anchoredPosition = PcSubtitleLayout.LinePosition(checkout);
+        }
+
+        /// <summary>위 판들 중 켜진 것의 가장 아래 가장자리 (위에서, px)</summary>
+        float AboveBottom()
+        {
+            float lowest = 0f;
+            if (above == null) return lowest;
+            foreach (RectTransform r in above)
+                if (r != null && r.gameObject.activeInHierarchy)
+                    lowest = Mathf.Max(lowest, PcSubtitleLayout.BottomFromTop(r.anchoredPosition, r.sizeDelta));
+            return lowest;
         }
 
         // ---------------------------------------------------------------- 튜토리얼 단계 (PcTutorialCaption)
@@ -122,13 +136,15 @@ namespace CardShop.UI.Hud
             float now = Time.unscaledTime;
             bool checkout = AtCheckout();
             if (checkout != atCheckout) PlaceFor(checkout);
+            float aboveBottom = checkout ? AboveBottom() : 0f;
+            line.Root.anchoredPosition = PcSubtitleLayout.LinePosition(checkout, aboveBottom);
             if (!Paused) boss.Tick(Time.unscaledDeltaTime, now);
             DrawBossLine(now);
             ShowPendingSelf(now);
             if (talk.Visible && !PcHudOptions.IsOn(PcHudOption.SelfTalk)) { selfChan.End(); talk.Hide(); }
             if (!talk.Visible) return;
             if (!selfChan.Tick(Paused ? 0f : Time.unscaledDeltaTime)) { talk.Hide(); return; }
-            talk.Root.anchoredPosition = PcSubtitleLayout.TalkPosition(atCheckout, line.Visible, line.Size.y);
+            talk.Root.anchoredPosition = PcSubtitleLayout.TalkPosition(checkout, line.Visible, line.Size.y, aboveBottom);
             talk.Tick(selfChan.Left / FadeSeconds);
         }
 
