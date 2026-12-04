@@ -108,16 +108,47 @@ namespace CardShop.Interaction.Pc
         void Widen()
         {
             var seen = new HashSet<Graphic>(); // 두 번 넓히면 되돌릴 값이 넓힌 값이 됨
+            var targets = new List<Graphic>();
             foreach (Transform root in roots)
             foreach (Selectable s in root.GetComponentsInChildren<Selectable>(true))
             {
                 Graphic g = s.targetGraphic;
-                if (g == null || !g.raycastTarget || !seen.Add(g)) continue;
+                if (g != null && g.raycastTarget && seen.Add(g)) targets.Add(g);
+            }
+            // BUG-077: 이웃 버튼과 겹치지 않게 변마다 틈의 절반까지만 (ButtonPadding)
+            foreach (Graphic g in targets)
+            {
                 Rect r = g.rectTransform.rect;
                 float pad = Mathf.Min(r.width, r.height) * PadRatio;
+                Canvas canvas = g.canvas;
+                Vector4 p = new Vector4(pad, pad, pad, pad);
+                if (canvas != null)
+                {
+                    // 캔버스 좌표 → 그림 자기 좌표 배율 (부모가 크기를 바꿔도 맞게)
+                    float unit = Mathf.Max(0.0001f, g.transform.lossyScale.x / Mathf.Max(0.0001f, canvas.transform.lossyScale.x));
+                    p = ButtonPadding.Compute(CanvasRect(g, canvas), NeighborRects(g, canvas, targets), pad * unit) / unit;
+                }
                 padded.Add((g, g.raycastPadding));
-                g.raycastPadding = new Vector4(-pad, -pad, -pad, -pad);
+                g.raycastPadding = -p;
             }
+        }
+
+        // 버튼 그림의 사각형을 소속 캔버스 안 좌표로 (같은 캔버스끼리만 이웃으로 비교)
+        static Rect CanvasRect(Graphic g, Canvas canvas)
+        {
+            var c = new Vector3[4];
+            g.rectTransform.GetWorldCorners(c);
+            Transform t = canvas.transform;
+            Vector2 a = t.InverseTransformPoint(c[0]), b = t.InverseTransformPoint(c[2]);
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+        }
+
+        static List<Rect> NeighborRects(Graphic self, Canvas canvas, List<Graphic> all)
+        {
+            var list = new List<Rect>();
+            foreach (Graphic o in all)
+                if (o != self && o.canvas == canvas && o.isActiveAndEnabled) list.Add(CanvasRect(o, canvas));
+            return list;
         }
 
         public void End()

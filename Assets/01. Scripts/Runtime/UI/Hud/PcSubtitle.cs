@@ -9,7 +9,7 @@ namespace CardShop.UI.Hud
     ///   <see cref="PcBossQueue"/> 차례대로 하나씩. 왼쪽 위 할 일 카드 · 위 알림 띠는 쓰지 않음.
     ///   혼잣말 튜토리얼(집)은 같은 줄에 "혼잣말" 이름표로.
     /// - 혼잣말 줄: 퇴근 · 아침 · 가게 밖 혼잣말. 사장님 말풍선과 따로(<see cref="PcTalkChannel"/>), 떠 있으면 그 위에. 글자 수만큼 떠 있다 흐려짐.
-    /// 사장님 말풍선은 보라 판 · 금 테(<see cref="PcBossLineStyle"/>, 12-04), 혼잣말 줄은 흰 말풍선(<see cref="PcTalkStyle"/>). SLIME PAY 카드 · 시계와 떨어진 화면 아래.
+    /// 사장님 말풍선은 보라 판 · 금 테(<see cref="PcBossLineStyle"/>, 12-04), 혼잣말 줄도 같은 보라 판(BUG-076). SLIME PAY 카드 · 시계와 떨어진 화면 아래.
     /// </summary>
     public sealed class PcSubtitle : MonoBehaviour
     {
@@ -45,7 +45,7 @@ namespace CardShop.UI.Hud
                 PcBossLineStyle.FontSize, PcBossLineStyle.MaxWidth, PcBossLineStyle.Padding, true);
             s.line.Paint(PcBossLineStyle.Fill, PcBossLineStyle.Text);
             s.line.Root.anchoredPosition = new Vector2(0f, Bottom);
-            s.talk = PcTalkStyle.NewBox(canvas, "SelfTalk", bottom, bottom);
+            s.talk = PcBossLineStyle.NewBox(canvas, "SelfTalk", bottom, bottom);
             return s;
         }
 
@@ -131,7 +131,7 @@ namespace CardShop.UI.Hud
             if (!PcHudOptions.IsOn(PcHudOption.SelfTalk)) selfChan.Drop(); // 옵션으로 끔: 기다리던 혼잣말도 버림 (12-03 ②)
             if (!selfChan.HasPending || Paused || !CardShop.Logic.MessageGate.CanShow(false, now, LastTextAt, line.Visible, LineShownAt, false)) return;
             string text = selfChan.Take(WorldToast.SecondsFor(selfChan.Pending));
-            PcTalkStyle.Show(talk, PcTalker.Self, CardShop.UI.PaperBubble.EmphasisByColor(text));
+            PcBossLineStyle.Show(talk, PcTalker.Self, text);
             LastTextAt = now;
         }
     }
