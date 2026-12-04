@@ -9,16 +9,13 @@ namespace CardShop.UI.Hud
     ///   <see cref="PcBossQueue"/> 차례대로 하나씩. 왼쪽 위 할 일 카드 · 위 알림 띠는 쓰지 않음.
     ///   혼잣말 튜토리얼(집)은 같은 줄에 "혼잣말" 이름표로.
     /// - 혼잣말 줄: 퇴근 · 아침 · 가게 밖 혼잣말. 사장님 말풍선과 따로(<see cref="PcTalkChannel"/>), 떠 있으면 그 위에. 글자 수만큼 떠 있다 흐려짐.
-    /// 두 줄 다 같은 흰 말풍선 모양(<see cref="PcTalkStyle"/>), SLIME PAY 카드 · 시계와 떨어진 화면 아래.
+    /// 사장님 말풍선은 보라 판 · 금 테(<see cref="PcBossLineStyle"/>, 12-04), 혼잣말 줄은 흰 말풍선(<see cref="PcTalkStyle"/>). SLIME PAY 카드 · 시계와 떨어진 화면 아래.
     /// </summary>
     public sealed class PcSubtitle : MonoBehaviour
     {
-        const float FontSize = 24f;
-        const float MaxWidth = 900f;
         const float Bottom = 84f;        // 화면 아래에서 (px)
         const float Gap = 22f;           // 두 줄 사이 (이름표 칩 높이 반 포함)
         const float FadeSeconds = 0.3f;
-        static readonly Vector2 Padding = new Vector2(26f, 18f);
 
         HudBox line;                     // 사장님 말풍선 (튜토리얼 · 경고 · 알림)
         HudBox talk;                     // 혼잣말 줄 (늘 "혼잣말")
@@ -44,8 +41,9 @@ namespace CardShop.UI.Hud
         {
             var s = canvas.gameObject.AddComponent<PcSubtitle>();
             var bottom = new Vector2(0.5f, 0f);
-            s.line = new HudBox(canvas, "BossLine", bottom, bottom, FontSize, MaxWidth, Padding, true);
-            s.line.Paint(PcTalkStyle.Fill, PcTalkStyle.Text);
+            s.line = new HudBox(canvas, "BossLine", bottom, bottom,
+                PcBossLineStyle.FontSize, PcBossLineStyle.MaxWidth, PcBossLineStyle.Padding, true);
+            s.line.Paint(PcBossLineStyle.Fill, PcBossLineStyle.Text);
             s.line.Root.anchoredPosition = new Vector2(0f, Bottom);
             s.talk = PcTalkStyle.NewBox(canvas, "SelfTalk", bottom, bottom);
             return s;
@@ -119,8 +117,8 @@ namespace CardShop.UI.Hud
             {
                 bool fresh = text != lineShown;
                 PcTalker who = boss.IsBoss ? PcTalker.Boss : PcTalker.Self;
-                Color edge = timed && boss.CurrentPriority == PcBossPriority.Warning ? UiTheme.Danger : PcTalkStyle.Line;
-                line.Show(CardShop.UI.PaperBubble.EmphasisByColor(text), PcTalkStyle.Label(who), PcTalkStyle.Tag(who), edge, fresh);
+                Color edge = timed && boss.CurrentPriority == PcBossPriority.Warning ? UiTheme.Danger : PcBossLineStyle.Edge;
+                line.Show(PcBossLineStyle.ForDarkPanel(text), PcTalkStyle.Label(who), PcTalkStyle.Tag(who), edge, fresh);
                 if (fresh) LineShownAt = LastTextAt = now;
                 lineShown = text;
                 lineWasTimed = timed;

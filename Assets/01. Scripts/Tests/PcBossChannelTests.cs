@@ -144,5 +144,23 @@ namespace CardShop.Tests
             Assert.IsFalse(PcDebugPanelToggle.OpenAtStart(true, false), "PC 빌드도 닫힘");
             Assert.IsTrue(PcDebugPanelToggle.OpenAtStart(false, true), "VR 에디터는 예전처럼 열림");
         }
+
+        // ---------------------------------------------------------------- 사장님 말풍선 모양 (12-04 보라 판 · 글자 약 1.2배)
+        [Test]
+        public void BossLineStyle_PurplePanel_BiggerText_LightEmphasis()
+        {
+            Assert.AreEqual(UiTheme.CardBack, PcBossLineStyle.Fill, "짙은 보라 바탕");
+            Assert.AreEqual(UiTheme.SoftGold, PcBossLineStyle.Edge, "금 테");
+            float ratio = PcBossLineStyle.FontSize / 24f;
+            Assert.That(ratio, Is.InRange(1.15f, 1.25f), "예전 24px보다 1.15~1.25배");
+            Assert.That(PcBossLineStyle.MaxWidth / 900f, Is.EqualTo(ratio).Within(0.05f), "최대 폭도 같은 비율 (줄바꿈 자리 그대로)");
+            Assert.That(PcBossLineStyle.Padding.y / 18f, Is.GreaterThanOrEqualTo(ratio - 0.05f), "위아래 여백이 좁아지지 않음");
+
+            string s = PcBossLineStyle.ForDarkPanel("<b>계산대</b>로 <color=#C23A47>빨리</color>");
+            StringAssert.DoesNotContain("<b>", s, "강조는 색으로만");
+            StringAssert.DoesNotContain(PaperBubble.Emphasis, s, "진한 분홍은 어두운 판에서 밝게");
+            StringAssert.DoesNotContain("#C23A47", s);
+            Assert.IsNull(PcBossLineStyle.ForDarkPanel(null));
+        }
     }
 }
