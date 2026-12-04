@@ -193,6 +193,9 @@ namespace CardShop.Tests
                 Assert.IsTrue(PcTargetHighlightSystem.ShouldHide(true, c), "일시정지 " + c);
                 Assert.AreEqual(PcModalRule.BlocksWorldHover(c), PcModalRule.HidesTargetHighlight(c));
             }
+            // 키 줄 자리가 한 프레임 늦어도 카드 넘기기 · 결과판이면 바로 숨김 (BUG-071과 같은 규칙)
+            Assert.IsTrue(PcTargetHighlightSystem.ShouldHide(false, PcKeyContext.Walk, revealing: true));
+            Assert.IsTrue(PcTargetHighlightSystem.ShouldHide(false, PcKeyContext.Walk, resultShown: true));
         }
 
         [Test]
