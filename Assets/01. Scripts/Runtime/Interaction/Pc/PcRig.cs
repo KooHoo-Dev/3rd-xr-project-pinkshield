@@ -102,6 +102,7 @@ namespace CardShop.Interaction.Pc
         {
             paused = GameContext.Instance;
             if (paused != null) paused.Events.PausedChanged += OnPausedChanged;
+            revealer = FindAnyObjectByType<CardShop.Presentation.CardRevealer>(); // 처음부터 찾아 둠: 첫 개봉에서 넘기기 판정이 늦지 않게 (BUG-071 보탬)
         }
 
         void OnPausedChanged(bool on)

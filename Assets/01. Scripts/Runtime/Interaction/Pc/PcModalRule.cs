@@ -13,5 +13,21 @@ namespace CardShop.Interaction.Pc
                 or PcKeyContext.Monitor or PcKeyContext.Checkout => true,
             _ => false,
         };
+
+        /// <summary>
+        /// 이름표를 멈출지 — 키 줄 자리(<paramref name="dockContext"/>)에 더해 카드 뜯기 · 넘기기(<paramref name="revealing"/>,
+        /// CardRevealer.IsBusy) · 팩 결과판(<paramref name="resultShown"/>)을 그 프레임 값으로 직접 봄 (BUG-071 보탬).
+        /// 키 줄 자리는 키 줄의 LateUpdate가 갱신해서 한 프레임 늦거나, HUD가 없으면 비어 있을 수 있음.
+        /// </summary>
+        public static bool BlocksWorldHover(PcKeyContext dockContext, bool revealing, bool resultShown) =>
+            revealing || resultShown || BlocksWorldHover(dockContext);
+
+        /// <summary>
+        /// 슬라임 커서가 뒤쪽 3D 물건에 "잡을 수 있음" 반응을 할지. 넘기기 · 결과판 · 일시정지는 클릭이 그 판 몫이라 반응하지 않음.
+        /// 계산 자리는 3D 물건(스캐너 · 상품)을 직접 다루므로 이름표는 멈춰도 커서 반응은 그대로.
+        /// </summary>
+        public static bool IgnoresWorldTargets(PcKeyContext dockContext, bool revealing, bool resultShown) =>
+            revealing || resultShown || dockContext == PcKeyContext.Hidden
+            || dockContext == PcKeyContext.Reveal || dockContext == PcKeyContext.Result;
     }
 }

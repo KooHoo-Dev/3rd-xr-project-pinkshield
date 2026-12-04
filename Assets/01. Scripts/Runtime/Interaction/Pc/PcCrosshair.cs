@@ -111,10 +111,10 @@ namespace CardShop.Interaction.Pc
         }
 
         // 반응은 "누를 수 있는 것" 위에서만: 판 배경 · 글자 같은 UI 위에서는 평소 모양
-        bool CanUseHovered()
+        bool CanUseHovered(bool ignoreWorld)
         {
             var ray = hand.Interactor;
-            if (ray.interactablesHovered.Count > 0) return true;
+            if (!ignoreWorld && ray.interactablesHovered.Count > 0) return true; // 넘기기 · 결과판 중에는 뒤쪽 물건에 반응하지 않음
             if (!ray.TryGetCurrentUIRaycastResult(out RaycastResult ui) || ui.gameObject == null) return false;
             Selectable sel = ui.gameObject.GetComponentInParent<Selectable>();
             if (sel != null) return sel.IsInteractable();
@@ -123,13 +123,25 @@ namespace CardShop.Interaction.Pc
         }
 
         // 조준점 바로 아래 작은 판: 지금 할 수 있는 키 (설계 3-5 키 안내의 첫 부분)
-        void UpdatePrompt()
+        // 지금 키 줄 자리 (HUD가 없으면 걷기로 봄) · 결과판이 떠 있는지
+        static PcKeyContext DockContext()
+        {
+            PcHud hud = PcHud.Instance;
+            return hud != null && hud.KeyDock != null ? hud.KeyDock.Context : PcKeyContext.Walk;
+        }
+
+        static bool ResultShown() => PcPackResultView.Instance != null && PcPackResultView.Instance.Visible;
+
+        void UpdatePrompt(bool modal)
         {
             // 호버 카드: 분홍 이름 칩 + 짧은 설명 + 금색 키 뱃지 (옛 흰 글씨 이름표 대신, 12-03 저녁). 옵션 "가리킨 물건 안내"로 끔
-            // 모달이 열려 있으면 뒤쪽 물건 호버를 읽지 않고, 떠 있던 이름표도 바로 숨김 (12-04, PcModalRule)
-            PcHud hud = PcHud.Instance;
-            bool modal = hud != null && hud.KeyDock != null && PcModalRule.BlocksWorldHover(hud.KeyDock.Context);
-            PcHoverCard card = !modal && PcHudOptions.IsOn(PcHudOption.WorldHints) ? PcHoverInfo.Read(hand) : default;
+            // 모달이 열려 있으면 뒤쪽 물건 호버를 읽지 않고(PcHoverInfo.Read를 부르지 않음), 떠 있던 이름표도 이 프레임에 숨김 (12-04, PcModalRule)
+            if (modal)
+            {
+                ClearHover();
+                return;
+            }
+            PcHoverCard card = PcHudOptions.IsOn(PcHudOption.WorldHints) ? PcHoverInfo.Read(hand) : default;
             string want = card.Empty ? null : card.Title + "|" + card.Body;
             if (want != promptShown)
             {
@@ -142,12 +154,25 @@ namespace CardShop.Interaction.Pc
             prompt.Tick(1f);
         }
 
+        /// <summary>떠 있는 이름표를 바로 숨기고 지금 가리킨 대상 기억을 비움 (모달에 들어가는 프레임)</summary>
+        public void ClearHover()
+        {
+            promptShown = null;
+            if (prompt != null && prompt.Visible) prompt.Hide();
+        }
+
+        /// <summary>이름표가 보이는지 (테스트용)</summary>
+        public bool HoverLabelVisible => prompt != null && prompt.Visible;
+
         void LateUpdate()
         {
             if (hand == null || hand.Interactor == null) return;
-            UpdatePrompt();
+            // 키 줄 자리는 한 프레임 늦을 수 있어 넘기기(hand.Revealing, PcRig가 Update에서 넣음) · 결과판도 직접 봄 (BUG-071 보탬)
+            PcKeyContext dock = DockContext();
+            bool revealing = hand.Revealing, result = ResultShown();
+            UpdatePrompt(PcModalRule.BlocksWorldHover(dock, revealing, result));
             bool holding = hand.Interactor.hasSelection;
-            bool hover = !holding && CanUseHovered();
+            bool hover = !holding && CanUseHovered(PcModalRule.IgnoresWorldTargets(dock, revealing, result));
             State now = holding ? State.Holding : hover ? State.Hover : State.Idle;
 
             if (mark != null)
