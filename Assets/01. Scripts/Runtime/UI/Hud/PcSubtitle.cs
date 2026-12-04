@@ -1,3 +1,4 @@
+using CardShop.Interaction.Pc;
 using CardShop.Presentation;
 using UnityEngine;
 
@@ -10,11 +11,10 @@ namespace CardShop.UI.Hud
     ///   혼잣말 튜토리얼(집)은 같은 줄에 "혼잣말" 이름표로.
     /// - 혼잣말 줄: 퇴근 · 아침 · 가게 밖 혼잣말. 사장님 말풍선과 따로(<see cref="PcTalkChannel"/>), 떠 있으면 그 위에. 글자 수만큼 떠 있다 흐려짐.
     /// 사장님 말풍선은 보라 판 · 금 테(<see cref="PcBossLineStyle"/>, 12-04), 혼잣말 줄도 같은 보라 판(BUG-077). SLIME PAY 카드 · 시계와 떨어진 화면 아래.
+    /// 계산 자리에서는 두 줄 다 왼쪽 아래 구석으로 조금 작게 (BUG-076, 자리는 <see cref="PcSubtitleLayout"/>).
     /// </summary>
     public sealed class PcSubtitle : MonoBehaviour
     {
-        const float Bottom = 84f;        // 화면 아래에서 (px)
-        const float Gap = 22f;           // 두 줄 사이 (이름표 칩 높이 반 포함)
         const float FadeSeconds = 0.3f;
 
         HudBox line;                     // 사장님 말풍선 (튜토리얼 · 경고 · 알림)
@@ -24,6 +24,10 @@ namespace CardShop.UI.Hud
         readonly CardShop.Logic.RepeatMemory talkMemory = new CardShop.Logic.RepeatMemory();
         string lineShown;
         bool lineWasTimed;
+        bool atCheckout;
+
+        /// <summary>사장님 말풍선 판 (손님 말풍선이 비켜 갈 자리)</summary>
+        public RectTransform LineBox => line.Root;
 
         /// <summary>사장님 말풍선이 떠 있는가 · 지금 글이 나온 때 · 무엇이든 마지막으로 새로 나온 때</summary>
         public bool LineVisible => line.Visible;
@@ -44,9 +48,28 @@ namespace CardShop.UI.Hud
             s.line = new HudBox(canvas, "BossLine", bottom, bottom,
                 PcBossLineStyle.FontSize, PcBossLineStyle.MaxWidth, PcBossLineStyle.Padding, true);
             s.line.Paint(PcBossLineStyle.Fill, PcBossLineStyle.Text);
-            s.line.Root.anchoredPosition = new Vector2(0f, Bottom);
+            s.line.Root.anchoredPosition = PcSubtitleLayout.LinePosition(false);
             s.talk = PcBossLineStyle.NewBox(canvas, "SelfTalk", bottom, bottom);
             return s;
+        }
+
+        static bool AtCheckout()
+        {
+            PcStation st = PcFocusView.Current != null ? PcFocusView.Current.Station : null;
+            return st != null && st.Kind == PcStationKind.Checkout;
+        }
+
+        /// <summary>계산 자리에 들고 날 때 두 줄의 자리 · 크기를 바꿈 (BUG-076)</summary>
+        void PlaceFor(bool checkout)
+        {
+            atCheckout = checkout;
+            Vector2 a = PcSubtitleLayout.Anchor(checkout);
+            foreach (HudBox b in new[] { line, talk })
+            {
+                b.Root.anchorMin = b.Root.anchorMax = b.Root.pivot = a;
+                b.Restyle(PcSubtitleLayout.FontSize(checkout), PcSubtitleLayout.MaxWidth(checkout));
+            }
+            line.Root.anchoredPosition = PcSubtitleLayout.LinePosition(checkout);
         }
 
         // ---------------------------------------------------------------- 튜토리얼 단계 (PcTutorialCaption)
@@ -97,14 +120,15 @@ namespace CardShop.UI.Hud
         void LateUpdate()
         {
             float now = Time.unscaledTime;
+            bool checkout = AtCheckout();
+            if (checkout != atCheckout) PlaceFor(checkout);
             if (!Paused) boss.Tick(Time.unscaledDeltaTime, now);
             DrawBossLine(now);
             ShowPendingSelf(now);
             if (talk.Visible && !PcHudOptions.IsOn(PcHudOption.SelfTalk)) { selfChan.End(); talk.Hide(); }
             if (!talk.Visible) return;
             if (!selfChan.Tick(Paused ? 0f : Time.unscaledDeltaTime)) { talk.Hide(); return; }
-            float y = line.Visible ? Bottom + line.Size.y + Gap : Bottom;
-            talk.Root.anchoredPosition = new Vector2(0f, y);
+            talk.Root.anchoredPosition = PcSubtitleLayout.TalkPosition(atCheckout, line.Visible, line.Size.y);
             talk.Tick(selfChan.Left / FadeSeconds);
         }
 

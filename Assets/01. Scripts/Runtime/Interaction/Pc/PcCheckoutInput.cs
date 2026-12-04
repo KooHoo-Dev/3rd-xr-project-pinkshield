@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CardShop.Core;
 using CardShop.Customers;
 using CardShop.UI;
+using CardShop.UI.Hud;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -222,7 +223,7 @@ namespace CardShop.Interaction.Pc
             return max.x > min.x && PcCheckoutRules.InExpandedRect(at, min, max);
         }
 
-        // 아래 가운데 안내: 결제할 수 있을 때 큰 [Space] 결제 완료
+        // 오른쪽 아래 안내: 결제할 수 있을 때 [Space] 결제 완료 (BUG-076: 아래 가운데 큰 판이 사장님 말풍선 · 스캔 시야와 겹쳐 구석으로)
         void BuildUi()
         {
             var go = new GameObject("PcCheckoutHint");
@@ -236,19 +237,19 @@ namespace CardShop.Interaction.Pc
             scaler.matchWidthOrHeight = 1f;
 
             // 평소 키 안내 한 줄은 화면 아래 키 줄(PcKeyDock · PcKeyGuide.Checkout)로 옮김 (12-03 UI 개편 1단계)
-            payLabel = Text(go.transform, "Pay", 44f, 130f, 96f, 760f, $"{PcAim.Key("Space")} 결제 완료");
+            payLabel = Text(go.transform, "Pay", $"{PcAim.Key("Space")} 결제 완료");
             payLabel.SetActive(false);
             canvas.enabled = false;
         }
 
-        static GameObject Text(Transform parent, string name, float font, float y, float height, float width, string text)
+        static GameObject Text(Transform parent, string name, string text)
         {
             var box = new GameObject(name, typeof(RectTransform));
             box.transform.SetParent(parent, false);
             var rt = (RectTransform)box.transform;
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(0f, y);
-            rt.sizeDelta = new Vector2(width, height);
+            rt.anchorMin = rt.anchorMax = rt.pivot = PcSubtitleLayout.PayAnchor;
+            rt.anchoredPosition = PcSubtitleLayout.PayPosition;
+            rt.sizeDelta = new Vector2(PcSubtitleLayout.PayWidth, PcSubtitleLayout.PayHeight);
             var bg = box.AddComponent<Image>();
             bg.color = UiTheme.CardBack;
             bg.raycastTarget = false;
@@ -264,7 +265,7 @@ namespace CardShop.Interaction.Pc
             lr.offsetMin = lr.offsetMax = Vector2.zero;
             var t = label.AddComponent<TextMeshProUGUI>();
             if (WorldUiKit.KoreanFont != null) t.font = WorldUiKit.KoreanFont;
-            t.fontSize = font;
+            t.fontSize = PcSubtitleLayout.PayFontSize;
             t.alignment = TextAlignmentOptions.Center;
             t.color = UiTheme.SoftText;
             t.raycastTarget = false;

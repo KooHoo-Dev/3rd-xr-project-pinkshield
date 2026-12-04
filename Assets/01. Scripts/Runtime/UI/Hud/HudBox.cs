@@ -21,7 +21,7 @@ namespace CardShop.UI.Hud
         readonly TextMeshProUGUI tagText;
         readonly TextMeshProUGUI body;
         readonly Vector2 padding;
-        readonly float maxWidth;
+        float maxWidth;
         float shownAt = -99f;
 
         /// <param name="anchor">화면 기준점 (예: 아래 가운데 (0.5, 0))</param>
@@ -97,6 +97,19 @@ namespace CardShop.UI.Hud
         }
 
         public void Hide() => Root.gameObject.SetActive(false);
+
+        /// <summary>글자 크기 · 최대 폭을 바꾸고 지금 글로 크기를 다시 맞춤 (계산 자리 말풍선, BUG-076)</summary>
+        public void Restyle(float fontSize, float newMaxWidth)
+        {
+            body.fontSize = fontSize;
+            if (tagText != null)
+            {
+                tagText.fontSize = fontSize * 0.72f;
+                if (tag.gameObject.activeSelf) tag.sizeDelta = new Vector2(tagText.GetPreferredValues(tagText.text).x + 28f, TagHeight);
+            }
+            maxWidth = newMaxWidth;
+            SetText(body.text ?? string.Empty);
+        }
 
         /// <summary>판 바탕 · 글자 색을 바꿈 (PC 말풍선 = 흰 바탕 · 잉크 글자, <see cref="PcTalkStyle"/>)</summary>
         public void Paint(Color fillColor, Color textColor)
