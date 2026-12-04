@@ -27,6 +27,9 @@ namespace CardShop.Interaction.Pc
             foreach (BinderView b in FindObjectsByType<BinderView>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 BinderView binder = b;
+                Canvas canvas = binder.GetComponentInParent<Canvas>();
+                Transform hint = canvas != null ? canvas.rootCanvas.transform.Find("Hint") : null; // 바인더 아래 안내
+                if (hint != null && hint.TryGetComponent(out TMPro.TMP_Text h)) h.text = "카드를 누르면 컴퓨터 판매 창으로";
                 binder.CardSelected += card => jump.OnSelected(binder, card);
             }
         }

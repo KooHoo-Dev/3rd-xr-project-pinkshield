@@ -40,10 +40,14 @@ namespace CardShop.UI
         int countShown = -1;
         float spareArmedUntil = -1f;
 
+        /// <summary>바인더 옆 판을 붙일지 (12-04 숨김)</summary>
+        public static bool Enabled = false;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
-            if (!PlayerPlatform.IsPc) return;
+            // 12-04: 바인더에서 카드를 고르면 컴퓨터 판매 창으로 넘어가므로(PcBinderSalesJump) 옆 판은 붙이지 않음. 되살리려면 이 줄을 지움
+            if (!PlayerPlatform.IsPc || !Enabled) return;
             foreach (BinderView b in FindObjectsByType<BinderView>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (b.GetComponent<BinderSellBar>() == null) b.gameObject.AddComponent<BinderSellBar>();
         }
