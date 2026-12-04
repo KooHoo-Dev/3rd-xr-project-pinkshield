@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CardShop.Interaction.Pc
 {
     /// <summary>
-    /// PC 화면 버튼 클릭 판정 넓히기 계산 (순수, ButtonPaddingTests). BUG-077: 바인더 속성 탭처럼 버튼이 촘촘히 붙은 줄에서
+    /// PC 화면 버튼 클릭 판정 넓히기 계산 (순수, ButtonPaddingTests). BUG-078: 바인더 속성 탭처럼 버튼이 촘촘히 붙은 줄에서
     /// 모든 버튼을 사방 똑같이(짧은 변의 18%) 넓혔더니 이웃 버튼의 넓힌 자리가 서로 겹쳐, 겹친 곳을 누르면 아래(나중에 그려진) 버튼이 눌렸음
     /// ('공기'를 가리켰는데 '무속성'이 눌림). 이웃과의 틈이 좁은 쪽은 틈의 절반까지만 넓혀 서로 겹치지 않게 합니다.
     /// </summary>

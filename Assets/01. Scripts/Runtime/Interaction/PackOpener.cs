@@ -107,7 +107,7 @@ namespace CardShop.Interaction
         {
             Sfx.Play(SoundId.UiDeny, at);
             GameContext.Instance.Events.RaiseNotice(message);
-            if (PlayerPlatform.IsPc) { if (hand != null) StartCoroutine(DenyPulse(hand)); return; } // PC: 같은 말이 위 알림 → 사장님 말풍선으로 나감 (BUG-076: 월드 쪽지와 겹쳐 떴음)
+            if (PlayerPlatform.IsPc) { if (hand != null) StartCoroutine(DenyPulse(hand)); return; } // PC: 같은 말이 위 알림 → 사장님 말풍선으로 나감 (BUG-077: 월드 쪽지와 겹쳐 떴음)
             if (toast == null) toast = WorldToast.Create(transform, UI.WorldUiKit.KoreanFont);
             toast.Show(message, at);
             if (hand != null) StartCoroutine(DenyPulse(hand));

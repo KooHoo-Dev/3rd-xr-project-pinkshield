@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CardShop.Tests
 {
-    /// <summary>BUG-076: 혼잣말 줄도 사장님 말풍선과 같은 보라 판 · 금 테 (손님 말풍선만 흰 판).</summary>
+    /// <summary>BUG-077: 혼잣말 줄도 사장님 말풍선과 같은 보라 판 · 금 테 (손님 말풍선만 흰 판).</summary>
     public class SelfTalkStyleTests
     {
         [Test]

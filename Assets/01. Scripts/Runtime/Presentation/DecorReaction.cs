@@ -134,7 +134,7 @@ namespace CardShop.Presentation
 
         void Toast(string message)
         {
-            if (UI.Hud.PcHud.TrySelfTalk(message)) return; // PC: 화면 아래 혼잣말 줄 (BUG-076: 월드 종이 쪽지가 따로 떴음)
+            if (UI.Hud.PcHud.TrySelfTalk(message)) return; // PC: 화면 아래 혼잣말 줄 (BUG-077: 월드 종이 쪽지가 따로 떴음)
             if (toast == null) toast = WorldToast.Create(transform, font);
             toast.Show(message, HomeRoom.Bounds(gameObject).center + Vector3.up * 0.3f);
         }

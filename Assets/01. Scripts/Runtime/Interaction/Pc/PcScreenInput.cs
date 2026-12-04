@@ -115,7 +115,7 @@ namespace CardShop.Interaction.Pc
                 Graphic g = s.targetGraphic;
                 if (g != null && g.raycastTarget && seen.Add(g)) targets.Add(g);
             }
-            // BUG-077: 이웃 버튼과 겹치지 않게 변마다 틈의 절반까지만 (ButtonPadding)
+            // BUG-078: 이웃 버튼과 겹치지 않게 변마다 틈의 절반까지만 (ButtonPadding)
             foreach (Graphic g in targets)
             {
                 Rect r = g.rectTransform.rect;

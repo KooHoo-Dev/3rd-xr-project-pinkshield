@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CardShop.Tests
 {
-    /// <summary>BUG-077: 바인더 속성 탭처럼 붙은 버튼의 넓힌 클릭 판정이 서로 겹치지 않는지.</summary>
+    /// <summary>BUG-078: 바인더 속성 탭처럼 붙은 버튼의 넓힌 클릭 판정이 서로 겹치지 않는지.</summary>
     public class ButtonPaddingTests
     {
         const float Pad = 10f;
