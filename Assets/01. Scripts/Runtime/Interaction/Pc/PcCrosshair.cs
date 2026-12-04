@@ -161,7 +161,7 @@ namespace CardShop.Interaction.Pc
             if (prompt != null && prompt.Visible) prompt.Hide();
         }
 
-        /// <summary>이름표가 보이는지 (테스트용)</summary>
+        /// <summary>이름표가 보이는지 (테스트 · 대상 하이라이트가 옅어짐 PcTargetHighlightSystem)</summary>
         public bool HoverLabelVisible => prompt != null && prompt.Visible;
 
         void LateUpdate()

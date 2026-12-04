@@ -26,6 +26,8 @@ namespace CardShop.UI.Hud
         public PcKeyDock KeyDock { get; private set; }
         public PcPackResultView PackResult { get; private set; }
         public PcNextStepBar NextStep { get; private set; }
+        /// <summary>튜토리얼 · 경고 대상 ▼ · 가장자리 화살표 (12-04)</summary>
+        public PcTargetHighlightSystem Highlight { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -77,7 +79,8 @@ namespace CardShop.UI.Hud
             PcTalkLayer.Create(subtitle.transform, Status.Card, Objective.Box, NextStep.Box);
             Notices = PcNoticeBar.Create(notice.transform);
             Notices.Subtitle = Subtitle;
-            PcTrashNag.Create(notice.transform, Subtitle);           // 바닥 쓰레기: 계산 · 20초 방치 · 퇴근 때만 사장님 경고 (12-04)
+            Highlight = PcTargetHighlightSystem.Create(transform, this); // 튜토리얼 · 경고 대상 위 ▼ + 화면 밖이면 가장자리 화살표 (12-04, 자기 캔버스)
+            PcTrashNag.Create(notice.transform, Subtitle, Highlight); // 바닥 쓰레기: 계산 · 20초 방치 · 퇴근 때만 사장님 경고 + 쓰레기 하이라이트 (12-04)
             PackResult = PcPackResultView.Create(transform);         // 화면 가운데 개봉 결과판 (12-03 UI 개편, 자기 캔버스 L4)
         }
 

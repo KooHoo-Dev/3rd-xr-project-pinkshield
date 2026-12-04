@@ -77,6 +77,14 @@ namespace CardShop.Cleanup
             get { int n = 0; foreach (CleanupSpot s in active) if (s is TrashSpot && !s.IsDone) n++; return n; }
         }
 
+        /// <summary>안 치운 바닥 쓰레기를 into에 담음 (먼저 비움, PC 쓰레기 경고 하이라이트용 12-04)</summary>
+        public void CollectPendingTrash(List<Transform> into)
+        {
+            into.Clear();
+            foreach (CleanupSpot s in active)
+                if (s is TrashSpot && !s.IsDone && s.gameObject.activeInHierarchy) into.Add(s.transform);
+        }
+
         void OnEnable()
         {
             if (flow == null) return;

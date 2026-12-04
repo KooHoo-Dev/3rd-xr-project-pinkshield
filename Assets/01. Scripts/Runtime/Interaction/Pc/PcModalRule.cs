@@ -29,5 +29,12 @@ namespace CardShop.Interaction.Pc
         public static bool IgnoresWorldTargets(PcKeyContext dockContext, bool revealing, bool resultShown) =>
             revealing || resultShown || dockContext == PcKeyContext.Hidden
             || dockContext == PcKeyContext.Reveal || dockContext == PcKeyContext.Result;
+
+        /// <summary>공용 대상 하이라이트(PcTargetHighlightSystem)를 숨길지 — 호버 이름표와 같은 모달 목록 (12-04)</summary>
+        public static bool HidesTargetHighlight(PcKeyContext context) => BlocksWorldHover(context);
+
+        /// <summary>키 줄 자리가 한 프레임 늦어도 넘기기 · 결과판을 그 프레임 값으로 직접 봄 (이름표와 같은 규칙)</summary>
+        public static bool HidesTargetHighlight(PcKeyContext dockContext, bool revealing, bool resultShown) =>
+            BlocksWorldHover(dockContext, revealing, resultShown);
     }
 }

@@ -106,6 +106,10 @@ namespace CardShop.UI
         /// <summary>NEW 표 바탕 (작은 물건이라 진한 초록) #2F8F6E</summary>
         public static readonly Color NewBadge = new Color(0.184f, 0.561f, 0.431f);
 
+        /// <summary>대상 하이라이트 (PcTargetHighlightSystem, 12-04): 튜토리얼 = 금색 (PcCardHighlight "여기!"와 같은 말) · 경고 = 코랄 빨강. 작은 밝은 표시라 밝게</summary>
+        public static readonly Color HighlightTutorial = new Color(1f, 0.82f, 0.35f);
+        public static readonly Color HighlightWarning = new Color(1f, 0.45f, 0.38f);
+
         /// <summary>3D 글자 뒤 띠 (&lt;mark=…&gt;). 판 바탕보다 조금 어두운 보라, 알파 CC</summary>
         public const string Mark = "#3B2B59CC";
         /// <summary>혼잣말 · 손목 재화처럼 더 진하게 가려야 하는 띠</summary>
