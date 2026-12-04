@@ -71,8 +71,12 @@ namespace CardShop.Tutorial
             flow = ctx != null ? ctx.GetComponent<GameFlow>() : null;
             if (flow == null) { enabled = false; return; }
 
-            progress = new TutorialProgress(TutorialPcText.ForPlatform(sequence != null ? sequence.steps : TutorialDefaults.Steps())); // PC판이면 PC 말로
-            memos = sequence != null ? sequence.memoByDay : TutorialDefaults.Memos();
+            // 대사 TSV (12-04): 코드 기본 대본이면 TSV 문구로 덮고, PC판이면 PC 말 → TSV PC 문구 (시퀀스 에셋은 그대로)
+            DialogueTable tsv = sequence != null ? null : Dialogue.Table;
+            List<TutorialStep> steps = sequence != null ? sequence.steps : TutorialTsv.Apply(TutorialDefaults.Steps(), tsv);
+            steps = TutorialPcText.ForPlatform(steps); // PC판이면 PC 말로
+            progress = new TutorialProgress(PlayerPlatform.IsPc ? TutorialTsv.ApplyPc(steps, tsv) : steps);
+            memos = sequence != null ? sequence.memoByDay : TutorialTsv.Memos(TutorialDefaults.Memos(), tsv);
             progress.Started += OnStarted;
             progress.Ended += s => view.Complete(s); // OnEndedOrCanceled의 Hide보다 먼저 (✓를 잠깐 보여 줌)
             progress.Ended += OnEndedOrCanceled;

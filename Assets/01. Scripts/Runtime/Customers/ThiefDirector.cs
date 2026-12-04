@@ -165,7 +165,7 @@ namespace CardShop.Customers
             fsm.Spawn();
             hitCheck.Reset();
             context.Events.RaiseHappened(GameMoment.ThiefAppeared);
-            Say(EnterLines);
+            Say("Enter", EnterLines);
             SoundRelay.Request(Laugh, thief.transform.position); // 등장 힌트
             thief.WalkPath(ThiefRules.ApproachPath(customers.Routes, stealSpot.position), stealSpot.rotation, () =>
             {
@@ -185,7 +185,7 @@ namespace CardShop.Customers
             fsm.Steal(settings.tauntSeconds, Flee); // 절도 이벤트 (ThiefEvent.Stole)
             thief.Gesture(CustomerAnim.Cheer);
             SoundRelay.Request(Laugh, thief.transform.position); // 훔친 순간 그 자리에서 (빨간 외곽선 대신 소리로 찾기)
-            Say(StealLines);
+            Say("Steal", StealLines);
             context.Events.RaiseNotice("도둑이야! 오늘 무료 팩을 들고 도망가요. 카운터 오른쪽 대걸레로 한 대!");
         }
 
@@ -206,7 +206,7 @@ namespace CardShop.Customers
             pack.Escaped();
             context.Session.Ledger.freePackStolen = true;
             context.Events.RaiseHappened(GameMoment.ThiefEscaped);
-            Say(EscapeLines);
+            Say("Escape", EscapeLines);
             SoundRelay.RequestAtHead(SoundId.ThiefEscaped);
             context.Events.RaiseNotice("도둑을 놓쳤어요… 오늘 퇴근 후 무료 팩은 없어요.");
             thief.WalkPath(new[] { farEscape }, null, RemoveThief);
@@ -221,7 +221,7 @@ namespace CardShop.Customers
             context.Session.Ledger.thievesCaught++;
             context.Events.RaiseHappened(GameMoment.ThiefCaught);
             thief.Gesture(CustomerAnim.Hit); // 전신 휘청 (Kevin Iglesias Stun01, 11-19 피드백: 맞아도 반응이 없어 어색)
-            Say(CaughtLines);
+            Say("Caught", CaughtLines);
 
             if (hadPack) holder.DropInFrontOf(thief.transform, droppedPackHeight);
             customers.CheerThiefCaught(settings.heroPatienceBonus);
@@ -287,10 +287,11 @@ namespace CardShop.Customers
             holder.ReturnHome(hide: move == FreePackState.Move.HomeHidden);
         }
 
-        void Say(string[] lines)
+        // 대사 TSV(context thief, 12-04)를 먼저, 없으면 아래 기본 문장
+        void Say(string key, string[] lines)
         {
             if (thief == null || thief.Bubble == null || lines.Length == 0) return;
-            thief.Bubble.Say(lines[context.Random.Range(0, lines.Length)], 2.4f);
+            thief.Bubble.Say(Dialogue.Pick("thief", key, lines, context.Random), 2.4f);
         }
 
         // ------------------------------------------------------------------ IThiefFloor

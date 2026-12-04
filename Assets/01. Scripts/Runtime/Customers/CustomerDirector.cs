@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using CardShop.Cards;
 using CardShop.Core;
 using CardShop.Logic;
@@ -130,7 +130,7 @@ namespace CardShop.Customers
                 Debug.LogWarning("[CustomerDirector] CustomerRoster가 비어 있어 손님이 오지 않습니다. Tools > CardShop > Customers > Build Customer Roster", this);
                 return;
             }
-            lines ??= new CustomerLines(lineSet != null ? lineSet.lines : null, context.Random);
+            lines ??= new CustomerLines(lineSet != null ? lineSet.lines : null, context.Random, Dialogue.Table);
 
             CampaignConfig.DayEntry day = context.Campaign.GetDay(context.Session.Day);
             clock.Start(CustomerSchedule.Build(day, context.Campaign.spawnWindowRatio, context.Random, context.Campaign.Waves));
@@ -192,7 +192,7 @@ namespace CardShop.Customers
                 if (a.State.IsLeaving() || a.Bubble == null) continue;
                 sum += a.Bubble.transform.position;
                 count++;
-                if (Chance(0.6f)) a.Bubble.Say(Pick(HeroLines), 2.2f);
+                if (Chance(0.6f)) a.Bubble.Say(Dialogue.Pick("shop", "Hero", HeroLines, context != null ? context.Random : null), 2.2f); // 대사 TSV (12-04)
             }
             // 환호 "후~"는 손님들 가운데에서 넓게 (11-20 G6: 도둑 자리에서 나니 도둑이 환호하는 것 같았음).
             // 11-21 S1: 첫 손님 한 명 자리에서 내니 그 손님이 남자면 여자 "ooh"를 내는 것처럼 들림 → 여러 명 가운데 · 공간감 낮게
@@ -202,8 +202,6 @@ namespace CardShop.Customers
         }
 
         static readonly string[] HeroLines = { "와, 멋있다!", "나이스!", "(짝짝짝)", "알바생 최고!", "잡았다!" };
-
-        string Pick(string[] list) => list[context != null ? context.Random.Range(0, list.Length) : 0];
 
         void StartBrowse(CustomerAgent agent)
         {
@@ -268,7 +266,7 @@ namespace CardShop.Customers
         void Say(CustomerAgent agent, CustomerMoment moment, string cardName = null)
         {
             if (agent == null || agent.Bubble == null) return;
-            lines ??= new CustomerLines(lineSet != null ? lineSet.lines : null, context != null ? context.Random : null);
+            lines ??= new CustomerLines(lineSet != null ? lineSet.lines : null, context != null ? context.Random : null, Dialogue.Table);
             agent.Bubble.Say(lines.Pick(moment, cardName), lineSet != null ? lineSet.bubbleSeconds : 2.8f);
             // 말풍선과 함께 짧은 목소리 (상황 · 성별 칸, 무작위 · 바로 전 클립은 피함) — 칸이 모두 비면 조용
             string played = Sfx.PlayFirst(CustomerVoices.Candidates(moment, agent.IsFemale), agent.Bubble.transform.position);

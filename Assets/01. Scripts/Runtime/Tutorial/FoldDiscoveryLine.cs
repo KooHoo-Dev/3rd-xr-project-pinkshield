@@ -92,12 +92,12 @@ namespace CardShop.Tutorial
             if (!nudged && held >= nudgeSeconds && looked < need)
             {
                 nudged = true;
-                Say(nudgeLine);
+                Say(Dialogue.Line("fold", "Nudge", nudgeLine)); // 대사 TSV (12-04), 없으면 인스펙터 문장
             }
             if (looked < need) return;
 
             sharedThisGame = true;
-            Say(line);
+            Say(Dialogue.Line("fold", "Found", line));
         }
 
         // PC는 화면 말풍선(사장님 이름표), VR은 공중 말풍선

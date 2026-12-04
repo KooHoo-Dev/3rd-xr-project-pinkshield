@@ -115,6 +115,7 @@ namespace CardShop.Interaction
 
         void ShowMessage()
         {
+            string message = Dialogue.Pick("guard", "Edge", new[] { this.message }); // 대사 TSV (12-04): 여러 줄 중 하나
             if (UI.Hud.PcHud.TrySelfTalk(message)) return; // PC: 화면 아래 자막 줄
             if (toast == null) return;
             toast.Show(message, HeadPose.InFront(origin.Camera.transform, 1.0f, 0.1f).position);

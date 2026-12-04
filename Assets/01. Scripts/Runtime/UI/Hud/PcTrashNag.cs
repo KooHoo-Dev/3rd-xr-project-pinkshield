@@ -64,7 +64,8 @@ namespace CardShop.UI.Hud
 
         void Say(TrashNagTrigger trigger)
         {
-            if (subtitle != null) subtitle.Say(TrashNagRule.Line(trigger), PcBossPriority.Warning, WarningSeconds);
+            if (subtitle != null) subtitle.Say(Dialogue.Pick("trash-nag", trigger.ToString(), new[] { TrashNagRule.Line(trigger) }), // 대사 TSV (12-04)
+                 PcBossPriority.Warning, WarningSeconds);
             MarkTrash();
         }
 

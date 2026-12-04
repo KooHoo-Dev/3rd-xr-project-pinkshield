@@ -1,4 +1,5 @@
 using CardShop.Cards;
+using CardShop.Core;
 using CardShop.Customers;
 using CardShop.Logic;
 using CardShop.Presentation;
@@ -138,7 +139,7 @@ namespace CardShop.Cleanup
                 Vector3 d = a.transform.position - transform.position;
                 if (d.x * d.x + d.z * d.z > radius * radius) continue;
                 slipped.Add(a);
-                if (a.Bubble != null) a.Bubble.Say(SlipLines[Random.Range(0, SlipLines.Length)], 2f);
+                if (a.Bubble != null) a.Bubble.Say(Dialogue.Pick("shop", "Slip", SlipLines), 2f); // 대사 TSV (12-04)
                 if (a.State == CustomerState.Queue) a.QueueSeconds += SlipPatienceSeconds;
             }
         }

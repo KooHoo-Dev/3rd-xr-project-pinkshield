@@ -116,14 +116,18 @@ namespace CardShop.Core
             },
         };
 
+        /// <summary>대사 TSV의 손님 context (key = CustomerMoment 이름)</summary>
+        public const string TsvContext = "shop";
+
         readonly Dictionary<CustomerMoment, List<string>> custom;
         readonly IRandomSource random;
         readonly Dictionary<CustomerMoment, int> lastIndex = new Dictionary<CustomerMoment, int>();
 
         /// <param name="raw">CustomerLineSet.lines (없으면 기본 문장만)</param>
-        public CustomerLines(string raw, IRandomSource random)
+        /// <param name="tsv">대사 TSV (12-04). 있으면 상황마다 TSV → SO 목록 → 기본 문장 순으로 씀</param>
+        public CustomerLines(string raw, IRandomSource random, DialogueTable tsv = null)
         {
-            custom = Parse(raw);
+            custom = tsv != null ? DialogueTable.Prefer(tsv.ForEnum<CustomerMoment>(TsvContext), Parse(raw)) : Parse(raw);
             this.random = random ?? new SystemRandomSource();
         }
 

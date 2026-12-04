@@ -1,0 +1,99 @@
+# 손님 · 도둑 대사 (12-04 대사 TSV 전환). 같은 context · key 줄이 여러 개면 그중 하나를 무작위로 (바로 전 문장은 피함)
+# context shop: key = 손님 순간(Enter 들어옴 · Browse 구경 · Waiting 줄 · Impatient 재촉 · Checkout 계산대 · PaidCard 등록 카드 삼 · Paid 결제 끝 · Angry 화나서 떠남)
+#               Hero 도둑 잡았을 때 박수 · Spill 음료 쏟음 · Slip 얼룩에 미끄러짐
+# {card} = 산 카드 이름 (PaidCard에서만)
+speaker	context	key	line
+customer	shop	Enter	안녕하세요~ 구경해도 되죠?
+customer	shop	Enter	오, 새 팩 들어왔어요?
+customer	shop	Enter	여기 슬라임 카드 많다던데!
+customer	shop	Enter	오늘은 한 팩만… 진짜 한 팩만.
+customer	shop	Enter	사장님 오늘 안 계세요?
+customer	shop	Enter	비 오기 전에 얼른 사야지.
+customer	shop	Enter	퇴근하자마자 달려왔어요!
+customer	shop	Enter	친구가 여기서 좋은 거 뽑았대요.
+customer	shop	Enter	말랑 신상 나왔다던데?
+customer	shop	Browse	이 슬라임 귀엽다…
+customer	shop	Browse	레전더리 하나만 나와라, 제발.
+customer	shop	Browse	음… 이거 괜찮은데?
+customer	shop	Browse	지난번에 여기서 유니크 뽑았거든요.
+customer	shop	Browse	살까 말까… 살까.
+customer	shop	Browse	이 색깔 처음 보는데?
+customer	shop	Browse	용돈 아껴서 왔다!
+customer	shop	Browse	내 바인더에 딱 빈칸인데.
+customer	shop	Browse	진열 깔끔하네, 보기 편하다.
+customer	shop	Browse	반짝이는 것 좀 봐…
+customer	shop	Waiting	오늘 손님 많네요.
+customer	shop	Waiting	천천히 하셔도 돼요~
+customer	shop	Waiting	(폰 보는 중)
+customer	shop	Waiting	앞사람 뭐 샀는지 궁금하다.
+customer	shop	Waiting	알바생 바쁘시겠다…
+customer	shop	Waiting	집에 가서 어디부터 뜯을까…
+customer	shop	Waiting	(콧노래를 흥얼거린다)
+customer	shop	Waiting	다음이 제 차례죠?
+customer	shop	Impatient	저기요… 아직이에요?
+customer	shop	Impatient	조금만 빨리요, 버스 와요!
+customer	shop	Impatient	(시계를 자꾸 본다)
+customer	shop	Impatient	아까부터 서 있었는데…
+customer	shop	Impatient	(발을 동동 구른다)
+customer	shop	Impatient	학원 늦겠다…
+customer	shop	Impatient	(한숨을 푹 쉰다)
+customer	shop	Checkout	이거 계산할게요!
+customer	shop	Checkout	봉투에 담아 주세요.
+customer	shop	Checkout	이렇게 주세요~
+customer	shop	Checkout	계산이요!
+customer	shop	Checkout	카드 되죠? 아, 현금이에요.
+customer	shop	Checkout	이것만요. 오늘은 참았어요.
+customer	shop	Checkout	빨리 뜯어 보고 싶어요!
+customer	shop	PaidCard	{card}! 드디어 내 거다!
+customer	shop	PaidCard	{card}, 이거 찾고 있었어요!
+customer	shop	PaidCard	와, {card}가 여기 있을 줄이야…
+customer	shop	PaidCard	{card} 친구한테 자랑해야지!
+customer	shop	PaidCard	{card}로 바인더 한 칸 채운다!
+customer	shop	PaidCard	{card}, 상태도 완벽하네요!
+customer	shop	Paid	감사합니다~
+customer	shop	Paid	수고하세요!
+customer	shop	Paid	또 올게요!
+customer	shop	Paid	좋은 거 나와라~
+customer	shop	Paid	오늘 운 좋을 것 같아요.
+customer	shop	Paid	집 가서 바로 뜯어 봐야지.
+customer	shop	Paid	여기 분위기 좋네요.
+customer	shop	Angry	됐어요, 다음에 올게요.
+customer	shop	Angry	너무 오래 걸리네… 그냥 갈게요.
+customer	shop	Angry	에잇, 딴 데 가야지.
+customer	shop	Angry	하… 시간 없는데.
+customer	shop	Angry	줄이 안 줄어드네… 포기.
+customer	shop	Angry	다음엔 좀 빨리 해 주세요.
+customer	shop	Hero	와, 멋있다!
+customer	shop	Hero	나이스!
+customer	shop	Hero	(짝짝짝)
+customer	shop	Hero	알바생 최고!
+customer	shop	Hero	잡았다!
+customer	shop	Hero	대걸레 스윙 봤어?
+customer	shop	Hero	여기 방범 확실하네!
+customer	shop	Spill	앗, 쏟았다…
+customer	shop	Spill	어이쿠, 미안해요!
+customer	shop	Spill	헉, 음료가…
+customer	shop	Spill	아… 슬라임 주스가…
+customer	shop	Spill	(못 본 척 휘파람)
+customer	shop	Slip	으, 미끄러워!
+customer	shop	Slip	어머, 바닥이 왜 이래.
+customer	shop	Slip	끈적끈적…
+customer	shop	Slip	어이쿠, 넘어질 뻔!
+customer	shop	Slip	신발이 쩍쩍 붙어…
+# context thief: Enter 들어옴 · Steal 무료 팩 훔침 · Caught 잡힘 · Escape 도망침
+thief	thief	Enter	(두리번두리번)
+thief	thief	Enter	아무도 안 보지…?
+thief	thief	Enter	흠흠, 손님입니다~
+thief	thief	Enter	(복면을 고쳐 쓴다)
+thief	thief	Steal	이건 공짜죠? ㅎㅎ
+thief	thief	Steal	무료 팩 잘 받아 갑니다~
+thief	thief	Steal	오늘 운 좋네!
+thief	thief	Steal	쉿, 못 본 거다?
+thief	thief	Caught	으악! 잘못했어요!
+thief	thief	Caught	아야! 안 훔쳐요, 안 훔쳐!
+thief	thief	Caught	대걸레는 반칙이잖아!
+thief	thief	Caught	살려 줘요, 다신 안 와요!
+thief	thief	Escape	메롱~
+thief	thief	Escape	잡아 보시지!
+thief	thief	Escape	다음에 또 올게~
+thief	thief	Escape	이 팩은 내 거다!

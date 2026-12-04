@@ -291,7 +291,7 @@ namespace CardShop.Cleanup
             stain.IsPaused = () => flow.IsPaused;
             stain.Customers = customers != null ? customers.Agents : null;
             CustomerAgent who = spiller != null ? spiller.GetComponent<CustomerAgent>() : null;
-            if (who != null && who.Bubble != null) who.Bubble.Say(SpillLines[context.Random.Range(0, SpillLines.Length)], 2.4f);
+            if (who != null && who.Bubble != null) who.Bubble.Say(Dialogue.Pick("shop", "Spill", SpillLines, context.Random), 2.4f); // 대사 TSV (12-04)
             context.Events.RaiseNotice("바닥에 얼룩이 생겼어요. 카운터 오른쪽 대걸레로 문질러 주세요!");
             context.Events.RaiseHappened(GameMoment.StainSpawned);
             return stain;
