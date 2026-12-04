@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using CardShop.Cards;
+using CardShop.Presentation;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -43,6 +44,8 @@ namespace CardShop.Interaction
         public ShelfController Shelf { get; private set; }
         public ShelfSlotSocket HomeSlot { get; set; }
         public XRGrabInteractable Grab => grab;
+        /// <summary>이미 개봉됨 (DetachForReveal 이후). 다시 열려 하지 않게 PackOpener가 막음 (BUG-064)</summary>
+        public bool IsConsumed => consumed;
 
         public bool IsFaceDown => Vector3.Dot(-transform.forward, Vector3.up) < 0f;
 
@@ -99,6 +102,9 @@ namespace CardShop.Interaction
         public void DetachForReveal()
         {
             consumed = true;
+            // BUG-064: 연출이 시작되지 않거나 중간에 멈춰도 팩이 화면에 남지 않게, 연출 시간 + 여유 뒤에는 무조건 지움
+            var tear = GetComponent<PackTearEffect>();
+            Destroy(gameObject, PackReplaceRules.SafetySeconds(tear != null ? tear.TotalSeconds : 1f));
             // 놓는 순간 TearGestureOpen이 눈앞 고정을 풀며 크기를 되돌리므로, 지금 모습을 기억했다가 다시 맞춥니다.
             Vector3 pos = transform.position;
             Quaternion rot = transform.rotation;

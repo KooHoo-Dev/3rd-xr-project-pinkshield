@@ -26,8 +26,12 @@ namespace CardShop.Interaction
             revealer = cardRevealer;
         }
 
+        /// <summary>개봉 연출 중인가 (다음 무료 팩을 올릴지 정할 때 FreePackOffer가 읽음, BUG-064)</summary>
+        public bool RevealBusy => revealer != null && revealer.IsBusy;
+
         public void TryOpen(PackView pack)
         {
+            if (pack == null || pack.IsConsumed) return; // BUG-064: 이미 뜯긴 팩은 다시 열지 않음
             GameContext ctx = GameContext.Instance;
             XRBaseInputInteractor hand = HandHolding(pack);
             Vector3 toastPos = pack.transform.position + Vector3.up * 0.12f;
@@ -63,7 +67,13 @@ namespace CardShop.Interaction
 
             ctx.Events.RaiseNotice(cost == 0 ? "무료 팩 개봉!" : $"팩 개봉 (-{cost})");
             ctx.Events.RaiseHappened(pack.IsGift ? GameMoment.GiftPackOpened : pack.IsFree ? GameMoment.PackOpenedFree : GameMoment.PackOpenedPaid);
-            revealer.RevealPack(result, stackPose, tear); // 이전 카드 더미는 여기서 자동으로 보관함에
+            try { revealer.RevealPack(result, stackPose, tear); } // 이전 카드 더미는 여기서 자동으로 보관함에
+            catch (System.Exception e)
+            {
+                // BUG-064: 판정은 끝나 팩이 얼어 있는데 연출이 시작되지 못하면 팩만 화면에 남음 → 바로 지움 (카드는 이미 보유 목록에 있음)
+                Debug.LogException(e, this);
+                Destroy(pack.gameObject);
+            }
         }
 
         /// <summary>

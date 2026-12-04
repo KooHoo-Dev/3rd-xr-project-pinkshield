@@ -61,6 +61,7 @@ namespace CardShop.Interaction
             routine = null;
             if (CurrentPhase != GamePhaseId.AfterHours || Context == null || Context.Session.FreePacksLeft <= 0) yield break;
             if (shelf == null || shelf.PackPrefab == null || shelf.Opener == null) yield break;
+            if (shelf.Opener.RevealBusy) yield break; // 한 프레임 사이에 연출이 시작됐으면 Update가 끝난 뒤 다시 올림 (BUG-064)
             // BUG-075: 도둑 쪽 받침 자리를 못 얻는다고 무료 팩을 아예 안 놓으면 팩이 사라진 것처럼 보임 → 계산대 기본 자리에 놓음 (선물 팩과 같은 방식)
             if (thief == null) thief = FindAnyObjectByType<ThiefDirector>();
             if (thief == null || !thief.TryGetFreePackHome(out home))
@@ -79,20 +80,20 @@ namespace CardShop.Interaction
         void Update()
         {
             // BUG-075: 열리지 않았는데 팩이 다른 곳에서 지워졌으면(전환 정리 등) 다시 올림 — 무료 팩 몫이 남아 있으면 팩은 반드시 있어야 함
-            if (ReferenceEquals(pack, null) == false && pack == null)
+            if (ReferenceEquals(pack, null) == false && pack == null) pack = null;
+            else if (pack != null && !pack.Grab.enabled)
             {
-                pack = null;
-                if (CurrentPhase == GamePhaseId.AfterHours && Context != null && Context.Session.FreePacksLeft > 0 && routine == null)
-                    routine = StartCoroutine(OfferNextFrame());
-                return;
+                pack = null; // 열림: 팩 오브젝트는 뜯김 연출이 지움
+                if (thief != null) thief.ShowFreePackStand(false);
             }
-            if (pack == null || pack.Grab.enabled) return;
-            pack = null;
-            if (thief != null) thief.ShowFreePackStand(false);
-            // 무료 팩이 더 남았으면(튜토리얼을 건너뛰어 받은 선물 팩 몫 등) 한 개 더 올림
-            if (CurrentPhase == GamePhaseId.AfterHours && Context != null && Context.Session.FreePacksLeft > 0 && routine == null)
-                routine = StartCoroutine(OfferNextFrame());
+            // 무료 팩이 더 남았으면(튜토리얼을 건너뛰어 받은 선물 팩 몫 등) 한 개 더 올림.
+            // BUG-064: 개봉 연출이 도는 동안에는 올리지 않고 끝난 뒤에 (연출 화면 위에 새 팩이 생기던 현상)
+            if (pack == null && routine == null && CanOfferNext()) routine = StartCoroutine(OfferNextFrame());
         }
+
+        bool CanOfferNext() =>
+            Context != null && shelf != null && shelf.PackPrefab != null && shelf.Opener != null
+            && PackReplaceRules.ShouldOfferNext(CurrentPhase == GamePhaseId.AfterHours, Context.Session.FreePacksLeft, shelf.Opener.RevealBusy);
 
         void OnReleased(SelectExitEventArgs _)
         {

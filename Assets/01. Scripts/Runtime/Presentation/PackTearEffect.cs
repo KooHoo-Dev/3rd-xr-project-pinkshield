@@ -47,6 +47,15 @@ namespace CardShop.Presentation
         Rigidbody body;
         bool playing;
 
+        /// <summary>연출이 끝나기까지 걸리는 시간 (초). PackView가 안전 파괴 시간을 정할 때 읽음 (BUG-064)</summary>
+        public float TotalSeconds => Mathf.Max(stripSeconds, cardsRiseDelay + packDropSeconds);
+
+        // BUG-064: 연출 도중 팩이 꺼지면 코루틴이 멈춰 지우는 줄에 닿지 못하고 화면에 남았음 → 꺼질 때 바로 지움
+        void OnDisable()
+        {
+            if (playing) Destroy(gameObject);
+        }
+
         /// <summary>윗 압착 띠에 속한 자식 이름. PackPrefabBuilder가 만드는 이름과 같아야 합니다.</summary>
         static bool IsTopStripPart(string n) => n == "SealTop" || n.StartsWith("CrimpTop") || n == "FoldHinge";
 
@@ -82,7 +91,9 @@ namespace CardShop.Presentation
             Vector3 up = transform.up, right = transform.right, fwd = transform.forward;
             float size = transform.lossyScale.y; // 팩이 눈앞에서 커져 있으면 움직임도 같이 크게
 
-            float end = Mathf.Max(stripSeconds, cardsRiseDelay + packDropSeconds);
+            float end = TotalSeconds;
+            try
+            {
             for (float time = 0f; time < end; time += Time.deltaTime)
             {
                 // ① 윗 띠: 위로 튀었다가 떨어지는 포물선 + 회전, 마지막 35%에서 작아짐
@@ -107,7 +118,8 @@ namespace CardShop.Presentation
                 }
                 yield return null;
             }
-            Destroy(gameObject);
+            }
+            finally { Destroy(gameObject); } // BUG-064: 연출 중 예외가 나도 팩은 남기지 않음
         }
 
         // Transform과 Rigidbody를 함께 (BUG-003)

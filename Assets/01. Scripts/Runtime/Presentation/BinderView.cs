@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using CardShop.Cards;
 using CardShop.Core;
+using CardShop.Interaction.Pc;
 using CardShop.Interaction;
 using CardShop.Logic;
 using TMPro;
@@ -268,6 +269,7 @@ namespace CardShop.Presentation
                 { pageLabel.fontSizeMax = pageLabel.fontSize; pageLabel.fontSizeMin = 20f; pageLabel.enableAutoSizing = true; }
                 pageLabel.text = $"<color=#E2BE6A>내 자산 {MoneyText.Format(money)}</color>  ·  {tabName}{Page + 1} / {PageCount} 쪽  ·  도감 {found} / {total}{starHint}";
             }
+            ScreenPadFitter.NotifyLayoutChanged(); // 켜진 칸 · 버튼이 바뀌었을 수 있어 PC 클릭 판정 넓힘을 다시 맞춤 (BUG-078)
         }
 
         // 집에서 등록한 카드는 내일 영업 때 팔리므로 집에서는 내일 시세로 ★ 1순위 · ☆ 2순위 (11-19 A4, DEC-041)

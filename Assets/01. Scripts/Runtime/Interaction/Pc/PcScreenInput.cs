@@ -32,8 +32,7 @@ namespace CardShop.Interaction.Pc
         readonly List<GraphicRaycaster> added = new List<GraphicRaycaster>();
         readonly List<(Canvas canvas, Camera before)> cameras = new List<(Canvas, Camera)>();
         readonly List<Selectable> candidates = new List<Selectable>();
-        readonly List<(Graphic graphic, Vector4 before)> padded = new List<(Graphic, Vector4)>();
-        const float PadRatio = 0.18f;  // 버튼 판정을 짧은 변의 이 비율만큼 사방으로 넓힘 (12-02 널널한 클릭)
+        readonly ScreenPadFitter fitter = new ScreenPadFitter(); // 버튼 클릭 판정 넓히기 (BUG-078)
         readonly Vector3[] corners = new Vector3[4];
 
         public static PcScreenInput Create(Transform parent, Camera camera, Canvas overlay, Func<bool> paused)
@@ -87,7 +86,9 @@ namespace CardShop.Interaction.Pc
                     g.blockingObjects = GraphicRaycaster.BlockingObjects.None; // 모니터 몸체 콜라이더에 막히지 않게
                     added.Add(g);
                 }
-            Widen();
+            Refit();
+            ScreenPadFitter.LayoutChanged -= Refit;
+            ScreenPadFitter.LayoutChanged += Refit; // 바인더 쪽 넘김 · 판매 판 열림처럼 켜진 버튼이 바뀌면 다시 맞춤
             current = null;
         }
 
@@ -104,57 +105,16 @@ namespace CardShop.Interaction.Pc
         /// <summary>true면 ←→ · A/D를 버튼 이동에 쓰지 않음 (바인더 페이지 넘기기가 씀 — <see cref="PcBinderNav"/>)</summary>
         public bool ReserveHorizontal { get; set; }
 
-        // 버튼 그림의 클릭 판정만 넓힘 (raycastPadding 음수 = 바깥으로). 모양은 그대로, 끝나면 되돌림
-        void Widen()
+        /// <summary>켜진 버튼이 바뀐 뒤 클릭 판정 넓힘을 다시 맞춤 (ScreenPadFitter.NotifyLayoutChanged가 부름)</summary>
+        public void Refit()
         {
-            var seen = new HashSet<Graphic>(); // 두 번 넓히면 되돌릴 값이 넓힌 값이 됨
-            var targets = new List<Graphic>();
-            foreach (Transform root in roots)
-            foreach (Selectable s in root.GetComponentsInChildren<Selectable>(true))
-            {
-                Graphic g = s.targetGraphic;
-                if (g != null && g.raycastTarget && seen.Add(g)) targets.Add(g);
-            }
-            // BUG-078: 이웃 버튼과 겹치지 않게 변마다 틈의 절반까지만 (ButtonPadding)
-            foreach (Graphic g in targets)
-            {
-                Rect r = g.rectTransform.rect;
-                float pad = Mathf.Min(r.width, r.height) * PadRatio;
-                Canvas canvas = g.canvas;
-                Vector4 p = new Vector4(pad, pad, pad, pad);
-                if (canvas != null)
-                {
-                    // 캔버스 좌표 → 그림 자기 좌표 배율 (부모가 크기를 바꿔도 맞게)
-                    float unit = Mathf.Max(0.0001f, g.transform.lossyScale.x / Mathf.Max(0.0001f, canvas.transform.lossyScale.x));
-                    p = ButtonPadding.Compute(CanvasRect(g, canvas), NeighborRects(g, canvas, targets), pad * unit) / unit;
-                }
-                padded.Add((g, g.raycastPadding));
-                g.raycastPadding = -p;
-            }
-        }
-
-        // 버튼 그림의 사각형을 소속 캔버스 안 좌표로 (같은 캔버스끼리만 이웃으로 비교)
-        static Rect CanvasRect(Graphic g, Canvas canvas)
-        {
-            var c = new Vector3[4];
-            g.rectTransform.GetWorldCorners(c);
-            Transform t = canvas.transform;
-            Vector2 a = t.InverseTransformPoint(c[0]), b = t.InverseTransformPoint(c[2]);
-            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
-        }
-
-        static List<Rect> NeighborRects(Graphic self, Canvas canvas, List<Graphic> all)
-        {
-            var list = new List<Rect>();
-            foreach (Graphic o in all)
-                if (o != self && o.canvas == canvas && o.isActiveAndEnabled) list.Add(CanvasRect(o, canvas));
-            return list;
+            if (HasRange) fitter.Fit(roots);
         }
 
         public void End()
         {
-            foreach (var (graphic, before) in padded) if (graphic != null) graphic.raycastPadding = before;
-            padded.Clear();
+            ScreenPadFitter.LayoutChanged -= Refit;
+            fitter.Restore();
             foreach (GraphicRaycaster g in added) if (g != null) Destroy(g);
             added.Clear();
             foreach (var (canvas, before) in cameras) if (canvas != null) canvas.worldCamera = before;

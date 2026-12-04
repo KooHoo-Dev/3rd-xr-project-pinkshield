@@ -134,7 +134,11 @@ namespace CardShop.UI
         {
             CardData card = binder.SelectedCard;
             bool show = card != null && PcBinderNav.IsViewing(binder);
-            if (panel.gameObject.activeSelf != show) panel.gameObject.SetActive(show);
+            if (panel.gameObject.activeSelf != show)
+            {
+                panel.gameObject.SetActive(show);
+                ScreenPadFitter.NotifyLayoutChanged(); // 판 안 버튼이 켜지거나 꺼짐 → 클릭 판정 넓힘 다시 맞춤 (BUG-078)
+            }
             if (!show) return;
             GameContext ctx = GameContext.Instance;
             if (ctx == null || ctx.Session == null) return;
