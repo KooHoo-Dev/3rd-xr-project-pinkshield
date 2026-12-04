@@ -187,9 +187,10 @@ namespace CardShop.Presentation
             doorbellAt.Remove(kind);
             Pose door = PlacementAnchor.Find(BoxAnchorKey, DefaultBoxPose(interior));
             Sfx.Play(SoundId.HomeDoor, door.position);
-            if (UI.Hud.PcHud.TrySelfTalk($"띵동! {TrackName(kind)} 택배 왔어요")) return true; // PC: 혼잣말 줄 (BUG-077)
+            string ring = RoomTalk.DoorbellLine(TrackName(kind)); // self.tsv delivery/Doorbell
+            if (UI.Hud.PcHud.TrySelfTalk(ring)) return true; // PC: 혼잣말 줄 (BUG-077)
             if (toast == null) toast = WorldToast.Create(transform, font);
-            toast.Show($"띵동! {TrackName(kind)} 택배 왔어요", door.position + Vector3.up * 0.9f);
+            toast.Show(ring, door.position + Vector3.up * 0.9f);
             return true;
         }
 
@@ -199,7 +200,7 @@ namespace CardShop.Presentation
             popKind = box.Kind;
             if (bound == null || !bound.Open(box.Kind)) { popKind = null; return; }
             int level = bound.LevelOf(box.Kind);
-            string what = UpgradeRules.IsDecor(box.Kind) ? $"{TrackName(box.Kind)} 도착! 방에 놓았어요" : $"{TrackName(box.Kind)} Lv{level} 완성!";
+            string what = RoomTalk.Opened(UpgradeRules.IsDecor(box.Kind), TrackName(box.Kind), level); // self.tsv delivery/DecorArrived · Upgraded
             if (!UI.Hud.PcHud.TrySelfTalk(what)) // PC: 혼잣말 줄 (BUG-077)
             {
                 if (toast == null) toast = WorldToast.Create(transform, font);

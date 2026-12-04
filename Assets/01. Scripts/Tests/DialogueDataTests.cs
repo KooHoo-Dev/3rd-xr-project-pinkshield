@@ -105,7 +105,9 @@ namespace CardShop.Tests
                     string slot = m.Groups[1].Value;
                     bool ok = r.Context.StartsWith("tutorial", StringComparison.Ordinal) ? tutorialSlots.Contains(slot)
                         : r.Context == "shop" ? slot == "card" && r.Key == nameof(CustomerMoment.PaidCard)
-                        : r.Context == "evening" ? Array.IndexOf(new[] { "customers", "cleanups", "new", "packs", "day" }, slot) >= 0
+                        : r.Context == RoomTalk.Decor || r.Context == RoomTalk.Delivery
+                            ? RoomTalk.Slots.TryGetValue(r.Key, out string[] room) && Array.IndexOf(room, slot) >= 0
+                        : r.Context == "evening" ?Array.IndexOf(new[] { "customers", "cleanups", "new", "packs", "day" }, slot) >= 0
                         : slot == "day" && (r.Context == "morning" || r.Context == LoopLineRules.Reveal || r.Context == LoopLineRules.Binder
                             || r.Context == LoopLineRules.Settlement || r.Context == LoopLineRules.Final);
                     Assert.IsTrue(ok, $"{r.Source}:{r.LineNumber} '{{{slot}}}'는 {r.Context}/{r.Key}에서 채워지지 않음");

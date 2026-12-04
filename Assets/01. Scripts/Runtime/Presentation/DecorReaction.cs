@@ -97,7 +97,7 @@ namespace CardShop.Presentation
                     on = !on;
                     Sfx.Play(SoundId.AirConSwitch, transform.position);
                     Fan(on);
-                    Toast(on ? "에어컨 켬 · 시원하다~" : "에어컨 끔");
+                    Toast(RoomTalk.AirCon(on)); // self.tsv decor/AirConOn · AirConOff
                     break;
                 case Mode.Figure:
                     StopAllCoroutines();

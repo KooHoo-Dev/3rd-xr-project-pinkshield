@@ -184,3 +184,20 @@ self	guard	Edge	지금 알바 째면 카드팩은 못 까..
 self	guard	Edge	어디 가, 아직 할 일이 남았어.
 self	guard	Edge	밖은 나중에. 할 게 많다고.
 self	guard	Edge	저 너머엔 카드팩이 없어.
+# decor: 집 꾸미기 가구를 만졌을 때 (DecorReaction). 에어컨 켬 · 끔
+self	decor	AirConOn	에어컨 켬 · 시원하다~
+self	decor	AirConOn	윙— 바람 나온다. 살 것 같다
+self	decor	AirConOn	에어컨 켰다. 이 맛에 퇴근하지
+self	decor	AirConOff	에어컨 끔
+self	decor	AirConOff	에어컨 껐다. 전기세 아껴야지
+self	decor	AirConOff	끔. 이제 좀 조용하네
+# delivery: 집 업그레이드 택배 (RoomUpgradeView). {name} = 업그레이드 이름, {level} = 올라간 단계 (Upgraded만)
+self	delivery	Doorbell	띵동! {name} 택배 왔어요
+self	delivery	Doorbell	띵동! {name} 왔나 보다. 문 앞에 가 보자
+self	delivery	Doorbell	택배다! {name} 벌써 왔네
+self	delivery	DecorArrived	{name} 도착! 방에 놓았어요
+self	delivery	DecorArrived	{name} 놓았다. 방이 좀 살아나네
+self	delivery	DecorArrived	{name} 자리 잡았다. 마음에 든다
+self	delivery	Upgraded	{name} Lv{level} 완성!
+self	delivery	Upgraded	{name} Lv{level}! 점점 좋아진다
+self	delivery	Upgraded	{name} Lv{level} 됐다. 돈 쓴 보람 있네
