@@ -68,6 +68,8 @@ namespace CardShop.Interaction
         public bool PcPresented => presented && PlayerPlatform.IsPc;
         /// <summary>PC: 자른 정도 0~1 (0보다 크면 오른쪽 클릭으로 놓지 않음 — PcHand가 읽음)</summary>
         public float PcProgress => PlayerPlatform.IsPc && presented ? pcProgress : 0f;
+        /// <summary>눈앞에 띄운 상태 (VR · PC 공통). 전환 때 정리(HeldPackGuard)가 읽음</summary>
+        public bool IsPresented => presented;
 
         XRGrabInteractable grab;
         Rigidbody body;
@@ -107,6 +109,9 @@ namespace CardShop.Interaction
 
         void OnSelectEntered(SelectEnterEventArgs args)
         {
+            // 12-04: 선반 칸(소켓)에 꽂힌 것은 손이 아님. 예전에는 PC 퇴근 후에 소켓도 "오른손이 아닌 손"으로 보고 띄워서,
+            // 내려놓은 팩이 3초 뒤 선반으로 돌아가는 순간 눈앞에 다시 떠 시점 · 커서가 묶였음 (돈 부족 거절 뒤 내려놓을 때 잘 보임)
+            if (!PackHoldRules.IsHandGrab(args.interactorObject is XRSocketInteractor)) return;
             if (args.interactorObject.handedness == InteractorHandedness.Left) BeginPresent();
             else if (PlayerPlatform.IsPc && PcCanOpenNow()) BeginPresent(); // PC: 오른쪽 클릭으로 집으면 바로 눈앞 (정면 살짝 위)
         }
@@ -201,8 +206,16 @@ namespace CardShop.Interaction
             ShowLines(false);
         }
 
+        /// <summary>띄움을 바로 끝냄 (퇴근 · 전환 정리, HeldPackGuard). 손에서 놓는 일은 부르는 쪽이 함</summary>
+        public void ForceEndPresent()
+        {
+            if (presented) EndPresent();
+        }
+
         void Update()
         {
+            // 12-04 안전 가드: 놓였다는 소식 없이 손에서 빠졌으면 띄움을 끝냄 (화면 · 조준점을 계속 따라오지 않게)
+            if (PackHoldRules.IsStalePresent(presented, HeldPackGuard.HeldByHand(grab))) { EndPresent(); return; }
             if (!presented || cutter == null) return;
             if (PlayerPlatform.IsPc) { PcUpdate(); return; }
 
@@ -229,6 +242,9 @@ namespace CardShop.Interaction
         void PcUpdate()
         {
             Camera cam = Camera.main;
+            GameFlow flow = GameContext.Instance != null ? GameContext.Instance.GetComponent<GameFlow>() : null;
+            // 12-04: 작업 자리에 못 들어갔으면(다른 화면에서 막 나와 카메라가 돌아오는 중 등) 다시 들어감 — 안 그러면 팩이 조준점에 붙은 채 Esc로도 못 나옴
+            if (cam != null && PackHoldRules.RetryStation(true, presented, station != null, flow != null && flow.IsPaused)) BeginStation(cam);
             if (cam != null)
             {
                 Pose p = PcPose(cam);
@@ -239,7 +255,6 @@ namespace CardShop.Interaction
             var keys = UnityEngine.InputSystem.Keyboard.current;
             var mouse = UnityEngine.InputSystem.Mouse.current;
             // 12-03: Space를 꾹 누르거나, 왼쪽 클릭을 누른 채 오른쪽으로 끌어 자름 (그냥 클릭은 자르지 않음 — 클릭은 카드 넘기기). 계산은 PcPackTear
-            GameFlow flow = GameContext.Instance != null ? GameContext.Instance.GetComponent<GameFlow>() : null;
             float dt = flow != null && flow.IsPaused ? 0f : Time.deltaTime; // 일시정지 동안 멈춤 (닫으면 뗀 것이라 되감김)
             pcTear.CutSeconds = pcCutSeconds;
             pcTear.RewindSeconds = pcRewindSeconds;
@@ -254,7 +269,16 @@ namespace CardShop.Interaction
             pcProgress = 0f;
             pcTear.Complete();
             ResetCut();
-            Requested?.Invoke(); // 개봉되면 팩이 사라지고, 거부되면(영업 중 · 돈 부족) 그대로 눈앞에
+            Requested?.Invoke(); // 개봉되면 팩이 사라짐 (손에서 빠져 띄움도 끝남)
+            // 12-04: 거절(돈 부족 · 무료 팩 다 씀 · 여는 중)이면 손에서 놓고 선반으로 → 시점 고정 · 커서 풀림 · 화면 따라오기가 남지 않음
+            if (PackHoldRules.ReleaseAfterRequest(true, presented)) ReleaseAndSendHome();
+        }
+
+        void ReleaseAndSendHome()
+        {
+            ReleaseFromHand(); // 작업 자리도 함께 나옴 (EndPresent)
+            if (presented) EndPresent(); // 놓기가 안 됐어도(이미 빠진 손 등) 띄움은 끝냄
+            HeldPackGuard.SendHome(GetComponent<PackView>());
         }
 
         // 화면 가운데보다 세로 pcScreenRaise 위 (시야각 기준), 앞면(-Z)이 카메라 쪽 · 카메라를 따라감

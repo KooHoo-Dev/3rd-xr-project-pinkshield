@@ -81,6 +81,8 @@ namespace CardShop.Interaction
                 return;
             }
             if (revealer.HasPile) revealer.StashPile();
+            // 12-04: 쥔 · 띄운 팩은 가게에서 바로 놓고 선반으로 (집까지 따라가거나 작업 자리 · 집기 기억이 남지 않게)
+            if (flow.CurrentPhase == GamePhaseId.AfterHours) HeldPackGuard.ReleaseHeldPacks();
             flow.ClockOut();
         }
 
