@@ -128,6 +128,7 @@ namespace CardShop.Interaction.Pc
             // 키의 뜻은 자리마다 PcStationKeys 한 곳에서 (12-03 ③): 계산 자리는 E = 스캐너, Space = 결제, F 안 씀
             PcStation station = Focus != null ? Focus.Station : null;
             PcKeyMeaning m = PcStationKeys.Map(station != null ? station.Kind : (PcStationKind?)null, PcRawKeys.Read(mouse, keys));
+            if (Revealing) m = PcModalRule.RevealOnly(m); // 넘기는 중: 좌클릭 · Space = 넘기기만, 뒤쪽 팩 집기 · 물건 클릭 없음 (12-04 최종)
             bool grabDown = m.GrabDown, grabHeld = m.GrabHeld, useDown = m.UseDown, useHeld = m.UseHeld;
             bool eTool = m.ToolMode;
             bool rawGrabDown = grabDown, rawUseDown = useDown, wasBlocked = blocked; // 진단 로그용 (막히기 전 값)
@@ -181,7 +182,7 @@ namespace CardShop.Interaction.Pc
             if (ray.enableUIInteraction == mouseUi) ray.enableUIInteraction = !mouseUi;
             // 계산대 작업 자리 들어가기(빈손 왼쪽 클릭)에 쓴 클릭도 XRI에 넘기지 않음 (12-03)
             // 들어가기는 왼쪽 클릭만 (Space · F는 계산 결제 · 쓰기 키라 진입으로 쓰지 않음)
-            bool leftDown = useDown && mouse.leftButton.wasPressedThisFrame;
+            bool leftDown = useDown && mouse.leftButton.wasPressedThisFrame && !Revealing; // 넘기는 중 클릭으로 계산 · 꽂이 자리에 들어가지 않게
             if (Checkout != null && Checkout.ConsumeClick(leftDown, holding))
             {
                 blocked = true;
@@ -194,7 +195,7 @@ namespace CardShop.Interaction.Pc
                 grabDown = grabHeld = useDown = useHeld = false;
             }
             // 화면 보기 들어가기 · 나가기에 쓴 클릭은 XRI에 넘기지 않음 (들어간 클릭이 화면 버튼까지 누르지 않게)
-            if (Focus != null && Focus.ConsumeClick(useDown, grabDown, holding, PointerScreen))
+            if (Focus != null && !Revealing && Focus.ConsumeClick(useDown, grabDown, holding, PointerScreen))
             {
                 blocked = true;
                 grabDown = grabHeld = useDown = useHeld = false;

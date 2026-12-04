@@ -30,6 +30,17 @@ namespace CardShop.Interaction.Pc
             revealing || resultShown || dockContext == PcKeyContext.Hidden
             || dockContext == PcKeyContext.Reveal || dockContext == PcKeyContext.Result;
 
+        /// <summary>
+        /// 카드 뜯기 · 넘기기 중의 키 뜻 (12-04 최종): 좌클릭 · Space · F(쓰기 = 넘기기 · 꾹 = 건너뛰기)만 남기고
+        /// 집기(우클릭 · E) · 물건 클릭(넣기 · 줍기 · 휘두르기) · 스캐너는 끔 → 카드 뒤쪽 계산대 · 꽂이의 팩이 들리지 않음.
+        /// 쓰기 값은 손 레이로 3D 물건을 가리키지 않는 상태(PcRig가 레이 대상을 비움)에서 카드 넘기기에만 쓰임.
+        /// </summary>
+        public static PcKeyMeaning RevealOnly(PcKeyMeaning m) =>
+            new PcKeyMeaning(false, false, m.UseDown, m.UseHeld, false, false, m.ToolMode);
+
+        /// <summary>손 레이가 3D 물건을 가리키지 않을지 — 일시정지 메뉴 · 화면 보기(UI만) · 카드 뜯기 · 넘기기 (12-04 최종)</summary>
+        public static bool UiOnlyRay(bool menu, bool focusUiOnly, bool revealing) => menu || focusUiOnly || revealing;
+
         /// <summary>공용 대상 하이라이트(PcTargetHighlightSystem)를 숨길지 — 호버 이름표와 같은 모달 목록 (12-04)</summary>
         public static bool HidesTargetHighlight(PcKeyContext context) => BlocksWorldHover(context);
 

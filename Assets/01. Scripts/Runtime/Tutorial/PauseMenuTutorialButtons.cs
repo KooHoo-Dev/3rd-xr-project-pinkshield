@@ -25,6 +25,7 @@ namespace CardShop.Tutorial
         [SerializeField] float buttonStep = 0.105f;
         [SerializeField] float confirmSeconds = 3f;
 
+        const float ListBottom = 0.03f; // 맨 아래 버튼 밑 여백 (판 높이 비율)
         const string SkipLabel = "안내 건너뛰기";
         const string SkipConfirmLabel = "한 번 더 누르면 건너뛰어요";
 
@@ -70,12 +71,30 @@ namespace CardShop.Tutorial
         }
 
         // 나중에 붙은 버튼은 튜토리얼 두 버튼 바로 아래에 끼움 (튜토리얼이 끝나 두 버튼이 숨으면 [이어서 하기] 바로 아래)
+        // [게임 종료](PauseMenuQuitButton)만 늘 맨 아래 (12-04 최종)
         void AddLateButtons()
         {
             knownChildren = menu.MainPanel.transform.childCount;
             int at = order.IndexOf(skip) + 1;
             foreach (Button b in menu.MainPanel.GetComponentsInChildren<Button>(true))
-                if (!order.Contains(b)) order.Insert(at++, b);
+            {
+                if (order.Contains(b)) continue;
+                if (b.name == PauseMenuQuitButton.ObjectName) order.Add(b);
+                else order.Insert(at++, b);
+            }
+            Button quit = order.Find(b => b != null && b.name == PauseMenuQuitButton.ObjectName);
+            if (quit != null && order[order.Count - 1] != quit) { order.Remove(quit); order.Add(quit); } // 뒤에 붙은 버튼보다도 아래
+        }
+
+        /// <summary>
+        /// 보이는 버튼 수에 맞춘 한 칸 (판 높이 비율, 순수 · GameQuitTests). 기본 칸으로 맨 아래 버튼이 판 아래 여백(bottom)을 넘으면
+        /// 판 안에 들도록 칸을 좁힘 (버튼 높이보다는 좁히지 않음 — 버튼끼리 겹치지 않게).
+        /// </summary>
+        public static float RowStep(int rows, float top, float height, float step, float bottom)
+        {
+            if (rows <= 1) return step;
+            float fit = (top - bottom - height) / (rows - 1);
+            return Mathf.Clamp(fit, height, step);
         }
 
         Button Clone(string name, string label)
@@ -104,12 +123,15 @@ namespace CardShop.Tutorial
                 if (skipText != null) skipText.text = SkipLabel;
             }
 
+            int rows = 0;
+            foreach (Button b in order) if (b != null && b.gameObject.activeSelf) rows++;
+            float step = RowStep(rows, listTop, buttonHeight, buttonStep, ListBottom);
             int row = 0;
             foreach (Button b in order)
             {
                 if (b == null || !b.gameObject.activeSelf) continue;
                 var rt = (RectTransform)b.transform;
-                float max = listTop - row * buttonStep;
+                float max = listTop - row * step;
                 Vector2 min = new Vector2(rt.anchorMin.x, max - buttonHeight);
                 if (rt.anchorMin != min || !Mathf.Approximately(rt.anchorMax.y, max))
                 {
