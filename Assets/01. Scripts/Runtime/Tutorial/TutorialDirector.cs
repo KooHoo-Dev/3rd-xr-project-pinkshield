@@ -163,7 +163,8 @@ namespace CardShop.Tutorial
             if (phase == GamePhaseId.AfterHours) CheckBoxAffordable();
         }
 
-        string Memo(int day) => day >= 1 && day <= memos.Count ? memos[day - 1] : null;
+        string Memo(int day) => day >= 1 && day <= memos.Count ? memos[day - 1]
+            : ctx.Session.Endless.Active ? TutorialTsv.EndlessMemo(Dialogue.Table, day) : null; // 연장 근무 날 (boss.tsv memo/endless)
 
         void FinishIntro()
         {

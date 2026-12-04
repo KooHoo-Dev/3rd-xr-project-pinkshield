@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using CardShop.Cards;
 using CardShop.Core;
@@ -93,6 +94,7 @@ namespace CardShop.Presentation
             if (bound != null) bound.Changed += MarkDirty;
             dirty = true;
             primed = false;
+            decorTonight = false;
             doorbellAt.Clear();
         }
 
@@ -207,6 +209,22 @@ namespace CardShop.Presentation
                 toast.Show(what, box.transform.position + Vector3.up * 0.9f);
             }
             Sfx.Play(SoundId.NewCard, box.transform.position);
+            // 그날 택배를 다 열었고 꾸미기가 있었으면, 도착 말이 읽힐 만큼 있다가 한마디 더 (self.tsv evening/DecorNew)
+            decorTonight |= UpgradeRules.IsDecor(box.Kind);
+            if (decorTonight && boxes.Count == 0 && doorbellAt.Count == 0)
+            {
+                decorTonight = false;
+                StartCoroutine(DecorNewLater(box.transform.position + Vector3.up * 0.9f));
+            }
+        }
+
+        public const float DecorNewDelay = 3.5f;
+        bool decorTonight;
+
+        IEnumerator DecorNewLater(Vector3 at)
+        {
+            yield return new WaitForSeconds(DecorNewDelay);
+            RoomSelfTalk.Say(this, ref toast, RoomTalk.Night(RoomTalk.DecorNew, ctx != null ? ctx.Random : null), at);
         }
 
         string TrackName(UpgradeKind kind) => catalog.Get(kind)?.displayName ?? kind.ToString();

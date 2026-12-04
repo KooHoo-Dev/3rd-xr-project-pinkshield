@@ -53,7 +53,7 @@ namespace CardShop.Tutorial
             return "<b><u>알바 수칙</u></b>\n" +
                    "1. 손님이 오면 계산부터\n" +
                    "   (찍기 → 봉투 → 결제)\n" +
-                   $"2. 청소 한 곳 +{bonus}, 못 하면 -{penalty}\n" +
+                   $"2. 청소 한 곳 +{Logic.MoneyText.Format(bonus)}, 못 하면 -{Logic.MoneyText.Format(penalty)}\n" +
                    "3. 빨리 계산하면 보너스\n" +
                    $"4. {days}일 평가 B 이상이면 정직원!\n" +
                    "   <size=80%>(점수 = 돈 + 카드 매입가 + 도감 + 방 꾸미기)</size>\n" +

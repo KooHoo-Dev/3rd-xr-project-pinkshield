@@ -8,10 +8,10 @@ customer	shop	Enter	오, 새 팩 들어왔어요?
 customer	shop	Enter	여기 슬라임 카드 많다던데!
 customer	shop	Enter	오늘은 한 팩만… 진짜 한 팩만.
 customer	shop	Enter	사장님 오늘 안 계세요?
-customer	shop	Enter	비 오기 전에 얼른 사야지.
+customer	shop	Enter	마감 전에 얼른 사야지.
 customer	shop	Enter	퇴근하자마자 달려왔어요!
 customer	shop	Enter	친구가 여기서 좋은 거 뽑았대요.
-customer	shop	Enter	말랑 신상 나왔다던데?
+customer	shop	Enter	말랑 카드! 신상 나왔다던데?
 customer	shop	Browse	이 슬라임 귀엽다…
 customer	shop	Browse	레전더리 하나만 나와라, 제발.
 customer	shop	Browse	음… 이거 괜찮은데?
@@ -35,7 +35,7 @@ customer	shop	Impatient	조금만 빨리요, 버스 와요!
 customer	shop	Impatient	(시계를 자꾸 본다)
 customer	shop	Impatient	아까부터 서 있었는데…
 customer	shop	Impatient	(발을 동동 구른다)
-customer	shop	Impatient	학원 늦겠다…
+customer	shop	Impatient	약속 늦겠다…
 customer	shop	Impatient	(한숨을 푹 쉰다)
 customer	shop	Checkout	이거 계산할게요!
 customer	shop	Checkout	봉투에 담아 주세요.
@@ -48,7 +48,7 @@ customer	shop	PaidCard	{card}! 드디어 내 거다!
 customer	shop	PaidCard	{card}, 이거 찾고 있었어요!
 customer	shop	PaidCard	와, {card}가 여기 있을 줄이야…
 customer	shop	PaidCard	{card} 친구한테 자랑해야지!
-customer	shop	PaidCard	{card}로 바인더 한 칸 채운다!
+customer	shop	PaidCard	{card}, 득템했다!
 customer	shop	PaidCard	{card}, 상태도 완벽하네요!
 customer	shop	Paid	감사합니다~
 customer	shop	Paid	수고하세요!
@@ -97,3 +97,19 @@ thief	thief	Escape	메롱~
 thief	thief	Escape	잡아 보시지!
 thief	thief	Escape	다음에 또 올게~
 thief	thief	Escape	이 팩은 내 거다!
+# 신규 추가 (인기 속성 · 바닥 불만 · 빈 진열대 · 단골)
+customer	shop	Popular	요즘 이 속성이 제일 잘 나간다면서요?
+customer	shop	Popular	1티어 카드! 드디어 찾았다!
+customer	shop	Popular	유행 타기 전에 얼른 챙겨야지!
+customer	shop	Popular	커뮤니티에서 보고 바로 달려왔어요.
+customer	shop	Messy	어휴, 가게 바닥이 좀 지저분하네…
+customer	shop	Messy	여기 쓰레기 좀 치워 주시면 안 돼요?
+customer	shop	Messy	바닥 조심해서 걸어야겠네.
+customer	shop	EmptyShelf	어? 팩이 다 나갔나 보네…
+customer	shop	EmptyShelf	진열대가 텅 비었네. 다음에 다시 올게요.
+customer	shop	EmptyShelf	여기 팩 더 안 채워지나요?
+# 보류 (12-04): 단골 손님 기능이 아직 없어 안 씀. 생기면 아래 줄 앞 "# "를 지우면 됨
+# customer	shop	Regular	오늘도 왔어요! 안녕하세요~
+# customer	shop	Regular	이제 이 가게가 제일 편하네요.
+# customer	shop	Regular	알바생 얼굴 보러 출석 도장 찍습니다!
+# customer	shop	Regular	단골인데 오늘은 좋은 거 나오겠죠?

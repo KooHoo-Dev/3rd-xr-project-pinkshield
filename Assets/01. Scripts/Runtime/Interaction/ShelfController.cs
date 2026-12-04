@@ -23,6 +23,11 @@ namespace CardShop.Interaction
         /// <summary>선반 팩과 같은 프리팹 · 개봉 연결 (계산대 무료 팩 FreePackOffer가 빌려 씀).</summary>
         public PackView PackPrefab => packPrefab;
         public PackOpener Opener => opener;
+        /// <summary>선반 칸에 놓인 팩 수 (다 사 가면 0 → 구경 손님이 "팩이 다 나갔나" 하는 말, ShopRemarks)</summary>
+        public int Stocked
+        {
+            get { int n = 0; if (slots != null) foreach (ShelfSlotSocket s in slots) if (s != null && s.hasSelection) n++; return n; }
+        }
         GameContext context;
 
         public void Configure(ShelfSlotSocket[] shelfSlots, PackView prefab, PackOpener packOpener)

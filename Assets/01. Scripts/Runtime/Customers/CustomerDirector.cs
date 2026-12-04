@@ -201,13 +201,17 @@ namespace CardShop.Customers
             SoundRelay.Request(new SoundRequested(SoundId.ThiefCaughtCheer, at, count > 0 ? 0.4f : 0f));
         }
 
-        static readonly string[] HeroLines = { "와, 멋있다!", "나이스!", "(짝짝짝)", "알바생 최고!", "잡았다!" };
+        ShopRemarks remarks;
+        static readonly string[] HeroLines ={ "와, 멋있다!", "나이스!", "(짝짝짝)", "알바생 최고!", "잡았다!" };
 
         void StartBrowse(CustomerAgent agent)
         {
             agent.State = CustomerState.Browse;
             agent.Gesture(CustomerAnim.Question);
-            if (Chance(lineSet != null ? lineSet.browseChance : 0.6f)) Say(agent, CustomerMoment.Browse);
+            // 가게 상태 이야기(빈 팩 선반 · 지저분한 바닥 · 인기 카드)가 있으면 반쯤은 그 말, 아니면 평소 구경 대사 (customer.tsv, 12-04)
+            string remark = Chance(ShopRemarkRules.Chance) ? (remarks ??= new ShopRemarks(context)).Pick() : null;
+            if (remark != null && agent.Bubble != null) agent.Bubble.Say(remark, lineSet != null ? lineSet.bubbleSeconds : 2.8f);
+            else if (Chance(lineSet != null ? lineSet.browseChance : 0.6f)) Say(agent, CustomerMoment.Browse);
             agent.Wait(RandomIn(roster.browseSeconds), () => JoinQueue(agent));
         }
 

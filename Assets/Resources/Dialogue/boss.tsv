@@ -1,33 +1,33 @@
 # 사장님 대사 (12-04 대사 TSV 전환). 가게에서 "알바야"라고 부르며 반말. 튜토리얼 단계 문구는 tutorial.tsv
 # settlement (신규): 정산판이 뜰 때 한마디 (2일차부터, 1일차는 튜토리얼 settle-1). key = 오늘 일한 모습 (퇴근 혼잣말 Work*와 같은 판단)
 speaker	context	key	line
-boss	settlement	WorkPlain	오늘도 수고했어, 알바야. 무난했지?
-boss	settlement	WorkPlain	별일 없이 마감. 그게 제일 어려운 거야.
-boss	settlement	WorkPlain	오늘 장부 깔끔하네. 이대로만 가자.
+boss	settlement	WorkPlain	오늘도 수고했어, 별일 없었지?
+boss	settlement	WorkPlain	고생했어. 마감 청소 다 했지?
+boss	settlement	WorkPlain	오늘 매출 괜찮네. 이대로만 가자.
 boss	settlement	WorkBusy	오늘 손님 엄청 왔지? 계산대 불났더라.
 boss	settlement	WorkBusy	이렇게 바쁜 날 버텼으면 다 한 거야.
-boss	settlement	WorkBusy	바쁜 날 버틴 거, 장부에 다 보인다.
+boss	settlement	WorkBusy	바쁜 날이었네, 고생 많았다!
 boss	settlement	WorkQuiet	오늘은 좀 한가했네. 이런 날도 있지.
-boss	settlement	WorkQuiet	손님이 적은 날은 진열이라도 반짝반짝하게!
+boss	settlement	WorkQuiet	손님이 적은 날은 바닥이라도 반짝반짝하게!
 boss	settlement	WorkQuiet	내일은 북적일 거야. 쉬어 둬.
 boss	settlement	WorkClean	바닥이 반짝반짝하네. 청소 보너스 챙겨!
 boss	settlement	WorkClean	청소 하나도 안 놓쳤어? 역시 우리 알바!
 boss	settlement	WorkClean	깨끗한 가게가 손님을 부르는 법이지.
-boss	settlement	WorkMessy	바닥에 뭐가 남아 있더라. 그건 깎는다?
+boss	settlement	WorkMessy	바닥에 뭐가 남아 있더라. 신경 좀 써 줘~
 boss	settlement	WorkMessy	청소 놓친 곳이 있네. 내일은 꼼꼼히!
 boss	settlement	WorkMessy	쓰레기는 보이면 바로! 알지?
 boss	settlement	WorkLost	기다리다 간 손님이 있었어. 계산은 빠르게!
 boss	settlement	WorkLost	줄이 길면 손님이 떠나. 손을 좀 더 빨리!
 boss	settlement	WorkLost	놓친 손님은 아쉽지만, 내일 만회하자.
-boss	settlement	WorkThief	도둑을 잡았다며? 우리 가게 방범대장!
+boss	settlement	WorkThief	도둑을 잡았다며? 골목 슬라임 방범대장!
 boss	settlement	WorkThief	그 복면 녀석, 한동안 못 오겠다.
 boss	settlement	WorkThief	대걸레 휘두르는 솜씨, 소문났더라.
 boss	settlement	WorkRobbed	무료 팩을 털렸네… 다음엔 꼭 잡자.
 boss	settlement	WorkRobbed	복면 보이면 바로 대걸레! 잊지 마.
-boss	settlement	WorkRobbed	오늘 수고비 팩은 도둑이 가져갔어.
+boss	settlement	WorkRobbed	오늘 무료 팩은 도둑한테 뺏겼네.
 # final (신규): 마지막 평가 화면
 boss	final	Boss	일주일 동안 고생 많았어, 알바야.
-boss	final	Boss	처음엔 스캐너도 못 들더니, 많이 컸다!
+boss	final	Boss	처음엔 스캐너도 못 들더니, 고생했어!
 boss	final	Boss	자, 이제 평가 시간이야. 떨리지?
 # trash-nag: PC 바닥 쓰레기 경고 (Checkout 계산 시작 · LeftAlone 20초 방치 · ClockOut 퇴근 버튼)
 boss	trash-nag	Checkout	알바야, 계산도 좋은데 바닥 쓰레기부터 치우자. 손님들이 다 본다!
@@ -38,12 +38,21 @@ boss	trash-nag	ClockOut	퇴근은 아직이야, 알바야. 바닥 쓰레기 주�
 boss	trash-nag	ClockOut	어딜 가, 바닥 쓰레기 치우고 퇴근해!
 # fold: 접힌 팩 발견 (한 판에 한 번). Nudge = 들고만 있을 때 귀띔, Found = 자세히 봤을 때
 boss	fold	Nudge	어? 그 팩… 윗부분이\n좀 다르게 생기지 않았어?
-boss	fold	Found	그냥 알바생인 줄 알았는데,\n영업비밀을 알아채버렸군…
+boss	fold	Found	그냥 알바생인 줄 알았는데,\n영업비밀을 알아채 버렸군…
 # memo: 계산대 위 일차별 메모 (day1 = 1일차). 줄바꿈은 \n
 boss	memo	day1	첫날 환영해!\n알바 수칙은 뒤쪽 벽에\n붙여 놨어. — 사장
 boss	memo	day2	손님들이 팩 꽂이를 흐트러뜨려.\n떨어진 팩은 빈 칸에 꽂아 줘.\n— 사장
 boss	memo	day3	요즘 복면 쓴 녀석이\n무료 팩을 노린대.\n대걸레는 카운터 옆! — 사장
-boss	memo	day4	좋은 카드는 바로 팔지 말고\n판매 등록! 가게가 제값이야.\n— 사장
+boss	memo	day4	좋은 카드는 바로 팔지 말고\n판매 등록! 가게에 올려야 제값 받아.\n— 사장
 boss	memo	day5	주말이라 손님이 많을 거야.\n계산은 빠르게! — 사장
 boss	memo	day6	벌써 6일째네. 손에 익었지?\n가구 주문은 오늘 밤까지야.\n— 사장
 boss	memo	day7	오늘이 마지막 날.\n끝나면 7일 평가 있다! — 사장
+# 신규 추가 (고가 카드 판매 · 연장 근무 정산/메모)
+boss	settlement	WorkBigSale	와, 오늘 진열 카드 대박 터졌더라!
+boss	settlement	WorkBigSale	손님이 그 귀한 카드를 사 갔네. 장사 잘했어!
+boss	settlement	WorkBigSale	오늘 가게 매출 효자는 알바 네 카드야.
+boss	settlement	Endless	연장 근무인데도 손이 더 빨라졌네, 우리 알바!
+boss	settlement	Endless	이젠 내가 없어도 가게가 잘 돌아가겠다.
+boss	settlement	Endless	단골들이 알바 너만 찾더라. 고마워!
+boss	memo	endless	연장 근무도 잘 부탁해!\n유행이 빨리 바뀌니\n커뮤니티 자주 확인해. — 사장
+boss	memo	endless	단골들이 늘었더라.\n인기 속성 카드 잘 챙겨 둬! — 사장

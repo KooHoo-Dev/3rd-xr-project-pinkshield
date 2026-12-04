@@ -4,7 +4,7 @@
 # speaker: boss = 사장님(가게, 반말 "알바야"), self = 알바생 혼잣말(집)
 # ---------------------------------------------------------------- 1일차 출근 (Intro)
 speaker	context	key	line
-boss	tutorial	intro-hello	어서 와, 알바야! 오늘부터 7일이야.\n잘 버티면 정직원 시켜 줄게!
+boss	tutorial	intro-hello	어서 와, 알바야! 오늘부터 7일이야.\n잘 버티면 정직원이야!
 boss	tutorial	intro-menu	급할 땐 왼손 메뉴 버튼.\n다 아는 거면 거기서 안내를 건너뛰어.
 boss	tutorial-pc	intro-menu	급할 땐 Esc.\n다 아는 거면 거기서 안내를 건너뛰어.
 boss	tutorial-pc	intro-move	마우스로 둘러보고 WASD로 걸어 봐.\nShift는 달리기!
@@ -64,7 +64,7 @@ boss	tutorial	thief-hold	저 복면, 도둑이야!\n대걸레를 잡고 한 대 
 boss	tutorial-hint	thief-hold	카운터 옆 대걸레를 그립으로 잡아!
 boss	tutorial-pc	thief-hold	저 복면, 도둑이야!\n대걸레를 집고 한 대 쳐!
 boss	tutorial-pc-hint	thief-hold	카운터 옆 대걸레에 오른쪽 클릭! 도둑을 보며 왼쪽 클릭으로 휘둘러!
-boss	tutorial	thief-caught	역시 우리 알바! 대걸레 솜씨 좋은데?
+boss	tutorial	thief-caught	역시 우리 알바! 스윙 솜씨 좋은데?
 boss	tutorial	thief-escaped	오늘 무료 팩은 날아갔네…\n다음엔 꼭 잡자!
 # ---------------------------------------------------------------- 정산 · 퇴근 전
 boss	tutorial	settle-1	오늘 번 돈이야. 청소를 놓치면\n한 곳에 -{cleanupPenalty}니까 조심.
@@ -76,8 +76,8 @@ boss	tutorial	money-short	돈이 모자라네.\n내일 열심히 벌어서 사�
 boss	tutorial	box-1	돈 좀 모였네? 상자 버튼이면\n{boxPrice}에 10팩을 한 번에!
 # ---------------------------------------------------------------- 집 (알바생 혼잣말)
 self	tutorial	home-binder	오늘 뽑은 카드, 바인더에 들어왔겠지?\n책상 위 바인더부터 보자.
-self	tutorial	home-bed	★은 인기 1순위, ☆은 2순위야.\n이제 불 끄고 자자.
-self	tutorial	home-buyback	바인더에서 고르면 모니터가 판매 쪽으로!\n바로 팔면 매입가라 헐값이야.
+self	tutorial	home-bed	★은 인기 1순위, ☆은 2순위야.\n애썼다 나 자신, 쉬어야지.
+self	tutorial	home-buyback	바인더에서 고르면 모니터가 판매 화면으로 넘어가!\n바로 팔면 매입가라 헐값이야.
 self	tutorial	home-community	커뮤니티에 인기 1순위 · 2순위가 떠.\n2순위는 1순위의 절반쯤 올라.
 self	tutorial	home-market	모니터를 옆으로 밀면 슬라임 홈쇼핑.\n가구를 사면 오늘 밤 바로 와!
 self	tutorial-pc	home-market	모니터 ▶를 누르면 슬라임 홈쇼핑.\n가구를 사면 오늘 밤 바로 와!
@@ -90,7 +90,7 @@ self	tutorial	home-slots	판매 칸이 꽉 찼네. 칸이 많으면\n손님이 �
 boss	tutorial	biz-popular	인기 속성 카드는 손님이 먼저 집어.\n1순위는 값도 오르고 더 잘 팔려.
 boss	tutorial	biz-surge	{top1Strength} 날엔 값이 확 뛰어. 강도는\n소폭 · 상승 · 급등 · 폭등 순이야.
 self	tutorial	home-forecast	내일 강도도 미리 알면 좋을 텐데.\n컴퓨터를 올리면 보인댔지.
-self	tutorial	home-strength	커뮤니티 강도 말 봤어? 소폭부터\n폭등까지, 셀수록 값이 더 뛰어.
+self	tutorial	home-strength	커뮤니티에 뜬 강도 봤어? 소폭부터\n폭등까지, 셀수록 값이 더 뛰어.
 self	tutorial	decor-poster	포스터에 내일 인기 1·2순위가\n붙어 있네. 벽만 봐도 알겠다!
 self	tutorial	decor-lamp	새 조명은 손으로 누르면\n켜고 끌 수 있네.
 self	tutorial-pc	decor-lamp	새 조명은 왼쪽 클릭하면\n켜고 끌 수 있네.
@@ -101,7 +101,7 @@ self	tutorial-pc	home-delivery	띵동! 상자를 오른쪽 클릭으로 집으�
 self	tutorial	home-lastnight	내일이 마지막 날이지.\n가구 주문은 오늘 밤이 마지막!
 self	tutorial	showcase-ready	같은 속성 수퍼레어 이상 3장이면\n진열장에 세워서 세트! +{setBonus}점.
 self	tutorial	showcase-set	{setElement} 세트 완성! 방이 빛난다.\n세트는 {maxSets}개까지 모을 수 있어.
-self	tutorial	decor-first	꾸미기 {decorCount}/5. 다섯 개를 다 모으면\n매일 무료 팩이 하나 더래!
+self	tutorial	decor-first	꾸미기 {decorCount}/5. 다섯 개를 다 모으면\n매일 무료 팩이 하나 더 생긴대!
 self	tutorial	decor-cozy	아늑한 방 완성! 내일부터\n무료 팩이 하나 더 나온다.
 self	tutorial	stall-ready	모니터 슬라임마켓에 카드 한 장 두면\n자는 동안 팔릴지도 몰라.
 boss	tutorial	settle-credit	집에 가구 들였다며? 그 덕에 번 건\n여기 따로 적어 뒀어.

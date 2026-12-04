@@ -10,7 +10,7 @@ namespace CardShop.Tests
     {
         static readonly Dictionary<string, string> Values = new Dictionary<string, string>
         {
-            ["packPrice"] = "10", ["boxPrice"] = "90", ["cleanupBonus"] = "5", ["cleanupPenalty"] = "3", ["closingCleanupSeconds"] = "30",
+            ["packPrice"] = "$10", ["boxPrice"] = "$90", ["cleanupBonus"] = "$5", ["cleanupPenalty"] = "$3", ["closingCleanupSeconds"] = "30",
             // 경제 · 가구 (튜토리얼_설계 13-4): 바뀌는 값은 가장 긴 예시로 줄 길이를 검사
             ["normalBulkCount"] = "5", ["normalBulkPrice"] = "$1", ["setBonus"] = "60", ["maxSets"] = "3",
             ["pickedShopPrice"] = "$1,350", ["pickedBuyback"] = "$100", ["top1Element"] = "무속성", ["top1Strength"] = "역대급",

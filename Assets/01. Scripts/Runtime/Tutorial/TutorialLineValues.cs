@@ -20,8 +20,8 @@ namespace CardShop.Tutorial
             EconomyConfig e = ctx.Economy;
             values["packPrice"] = MoneyText.Format(e.packPrice);
             values["boxPrice"] = MoneyText.Format(e.boxPrice);
-            values["cleanupBonus"] = e.cleanupBonus.ToString();
-            values["cleanupPenalty"] = e.cleanupPenalty.ToString();
+            values["cleanupBonus"] = MoneyText.Format(e.cleanupBonus);
+            values["cleanupPenalty"] = MoneyText.Format(e.cleanupPenalty);
             values["closingCleanupSeconds"] = ctx.Campaign.closingCleanupSeconds.ToString("0");
 
             // 경제 · 가구 (고정값)

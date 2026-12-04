@@ -313,8 +313,8 @@ namespace CardShop.Cleanup
             context.Events.RaiseHappened(spot is TrashSpot ? GameMoment.TrashBinned : spot is StainSpot ? GameMoment.StainCleaned : GameMoment.MessyPackFixed);
             int left = PendingCount;
             context.Events.RaiseNotice(left > 0
-                ? $"청소 완료! 알바비 +{context.Economy.cleanupBonus} (남은 청소 {left}곳)"
-                : $"청소 완료! 알바비 +{context.Economy.cleanupBonus}");
+                ? $"청소 완료! 알바비 {MoneyText.Signed(context.Economy.cleanupBonus)} (남은 청소 {left}곳)"
+                : $"청소 완료! 알바비 {MoneyText.Signed(context.Economy.cleanupBonus)}");
         }
 
         /// <summary>영업 끝: 남은 구역을 걷어 내고 치우지 못한 수를 돌려줍니다. 두 번 불러도 두 번째는 0.</summary>

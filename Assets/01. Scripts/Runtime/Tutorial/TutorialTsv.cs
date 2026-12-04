@@ -45,5 +45,14 @@ namespace CardShop.Tutorial
             }
             return result;
         }
+
+        /// <summary>연장 근무 날 메모 (memo/endless). 여러 줄이면 일차마다 돌아가며, 없으면 null(메모 안 붙임)</summary>
+        public static string EndlessMemo(DialogueTable t, int day)
+        {
+            IReadOnlyList<string> pool = t != null ? t.Pool(Memo, Endless) : null;
+            return pool == null || pool.Count == 0 ? null : pool[(day < 0 ? -day : day) % pool.Count];
+        }
+
+        public const string Endless = "endless";
     }
 }

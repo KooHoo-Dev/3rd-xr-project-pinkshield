@@ -69,6 +69,33 @@ namespace CardShop.Tests
             Assert.IsTrue(T().Has("evening", "Fallback"));
         }
 
+        [Test]
+        public void NewKeys_AreFilled_ParkedKeysStayOut()
+        {
+            foreach (string k in new[] { LoopLineRules.BigSale, LoopLineRules.EndlessDay })
+                Assert.GreaterOrEqual(T().Pool(LoopLineRules.Settlement, k).Count, 3, "정산 " + k);
+            Assert.IsNotNull(TutorialTsv.EndlessMemo(T(), 8), "연장 근무 메모");
+            foreach (string k in new[] { ShopRemarkRules.EmptyShelf, ShopRemarkRules.Messy, ShopRemarkRules.Popular })
+                Assert.GreaterOrEqual(T().Pool(CustomerLines.TsvContext, k).Count, 3, "구경 손님 " + k);
+            // 기능이 없어 주석 처리한 줄 (단골 손님 · 포스터 누르기): 다시 켜려면 코드부터
+            Assert.IsFalse(T().Has(CustomerLines.TsvContext, "Regular"), "shop/Regular는 보류");
+            Assert.IsFalse(T().Has(RoomTalk.Decor, "Poster"), "decor/Poster는 보류");
+        }
+
+        /// <summary>
+        /// 돈 자리표시(packPrice · boxPrice · cleanupBonus · cleanupPenalty · picked*)는 코드가 MoneyText로 "$10"처럼 채움.
+        /// 그래서 대사에 "${packPrice}"라고 쓰면 "$$10"이 됨 → 어떤 자리표시 앞에도 $를 붙이지 않음 (12-04 통화 기호 통일).
+        /// </summary>
+        [Test]
+        public void NoDollarBeforePlaceholder()
+        {
+            var dollar = new Regex(@"\$\{\w+\}");
+            foreach (DialogueTable.Row r in T().Rows)
+                Assert.IsFalse(dollar.IsMatch(r.Line), $"{r.Source}:{r.LineNumber} '{dollar.Match(r.Line).Value}' — 값에 $가 이미 붙어 '$$'가 됨. $를 지워 주세요");
+            foreach (TutorialStep s in TutorialDefaults.Steps())
+                Assert.IsFalse(dollar.IsMatch((s.line ?? "") + (s.idleHint ?? "")), $"코드 기본 대본 {s.key}: 자리표시 앞 $");
+        }
+
         static HashSet<string> TutorialKeys(out Dictionary<string, TutorialStep> byKey)
         {
             byKey = new Dictionary<string, TutorialStep>();

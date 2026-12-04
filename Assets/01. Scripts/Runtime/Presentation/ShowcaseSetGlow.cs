@@ -25,6 +25,7 @@ namespace CardShop.Presentation
         CardRarityStyles styles;
         int lastSets = -1;
         string lastKey;
+        WorldToast talkToast;
 
         public void Setup(Material sourceMaterial)
         {
@@ -66,6 +67,8 @@ namespace CardShop.Presentation
                 ctx.Events.RaiseNotice($"{CommunityBoard.ElementName(newest)} 세트 완성! 진열장 세트 +{ctx.Score.pointsPerShowcaseSet}점");
                 Sfx.Play(SoundId.NewCard, transform.position);
                 Interaction.Haptics.BothHands(0.5f, 0.12f);
+                // 알림(점수)과 함께 알바생 한마디 (self.tsv evening/ShowcaseSet, 없으면 조용)
+                RoomSelfTalk.Say(this, ref talkToast, RoomTalk.Night(RoomTalk.ShowcaseSet, ctx.Random), transform.position + Vector3.up * 0.5f);
             }
             lastSets = sets;
         }

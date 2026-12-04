@@ -46,6 +46,8 @@ namespace CardShop.Presentation
         Light spot;
         readonly List<CardRevealView> views = new List<CardRevealView>();
         readonly List<string> shown = new List<string>();
+        int talkDay = -1;
+        WorldToast talkToast;
 
         public static CardCase Create(Transform homeInterior, UpgradeCatalog catalog, BinderView binder)
         {
@@ -240,6 +242,11 @@ namespace CardShop.Presentation
             view.FlyTo(pos, rot, FlySeconds, CardScale, arcHeight: 0.15f);
             Sfx.Play(SoundId.RackInsert, pos);
             Buzz(0.4f);
+            if (talkDay != s.Day) // 그날 처음 꽂을 때만 한마디 (self.tsv decor/Showcase, 여러 장 꽂을 때 매번 말하면 시끄러움)
+            {
+                talkDay = s.Day;
+                RoomSelfTalk.Say(this, ref talkToast, RoomTalk.ShowcaseCard(ctx.Random), pos + Vector3.up * 0.3f);
+            }
             return result;
         }
 

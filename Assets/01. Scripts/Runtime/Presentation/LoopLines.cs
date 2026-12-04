@@ -51,7 +51,7 @@ namespace CardShop.Presentation
         void OnPhaseChanged(GamePhaseId from, GamePhaseId to)
         {
             if (to == GamePhaseId.Settlement)
-                Say(true, LoopLineRules.Settlement, LoopLineRules.SettlementKey(Day, ctx.Session?.Ledger));
+                Say(true, LoopLineRules.Settlement, LoopLineRules.SettlementKey(Day, ctx.Session?.Ledger, ctx.Session != null && ctx.Session.Endless.Active));
             else if (to == GamePhaseId.Final)
             {
                 Say(true, LoopLineRules.Final, "Boss");

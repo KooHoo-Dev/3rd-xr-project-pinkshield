@@ -7,13 +7,13 @@ self	morning	Plain	알람 세 번 끄고 일어났다. 그래도 출근!
 self	morning	Plain	손 씻고 가자. 팩 뜯기 전엔 경건하게.
 self	morning	Plain	노말도 모으면 다 추억이지, 뭐.
 self	morning	Plain	오늘은 왼쪽 팩을 골라 볼까? 그냥 기분상.
-self	morning	Plain	바인더 빈칸이 나를 부르고 있어.
+self	morning	Plain	바인더 빈칸을 뭐로 채우지?
 self	morning	Plain	커피 한 잔 마시고 오늘도 힘내자.
 self	morning	NoPacks	어제는 팩을 하나도 못 뜯었네… 오늘은 꼭!
 self	morning	NoPacks	팩 뜯는 꿈을 꿨다. 이건 신호야.
 self	morning	NoPacks	손이 근질근질하다. 오늘은 한 팩이라도!
 self	morning	NoPacks	일만 하다 하루가 갔지. 오늘은 나를 위해서도.
-self	morning	NoPacks	포장 비닐 찢는 소리가 그립다.
+self	morning	NoPacks	카드팩 까는 소리가 그립다.
 self	morning	NoPacks	어제 아낀 운, 오늘 몰아서 쓰자.
 self	morning	NoPacks	{day}일차. 진열대 팩들이 날 쳐다보는 것 같아.
 self	morning	SuperRare	어제 반짝이던 수퍼레어, 오늘은 유니크 차례?
@@ -41,7 +41,7 @@ self	morning	GodPack	갓팩 뜯은 알바생, 오늘도 출근합니다.
 self	morning	GodPack	그런 팩이 진짜 있구나… 아직도 얼떨떨해.
 self	morning	GodPack	{day}일차. 어제의 나, 고마워!
 self	morning	LastDay	마지막 날이다. 레전더리 한 장만 부탁해!
-self	morning	LastDay	마지막 {day}일차. 후회 없이 가 보자!
+self	morning	LastDay	드디어 {day}일차. 후회 없이 가 보자!
 self	morning	LastDay	이 가게 문을 여는 것도 오늘이 마지막이네.
 self	morning	LastDay	사장님께 인사 제대로 하고 끝내야지.
 self	morning	LastDay	바인더 빈칸, 오늘 하나라도 더 채우자.
@@ -81,7 +81,7 @@ self	evening	WorkQuiet	손님 발길이 뜸했다. 내일은 북적이겠지?
 self	evening	WorkQuiet	쉬어 가는 날도 있어야지.
 self	evening	WorkClean	오늘 청소 완벽. 가게가 반짝반짝!
 self	evening	WorkClean	바닥에 쓰레기 하나 없이 마감!
-self	evening	WorkClean	대걸레랑 한 몸이 된 하루.
+self	evening	WorkClean	오늘은 대청소 그 자체였어.
 self	evening	WorkClean	깨끗한 가게라 손님들도 기분 좋았겠지.
 self	evening	WorkMessy	청소를 좀 놓쳤네… 내일은 더 꼼꼼히.
 self	evening	WorkMessy	바닥에 뭐가 남아 있던 것 같은데…
@@ -91,7 +91,7 @@ self	evening	WorkLost	기다리다 그냥 간 손님이 자꾸 생각난다.
 self	evening	WorkLost	줄이 길어서 손님을 놓쳤다. 계산을 더 빨리!
 self	evening	WorkLost	"다음에 올게요"가 귀에 맴돈다.
 self	evening	WorkLost	손이 두 개뿐이라 아쉬운 날이었다.
-self	evening	WorkThief	도둑을 잡았다! 대걸레 실력 늘었네.
+self	evening	WorkThief	도둑을 잡았다! 스윙 실력 늘었네.
 self	evening	WorkThief	오늘의 나, 슬라임 방범대원으로 인정.
 self	evening	WorkThief	복면 쓰고 오면 모를 줄 알았나 보지?
 self	evening	WorkThief	손님들 박수 소리, 아직도 들린다.
@@ -180,24 +180,37 @@ self	final	Self	일주일 진짜 금방 갔다…
 self	final	Self	이 바인더, 평생 간직할 거야.
 self	final	Self	정직원이 되든 말든, 재밌었다!
 # guard: 가게 · 집 밖으로 나가려 할 때 (튕겨 나옴)
-self	guard	Edge	지금 알바 째면 카드팩은 못 까..
+self	guard	Edge	지금 알바 째면 카드팩은 못 까…
 self	guard	Edge	어디 가, 아직 할 일이 남았어.
 self	guard	Edge	밖은 나중에. 할 게 많다고.
 self	guard	Edge	저 너머엔 카드팩이 없어.
 # decor: 집 꾸미기 가구를 만졌을 때 (DecorReaction). 에어컨 켬 · 끔
-self	decor	AirConOn	에어컨 켬 · 시원하다~
+self	decor	AirConOn	에어컨 켰다. 아, 시원하다~
 self	decor	AirConOn	윙— 바람 나온다. 살 것 같다
 self	decor	AirConOn	에어컨 켰다. 이 맛에 퇴근하지
-self	decor	AirConOff	에어컨 끔
+self	decor	AirConOff	에어컨 껐다. 슬슬 쌀쌀하네
 self	decor	AirConOff	에어컨 껐다. 전기세 아껴야지
-self	decor	AirConOff	끔. 이제 좀 조용하네
+self	decor	AirConOff	껐다. 이제 좀 조용하네
 # delivery: 집 업그레이드 택배 (RoomUpgradeView). {name} = 업그레이드 이름, {level} = 올라간 단계 (Upgraded만)
-self	delivery	Doorbell	띵동! {name} 택배 왔어요
+self	delivery	Doorbell	띵동! {name} 택배 왔다
 self	delivery	Doorbell	띵동! {name} 왔나 보다. 문 앞에 가 보자
 self	delivery	Doorbell	택배다! {name} 벌써 왔네
-self	delivery	DecorArrived	{name} 도착! 방에 놓았어요
+self	delivery	DecorArrived	{name} 도착! 방에 놓았다
 self	delivery	DecorArrived	{name} 놓았다. 방이 좀 살아나네
 self	delivery	DecorArrived	{name} 자리 잡았다. 마음에 든다
 self	delivery	Upgraded	{name} Lv{level} 완성!
 self	delivery	Upgraded	{name} Lv{level}! 점점 좋아진다
 self	delivery	Upgraded	{name} Lv{level} 됐다. 돈 쓴 보람 있네
+# 신규 추가 (가구 상호작용 · 가구/세트 퇴근 혼잣말)
+self	decor	LampOn	조명 켰다. 방이 아늑해지네
+self	decor	LampOn	은은한 불빛. 카드 보기 딱 좋다
+self	decor	LampOff	조명 껐다. 이제 잘 준비하자
+# 보류 (12-04): 포스터는 누르는 반응이 없어 안 씀 (내일 인기 속성은 포스터 글로 보여 줌)
+# self	decor	Poster	내일 인기 속성 확인 완료. 까먹지 말자
+# self	decor	Poster	포스터 붙여 놓으니 진짜 카드덕후 방 같네
+self	decor	Showcase	진열장 카드들, 오늘도 영롱하다
+self	decor	Showcase	내 보물들. 보고만 있어도 배부르다
+self	evening	DecorNew	방에 새 가구도 들였으니 오늘 밤은 푹 쉬자.
+self	evening	DecorNew	집이 점점 아늑해진다. 알바한 보람이 있네!
+self	evening	ShowcaseSet	진열장 세트 완성! 방이 한층 더 빛난다.
+self	evening	ShowcaseSet	세트 맞춘 기념으로 오늘 밤은 기분 좋게 자야지.

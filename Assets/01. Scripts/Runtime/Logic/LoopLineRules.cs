@@ -17,8 +17,21 @@ namespace CardShop.Logic
         /// <summary>한 번 넘기기(팩 하나 · 상자 하나)에서 새 카드가 이만큼이면 "새 카드 많음"</summary>
         public const int ManyNew = 3;
 
-        public static string SettlementKey(int day, DayLedger today) =>
-            day <= 1 || today == null ? null : EveningLines.WorkMoodFor(today).ToString();
+        /// <summary>
+        /// 도둑 일(WorkThief · WorkRobbed)이 가장 먼저, 다음은 진열 카드로 크게 번 날(WorkBigSale, 퇴근 혼잣말 MoneyBig과 같은 기준),
+        /// 연장 근무 날의 무난한 하루(Plain · Busy · Quiet · Clean)는 Endless. 나머지는 일한 모습 그대로.
+        /// </summary>
+        public static string SettlementKey(int day, DayLedger today, bool endless = false)
+        {
+            if (day <= 1 || today == null) return null;
+            EveningMood work = EveningLines.WorkMoodFor(today);
+            if (work == EveningMood.WorkThief || work == EveningMood.WorkRobbed) return work.ToString();
+            if (EveningLines.MoneyMoodFor(today, 0) == EveningMood.MoneyBig) return BigSale;
+            bool calm = work == EveningMood.WorkPlain || work == EveningMood.WorkBusy || work == EveningMood.WorkQuiet || work == EveningMood.WorkClean;
+            return endless && calm ? EndlessDay : work.ToString();
+        }
+
+        public const string BigSale = "WorkBigSale", EndlessDay = "Endless";
 
         /// <param name="bestRarity">이번에 넘긴 카드 중 가장 높은 등급 (CardRarity 숫자, 없으면 -1)</param>
         public static string RevealKey(int bestRarity, bool godPack, bool legendaryPack, int newCards)
